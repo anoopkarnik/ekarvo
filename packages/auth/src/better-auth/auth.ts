@@ -18,6 +18,11 @@ import {
     organizationPlugins,
 } from "./organization";
 
+function socialProvider<Id extends string>(id: Id, clientId?: string, clientSecret?: string) {
+    if (!clientId || !clientSecret) return {};
+    return { [id]: { clientId, clientSecret } } as Record<Id, { clientId: string; clientSecret: string }>;
+}
+
 type DeleteQueryCallbackArgs = {
     args: any;
     query: (args: any) => Promise<any>;
@@ -111,19 +116,13 @@ const options = {
             trustedProviders: ['google','github','linkedin']
         }
     },
+    // Register a provider only when its credentials exist: an empty clientId makes
+    // Better Auth warn on every request. The NEXT_PUBLIC_AUTH_* toggles (and their
+    // site-config overrides) only show or hide the buttons.
     socialProviders: {
-        github: {
-            clientId: process.env.AUTH_GITHUB_CLIENT_ID ?? "",
-            clientSecret: process.env.AUTH_GITHUB_CLIENT_SECRET ?? "",
-        },
-        google: {
-            clientId: process.env.AUTH_GOOGLE_CLIENT_ID ?? "",
-            clientSecret: process.env.AUTH_GOOGLE_CLIENT_SECRET ?? "",
-        },
-        linkedin: {
-            clientId: process.env.AUTH_LINKEDIN_CLIENT_ID ?? "",
-            clientSecret: process.env.AUTH_LINKEDIN_CLIENT_SECRET ?? "",
-        }
+        ...socialProvider("github", process.env.AUTH_GITHUB_CLIENT_ID, process.env.AUTH_GITHUB_CLIENT_SECRET),
+        ...socialProvider("google", process.env.AUTH_GOOGLE_CLIENT_ID, process.env.AUTH_GOOGLE_CLIENT_SECRET),
+        ...socialProvider("linkedin", process.env.AUTH_LINKEDIN_CLIENT_ID, process.env.AUTH_LINKEDIN_CLIENT_SECRET),
     },
     emailAndPassword: {
         enabled: true,

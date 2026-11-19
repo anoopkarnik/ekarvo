@@ -134,7 +134,14 @@ for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
       },
       "pulse.dashboard": d,
       "pulse.portfolio": [
-        { account: d.account, role, metrics: scopedMetrics, opportunities: [] },
+        {
+          account: d.account,
+          role,
+          metrics: scopedMetrics,
+          opportunities: [],
+          fte: 12,
+          teamCount: d.teams.length,
+        },
       ],
       "pulse.scenarios": [],
       "pulse.audit": [],
@@ -314,6 +321,37 @@ for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
         path: "../../playwright/pulse-command-center.png",
         fullPage: true,
       });
+    // Portfolio margin column and margin workflow follow the signed-in role.
+    await expect(
+      page.getByRole("columnheader", { name: "Contribution margin" }),
+    ).toHaveCount(role === "TEAM_LEAD" ? 0 : 1);
+    await page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "Decision Lab", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Account margin recovery" }),
+    ).toHaveCount(role === "TEAM_LEAD" ? 0 : 1);
+    await page
+      .getByRole("navigation", { name: "Decision steps" })
+      .getByRole("button", { name: /Simulate/ })
+      .click();
+    await expect(page).toHaveURL(/step=simulate/);
+    await expect(
+      page.getByText(
+        `${role === "TEAM_LEAD" ? 40 : role === "OPS_MANAGER" ? 140 : 220} hours / week`,
+      ),
+    ).toBeVisible();
+    if (role === "COO_EXECUTIVE")
+      await page.screenshot({
+        path: "../../playwright/pulse-decision-lab.png",
+        fullPage: true,
+      });
+    await page
+      .getByRole("navigation", { name: "Decision steps" })
+      .getByRole("button", { name: /Decide/ })
+      .click();
+    await expect(page.getByText(/Save at least two scenarios/)).toBeVisible();
     for (const name of [
       "Decision Lab",
       "Plan & Deliver",

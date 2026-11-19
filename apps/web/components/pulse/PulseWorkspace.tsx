@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { pulseSuites as suites, selectedSuite } from "@/lib/pulse/navigation";
 import { usePulseWorkspace } from "./usePulseWorkspace";
 import Link from "next/link";
-import { Activity, ArrowUpRight, Sparkles } from "lucide-react";
+import { Activity, Sparkles } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "@/trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -29,6 +29,13 @@ import {
 } from "./ui";
 import { DecisionLab, ActionLedger } from "./decisions";
 import { ActivityForm, Configuration } from "./operations";
+import {
+  ContextStrip,
+  MarginBridge,
+  OpportunityCards,
+  PortfolioMatrix,
+} from "./command";
+import type { RecoveryWorkflow } from "@/lib/pulse/presentation";
 export type Dashboard = inferRouterOutputs<AppRouter>["pulse"]["dashboard"];
 export const dateKey = (date: Date) => date.toISOString().slice(0, 10);
 export default function PulseWorkspace() {
@@ -103,6 +110,7 @@ export default function PulseWorkspace() {
           organizationId={org!.id}
           accountId={account.id}
           userId={data.userId}
+          onSelectAccount={setAccount}
         />
       ) : (
         <div className="p-6">
@@ -116,10 +124,12 @@ export function AccountWorkspace({
   organizationId,
   accountId,
   userId,
+  onSelectAccount,
 }: {
   organizationId: string;
   accountId: string;
   userId: string;
+  onSelectAccount: (accountId: string) => void;
 }) {
   const trpc = useTRPC(),
     cache = useQueryClient(),
@@ -127,11 +137,17 @@ export function AccountWorkspace({
   const params = useSearchParams(),
     router = useRouter();
   const suite = selectedSuite(params.get("suite"));
-  const setSuite = (value: typeof suite) => {
+  const navigate = (values: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params.toString());
-    next.set("suite", value);
+    for (const [key, value] of Object.entries(values))
+      if (value) next.set(key, value);
+      else next.delete(key);
     router.push(`/pulse?${next}`, { scroll: false });
   };
+  const setSuite = (value: typeof suite) =>
+    navigate({ suite: value, step: undefined, workflow: undefined });
+  const openWorkflow = (workflow: RecoveryWorkflow) =>
+    navigate({ suite: "decision", workflow, step: "diagnose" });
   const [from, setFrom] = useState(
       dateKey(new Date(Date.now() - 7 * 86400000)),
     ),
@@ -294,6 +310,7 @@ export function AccountWorkspace({
                 {d.timezone} · {t("actuals")}
               </span>
             </div>
+            <ContextStrip d={d} />
             {suite === "command" && (
               <>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -317,46 +334,15 @@ export function AccountWorkspace({
                   </div>
                   <div className="xl:col-span-2">
                     <Panel title={t("opportunities")}>
-                      {d.opportunities.length ? (
-                        d.opportunities.map((o) => (
-                          <button
-                            key={o.workflow}
-                            className="mb-2 flex w-full items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-left"
-                            onClick={() => setSuite("decision")}
-                          >
-                            <div>
-                              <div className="text-sm font-semibold">
-                                {t(o.workflow)}
-                              </div>
-                              <div className="mt-1 font-mono text-xs text-amber-800">{`${o.value}% / ${o.target}%`}</div>
-                            </div>
-                            <ArrowUpRight className="size-4" />
-                          </button>
-                        ))
-                      ) : (
-                        <Notice>{t("noEvidence")}</Notice>
-                      )}
+                      <OpportunityCards d={d} onOpen={openWorkflow} />
                     </Panel>
                   </div>
                 </div>
-                <Panel title={t("portfolio")}>
-                  <Table
-                    headers={[
-                      t("client"),
-                      t("role"),
-                      t("arrivals"),
-                      t("backlog"),
-                      t("slaPct"),
-                    ]}
-                    rows={(portfolio.data || []).map((p) => [
-                      p.account.name,
-                      t(p.role),
-                      p.metrics.arrivals,
-                      p.metrics.backlog,
-                      p.metrics.slaPct,
-                    ])}
-                  />
-                </Panel>
+                <PortfolioMatrix
+                  rows={portfolio.data || []}
+                  selectedAccountId={accountId}
+                  onSelect={onSelectAccount}
+                />
                 <TeamTable d={d} onSelect={setTeam} />
                 <WorkTypes d={d} />
               </>
@@ -394,7 +380,7 @@ export function AccountWorkspace({
                     />
                   </Panel>
                 </div>
-                <Button onClick={() => setSuite("decision")}>
+                <Button onClick={() => openWorkflow("SERVICE_RECOVERY")}>
                   {t("openWorkflow")}
                 </Button>
                 <TeamTable d={d} onSelect={setTeam} />
@@ -457,7 +443,8 @@ export function AccountWorkspace({
                 </Panel>
                 {d.metrics.finance && (
                   <Panel title={t("finance")}>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <MarginBridge finance={d.metrics.finance} />
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {(
                         [
                           "revenue",
@@ -548,7 +535,13 @@ export function AccountWorkspace({
           </>
         )}
       </div>
-      {intel && <Intelligence input={input} onClose={() => setIntel(false)} />}
+      {intel && (
+        <Intelligence
+          input={input}
+          financial={!!d?.metrics.finance}
+          onClose={() => setIntel(false)}
+        />
+      )}
     </>
   );
 }
@@ -637,10 +630,18 @@ function Activities({ d, kinds }: { d: Dashboard; kinds: string[] }) {
     </Panel>
   );
 }
+const presetQuestions = [
+  "presetSla",
+  "presetQuality",
+  "presetCapacity",
+  "presetMargin",
+] as const;
 function Intelligence({
   input,
+  financial,
   onClose,
 }: {
+  financial: boolean;
   input: {
     organizationId: string;
     accountId: string;
@@ -654,6 +655,27 @@ function Intelligence({
     [answer, setAnswer] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const ask = async (text: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/pulse/intelligence", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...input, question: text }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setAnswer(
+        result.answer ||
+          `${t("evidenceOnly")}\n${t("arrivals")}: ${result.evidence.metrics.arrivals}\n${t("completions")}: ${result.evidence.metrics.completions}\n${t("backlog")}: ${result.evidence.metrics.backlog}`,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Sheet
       open
@@ -669,29 +691,34 @@ function Intelligence({
             {t("close")}
           </Button>
         </div>
+        <div className="space-y-2 px-5 pt-5">
+          <p className="text-xs font-medium text-slate-600">
+            {t("suggestedQuestions")}
+          </p>
+          <div className="flex flex-col gap-2">
+            {presetQuestions
+              .filter((key) => financial || key !== "presetMargin")
+              .map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={busy}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs text-slate-800 hover:border-teal-600 hover:bg-teal-50 disabled:opacity-50"
+                  onClick={() => {
+                    setQuestion(t(key));
+                    void ask(t(key));
+                  }}
+                >
+                  {t(key)}
+                </button>
+              ))}
+          </div>
+        </div>
         <form
           className="space-y-4 p-5"
-          onSubmit={async (e) => {
+          onSubmit={(e) => {
             e.preventDefault();
-            setBusy(true);
-            setError("");
-            try {
-              const response = await fetch("/api/pulse/intelligence", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...input, question }),
-              });
-              const result = await response.json();
-              if (!response.ok) throw new Error(result.error);
-              setAnswer(
-                result.answer ||
-                  `${t("evidenceOnly")}\n${t("arrivals")}: ${result.evidence.metrics.arrivals}\n${t("completions")}: ${result.evidence.metrics.completions}\n${t("backlog")}: ${result.evidence.metrics.backlog}`,
-              );
-            } catch (e) {
-              setError((e as Error).message);
-            } finally {
-              setBusy(false);
-            }
+            void ask(question);
           }}
         >
           <Field label={t("question")}>

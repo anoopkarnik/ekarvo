@@ -110,6 +110,11 @@ export const pulseRouter = createTRPCRouter({
               role: d.role,
               metrics: d.metrics,
               opportunities: d.opportunities,
+              // Headcount within the caller's authorized team scope.
+              fte: d.workers
+                .filter((w) => w.active)
+                .reduce((sum, w) => sum + w.fte, 0),
+              teamCount: d.teams.length,
             };
           }),
       );
@@ -132,7 +137,7 @@ export const pulseRouter = createTRPCRouter({
         id: true,
         name: true,
         accountId: true,
-        account: { select: { name: true, fenced: true } },
+        account: { select: { name: true, fenced: true, vertical: true } },
       },
     });
   }),
