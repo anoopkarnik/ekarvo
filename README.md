@@ -199,25 +199,30 @@ Recommended required branch protection checks:
 
 For Vercel, configure the project for `apps/web` and set preview and production environment variables separately. Required core values are `NEXT_PUBLIC_URL`, `DATABASE_URL`, and `BETTER_AUTH_SECRET`. Enable optional groups only when the matching integration is used: OAuth client IDs/secrets, `RESEND_API_KEY`, Blob/R2 storage, Upstash rate limiting, Stripe or Dodo payments, BetterStack, Google Analytics, and PageSpeed credentials.
 
-### Docker self-hosting
+### Deploy EKARVO with Coolify
 
-The minimum Docker runtime is the web container, Postgres, `DATABASE_URL`, `NEXT_PUBLIC_URL`, and `BETTER_AUTH_SECRET`.
+1. Add EKARVO as a separate Git application on the server that hosts HRS Hikers. Select **Docker Compose** as the build strategy, set the base directory to `/`, and set the Compose location to `/docker-compose.yml`. [Coolify Docker Compose setup](https://coolify.io/docs/applications/builds/docker-compose)
+2. Assign EKARVO's HTTPS domain to the `web` service on internal port `3010`. Coolify's proxy handles HTTPS, and the Compose file leaves the host port free. Under **Advanced → Build**, set **Build arguments** to **Managed manually in Dockerfile**. [Coolify build settings](https://coolify.io/docs/applications/configuration/advanced#build-arguments)
+3. Set `NEXT_PUBLIC_URL` to the public HTTPS origin and make it available at build time and runtime. Set `DATABASE_URL` to a dedicated EKARVO database with `pgvector` available and `BETTER_AUTH_SECRET` to a value generated with `openssl rand -base64 32`. Keep both secrets runtime-only. If the database is another Coolify resource on the same server, put the two resources on a shared private network and use the database's internal hostname. [Coolify environment variables](https://coolify.io/docs/applications/configuration/environment-variables)
+4. Apply the existing Prisma migrations from a checkout that can reach the target database before the first deployment and before rolling out changes that require a new schema. Set `DATABASE_URL` privately in your shell and run:
+
+   ```bash
+   pnpm --dir packages/database migrate:deploy
+   ```
+
+5. Deploy and verify `/api/healthcheck` on EKARVO's domain. Enable **Deploy on push (webhooks)** for the selected branch using your GitHub App or repository webhook. [Coolify automatic deployments](https://coolify.io/docs/applications/deployments/automatic-deployments)
+
+Use [the web environment example](apps/web/.env.example) to identify settings for the integrations you enable. For email sign-in, set `NEXT_PUBLIC_AUTH_EMAIL=true`, `NEXT_PUBLIC_EMAIL_CLIENT=resend`, `NEXT_PUBLIC_SUPPORT_MAIL`, and `RESEND_API_KEY`. Keep server credentials runtime-only and rebuild after changing the public values listed under `build.args` in Compose.
+
+The stack runs the Next.js web app. PostgreSQL and any optional Inngest or FastAPI services run separately.
+
+### Run the web container locally
+
+Set the required values in a gitignored root `.env` or export them in your shell. Use `NEXT_PUBLIC_URL=http://localhost:3010` and a database address reachable from Docker. To open the app locally, publish the port to loopback for this run:
 
 ```bash
-pnpm docker:build:web
-pnpm docker:up
-```
-
-Run production migrations as an operator step before or during rollout:
-
-```bash
-DATABASE_URL="postgresql://postgres:postgres@localhost:5433/saas_forge" pnpm --dir packages/database migrate:deploy
-```
-
-Compose includes an optional Redis service behind the `redis` profile for future/self-hosted infrastructure experiments:
-
-```bash
-docker compose --profile redis up --build
+docker compose build web
+docker compose run --rm -p 127.0.0.1:3010:3010 web
 ```
 
 ## 🧱 Project Layout
@@ -264,7 +269,7 @@ Only `templates/saas-boilerplate` is part of the released template workflow toda
 | Run all tests | `pnpm test` |
 | Run coverage | `pnpm test:coverage` |
 | Build web Docker image | `pnpm docker:build:web` |
-| Start Docker web + Postgres | `pnpm docker:up` |
+| Start Docker web on its Compose network | `pnpm docker:up` |
 | Format Markdown/TS/TSX | `pnpm format` |
 
 ### Single app or package checks

@@ -6,13 +6,12 @@ AI agent and RAG execution (LangGraph + LangChain) for SaaS Forge. Web Inngest m
 
 - Python 3.12
 - [uv](https://github.com/astral-sh/uv)
-- A running Postgres with `pgvector` — the repo's `docker-compose.yml` provides it.
+- A running PostgreSQL instance with `pgvector`. Set `DATABASE_URL` for Prisma and `BACKEND_DATABASE_URL` for the API to point to the same database.
 
 ## Quickstart (local dev)
 
 ```bash
-# From repo root, the first time:
-docker compose up --build --detach postgres
+# From repo root, after PostgreSQL is ready:
 pnpm migrate              # applies Prisma migrations; appends pgvector SQL — see docs/superpowers/notes/2026-05-31-ai-backend-migration.md
 
 # Install Python deps:
@@ -102,11 +101,17 @@ uv run pytest                          # unit + mocked
 BACKEND_INTEGRATION=1 \
 BACKEND_HMAC_SECRET=x \
 BACKEND_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/saas_forge \
-uv run pytest tests/integration         # integration (needs compose services)
+uv run pytest tests/integration         # integration (needs PostgreSQL with pgvector)
 ```
 
 ## Deployment
 
-The `Dockerfile.backend` builds the `api` target. Deploy the web Inngest functions before changing job dispatch. Generate the Prisma migration for the new `AiJobRun` fields with `pnpm migrate`, deploy the schema, then deploy the web and backend services. Drain the old ARQ worker before removing it.
+Apply the existing Prisma migrations before deploying the web Inngest functions and starting the API. Set the same `BACKEND_HMAC_SECRET` on both services and point the web app's `BACKEND_URL` at the API's internal address.
+
+From `apps/backend`, install dependencies with `uv sync --frozen` and run the API as a separate service:
+
+```bash
+uv run uvicorn saas_forge_backend.main:app --host 0.0.0.0 --port 8000
+```
 
 Backend should NOT be exposed to the public internet. Either co-locate with web on a private network, or front it with a private load balancer the web service can reach.

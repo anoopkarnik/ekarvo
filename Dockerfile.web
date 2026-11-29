@@ -1,0 +1,45 @@
+# syntax=docker/dockerfile:1
+
+FROM node:24-bookworm-slim AS base
+WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/*
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS builder
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch --frozen-lockfile
+COPY . .
+RUN pnpm install --offline --frozen-lockfile
+
+# Next.js inlines public values during compilation.
+ARG NEXT_PUBLIC_URL=http://localhost:3010
+ARG NEXT_PUBLIC_SAAS_NAME
+ARG NEXT_PUBLIC_SITE_DESCRIPTION
+ARG NEXT_PUBLIC_COMPANY_NAME
+ARG NEXT_PUBLIC_THEME
+ARG NEXT_PUBLIC_SUPPORT_MAIL
+ARG NEXT_PUBLIC_EMAIL_CLIENT
+ARG NEXT_PUBLIC_IMAGE_STORAGE
+ARG NEXT_PUBLIC_PAYMENT_GATEWAY
+ARG NEXT_PUBLIC_DODO_PAYMENTS_URL
+ARG NEXT_PUBLIC_GUEST_MAIL
+ARG NEXT_PUBLIC_ADMIN_MAIL
+# Better Auth initializes as Next.js collects page data. Give it a throwaway
+# secret for this command. The application reads its real secret at runtime.
+RUN BETTER_AUTH_SECRET="$(openssl rand -hex 32)" pnpm --dir apps/web build
+
+FROM base AS runner
+ENV NODE_ENV=production \
+    HOSTNAME=0.0.0.0 \
+    PORT=3010
+COPY --from=builder --chown=node:node /app/apps/web/.next/standalone ./
+COPY --from=builder --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder --chown=node:node /app/apps/web/public ./apps/web/public
+USER node
+EXPOSE 3010
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/healthcheck').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+CMD ["node", "apps/web/server.js"]
