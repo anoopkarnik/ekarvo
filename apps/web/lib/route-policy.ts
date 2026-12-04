@@ -103,6 +103,7 @@ export const routePolicies = [
 
   { path: "/pulse", match: "prefix", auth: "session", allowGuest: false, rateLimit: "none", input: "none" },
   { path: "/admin/bpos", match: "prefix", auth: "session", roles: ["admin"], rateLimit: "none", input: "none" },
+  { path: "/api/pulse/demo-accounts", match: "exact", auth: "public", rateLimit: "none", input: "none" },
   { path: "/api/pulse/imports", match: "exact", auth: "session", allowGuest: false, rateLimit: "default", maxBodyBytes: 11 * MB, input: "form-data" },
   { path: "/api/pulse/intelligence", match: "exact", auth: "session", allowGuest: false, rateLimit: "chat", maxBodyBytes: 64 * KB, input: "zod" },
   { path: "/api/pulse/export", match: "exact", auth: "session", allowGuest: false, rateLimit: "default", input: "zod" },

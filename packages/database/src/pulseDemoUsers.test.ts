@@ -31,3 +31,23 @@ it("defines sixteen separate staff logins, disjoint manager clients and exactly 
 it("rejects an incomplete reference structure instead of silently assigning the wrong teams", () => {
   expect(() => buildPulseDemoUsers("bpo", accounts.slice(1), teams)).toThrow();
 });
+
+it("seeds one named prototype persona per role and one IT administrator", () => {
+  const users = buildPulseDemoUsers("bpo");
+  expect(
+    users.map(({ key, name, grants }) => [key, name, grants[0]?.role]),
+  ).toEqual([
+    ["itadmin", "Demo IT Admin", undefined],
+    ["coo", "David Vance", "COO_EXECUTIVE"],
+    ["manager1", "Jordan Malik", "OPS_MANAGER"],
+    ["teamlead01", "Dev Kapoor", "TEAM_LEAD"],
+    ["asha", "Asha Rao", "OPERATOR"],
+  ]);
+  expect(users.find(({ key }) => key === "coo")?.grants).toHaveLength(10);
+  expect(
+    users.find(({ key }) => key === "teamlead01")?.grants[0]?.teamIds,
+  ).toEqual(["bpo:prototype:meridian:team:p3"]);
+  expect(users.find(({ key }) => key === "asha")?.grants[0]?.workerId).toBe(
+    "bpo:prototype:meridian:person:p1",
+  );
+});

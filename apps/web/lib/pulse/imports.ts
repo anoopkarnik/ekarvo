@@ -5,6 +5,7 @@ import { defineJob, PermanentJobError } from "@workspace/jobs/index";
 import { z } from "zod";
 import { audit, json, requireIt, serial, type Tx } from "./access";
 import { parseCsv, validateRows } from "./csv";
+import { reservedPulseSource } from "./workspace-features";
 import {
   masterSchemas,
   parseRecord,
@@ -144,6 +145,7 @@ export async function stageImport(
   mapping: Record<string, string> = {},
 ) {
   await requireIt(actorId, organizationId);
+  if (reservedPulseSource(source)) throw new Error("Choose a different import source name.");
   if (
     !(await db.clientAccount.findFirst({
       where: { id: accountId, organizationId, archived: false },
@@ -490,6 +492,8 @@ export async function commitImport(batchId: string) {
       throw new PermanentJobError("Batch staging is incomplete");
     if (batch.status !== "QUEUED" && batch.status !== "VALIDATED")
       throw new PermanentJobError("Batch is not valid");
+    if (reservedPulseSource(batch.source))
+      throw new PermanentJobError("The supplied import source is reserved by Pulse.");
     await requireIt(batch.actorId, batch.organizationId, tx);
     if (
       !(await tx.clientAccount.findFirst({

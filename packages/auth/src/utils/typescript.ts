@@ -36,6 +36,14 @@ export interface LoginCardProps {
     errorMessage?:string;
     onSignUpClick?: () => void;
     onForgotPasswordClick?: () => void;
+    demoLogin?: {
+      password: string;
+      groups: {
+        roleLabel: string;
+        users: { name: string; email: string }[];
+      }[];
+    };
+    onDemoAccountSelect?: () => void;
   }
   
 

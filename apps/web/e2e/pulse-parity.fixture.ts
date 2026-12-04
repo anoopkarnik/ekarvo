@@ -1,0 +1,53 @@
+import { pulseMenus } from "./pulse-menu.fixture";
+
+/** Content landmarks that distinguish loaded feature pages from sidebar route stubs. */
+export const pulseParityPanels = {
+  COO_EXECUTIVE: {
+    Portfolio: "Demand vs. planned supply",
+    "Forecast & FTE": "Demand and uncovered units",
+    "Pipeline & starts": "Start calendar",
+    "Contract & margin": "Synthetic demo invoice close",
+    "Portfolio economics": "Can we offer a client discount?",
+    "Quality & coverage": "Quality by SOP version · correlation, not causation",
+    "Capability radar": "Cross-training simulation",
+    "Work redesign": "Partition the task",
+    "Decision lab": "Portfolio decision inbox",
+    "Decision history": "Audit trail",
+    "Data foundation": "Observed effort",
+    "Workspace settings": "Demo dataset and reset",
+    "Enterprise dataset": "Enterprise Practitioner Roster",
+  },
+  OPS_MANAGER: {
+    "Operations desk": "Live Operational Exceptions & Dispatched Actions",
+    "Forecast & FTE": "Demand and uncovered units",
+    "Capacity planning": "Weekly capacity planning",
+    "Work & coaching": "Coaching and learning",
+    "Whole-day allocations": "Allocation matrix",
+    "Work queues": "Queue load & WIP by RCM Phase",
+    "Leave & availability": "Approved leave calendar",
+    "Team performance": "Recorded throughput & allocated time",
+    "Quality & coaching": "Quality reviews",
+    "Onboarding tracker": "Onboarding pipeline",
+    "Skills & readiness": "Certification readiness",
+    "Work redesign": "Partition the task",
+    "Recovery options": "Evaluate an interval",
+    "Decision history": "Audit trail",
+    "Enterprise dataset": "Enterprise Practitioner Roster",
+  },
+  TEAM_LEAD: {
+    "Team day board": "Pending intake receipts",
+    "Work & coaching": "Coaching and learning",
+    "Queue assignments": "Allocate work with coverage & track lifecycle",
+    "QA desk": "Review completed work output (Independent QA)",
+    "Forecast review": "Weekly forecasts for review",
+    "Onboarding tracker": "Onboarding pipeline",
+    "Team requests": "Approved leave calendar",
+  },
+  OPERATOR: {
+    "My day": "Full-day shift pacing",
+    "Assigned work": "Work docket",
+    "My quality": "Quality reviews",
+    "My development": "Coaching and learning",
+    "My requests": "Approved leave calendar",
+  },
+} satisfies { [Role in keyof typeof pulseMenus]: Record<(typeof pulseMenus)[Role][number], string> };

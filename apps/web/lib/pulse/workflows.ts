@@ -13,6 +13,7 @@ import {
 } from "./metrics";
 import { parametersSchema } from "./schemas";
 import type { QueryInput } from "./queries";
+import { activeRunEvidence } from "./workspace-features";
 function fail(message: string): never {
   throw new TRPCError({ code: "BAD_REQUEST", message });
 }
@@ -60,7 +61,7 @@ export async function saveScenario(
         "Choose an action window of up to seven days, ending in the future.",
       );
     const records = await tx.pulseRecord.findMany({
-        where: { ...access.where, occurredAt: { lt: baselineBounds.end } },
+        where: { ...access.where, ...activeRunEvidence(access.bpo.demoRun), occurredAt: { lt: baselineBounds.end } },
       }),
       standards = await tx.pulseWorkType.findMany({
         where: {
@@ -145,6 +146,7 @@ export async function saveScenario(
         teamIds: access.grant.teamIds,
         name: input.name,
         workflow: input.workflow,
+        demoRun: access.bpo.demoRun,
         calculatorVersion: CALCULATOR_VERSION,
         accountRevision: access.account.revision,
         start: window.start,
@@ -182,7 +184,7 @@ export async function scenarioList(
     input.accountId,
   );
   const scenarios = await db.pulseScenario.findMany({
-    where: { organizationId: input.organizationId, accountId: input.accountId },
+    where: { organizationId: input.organizationId, accountId: input.accountId, demoRun: access.bpo.demoRun },
     include: { interventions: { include: { reservations: true } } },
     orderBy: { createdAt: "desc" },
     take: 200,
@@ -240,6 +242,7 @@ export async function proposeScenario(
       tx,
     );
     if (
+      (scenario.demoRun ?? 0) !== (access.bpo.demoRun ?? 0) ||
       !visibleToTeams(access.grant.teamIds, scenario.teamIds) ||
       (!access.financial && scenario.workflow === "MARGIN_RECOVERY")
     )
@@ -330,6 +333,7 @@ async function approve(
       where: {
         organizationId: action.organizationId,
         accountId: action.accountId,
+        intervention: { scenario: { demoRun: access.bpo.demoRun } },
         week,
       },
       _sum: { overtimeHours: true },
@@ -404,6 +408,7 @@ async function approve(
           organizationId: action.organizationId,
           accountId: donor.accountId,
           teamId: donor.id,
+          ...activeRunEvidence(access.bpo.demoRun),
         },
       }),
       types = await tx.pulseWorkType.findMany({
@@ -428,6 +433,7 @@ async function approve(
         where: {
           organizationId: action.organizationId,
           teamId: donor.id,
+          intervention: { scenario: { demoRun: access.bpo.demoRun } },
           week,
           released: false,
         },
@@ -486,6 +492,7 @@ export async function transitionAction(
       tx,
     );
     if (
+      (action.scenario.demoRun ?? 0) !== (access.bpo.demoRun ?? 0) ||
       !visibleToTeams(access.grant.teamIds, action.scenario.teamIds) ||
       (!access.financial && action.scenario.workflow === "MARGIN_RECOVERY")
     )
@@ -509,6 +516,7 @@ export async function transitionAction(
           where: {
             organizationId: input.organizationId,
             accountId: action.accountId,
+            ...activeRunEvidence(access.bpo.demoRun),
             ...(action.scenario.teamIds.length
               ? { teamId: { in: action.scenario.teamIds } }
               : {}),

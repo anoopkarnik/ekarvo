@@ -3,7 +3,7 @@ import LoadingState from "@workspace/ui/components/misc/LoadingState";
 import { GuestBanner } from "@workspace/ui/components/misc/GuestBanner";
 import { getQueryClient, trpc } from "@/trpc/server"
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { getTranslations } from "next-intl/server";
 import { SidebarProvider, SidebarTrigger } from "@workspace/ui/components/shadcn/sidebar";
@@ -28,7 +28,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     <HydrationBoundary state={dehydrate(queryClient)}>
       <Suspense fallback={<LoadingState title={t("retrieving.title")} description={t("retrieving.description")} />}>
         <ErrorBoundary fallback={<ErrorState title={t("retrieveError.title")} description={t("retrieveError.description")} />}>
-          <SidebarProvider>
+          <SidebarProvider style={{ "--sidebar-width": "14.5rem" } as CSSProperties}>
             <AppSidebar />
             <main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col pb-24">
               <GuestBanner />

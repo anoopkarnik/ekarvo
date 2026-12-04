@@ -15,6 +15,7 @@ export async function validateGrants(
   tx: Tx,
   organizationId: string,
   grants: AccountGrant[],
+  memberId?: string,
 ) {
   if (new Set(grants.map((g) => g.accountId)).size !== grants.length)
     throw new TRPCError({
@@ -31,13 +32,29 @@ export async function validateGrants(
     if (g.role === "TEAM_LEAD" && !g.teamIds.length)
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Team Leads need assigned teams.",
+        message: "Senior Operators need assigned teams.",
       });
     if (g.role !== "TEAM_LEAD" && g.teamIds.length)
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Only Team Leads have team restrictions.",
+        message: "Only Senior Operators have team assignments.",
       });
+    if (g.role === "OPERATOR") {
+      if (!g.workerId || !(await tx.pulseWorker.findFirst({
+        where: { id: g.workerId, organizationId, accountId: g.accountId, active: true },
+        select: { id: true },
+      }))) throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Choose an active worker belonging to this client for the Operator.",
+      });
+      if (memberId && await tx.pulseAccountGrant.findFirst({
+        where: { organizationId, accountId: g.accountId, workerId: g.workerId, memberId: { not: memberId } },
+        select: { id: true },
+      })) throw new TRPCError({ code: "CONFLICT", message: "This worker already has an Operator login." });
+    } else if (g.workerId) throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Worker links are only available for Operators.",
+    });
     if (
       new Set(g.teamIds).size !== g.teamIds.length ||
       (await tx.pulseTeam.count({
@@ -68,9 +85,9 @@ export async function writeGrants(
       code: "FORBIDDEN",
       message: "IT Admin cannot hold operational roles in this BPO.",
     });
-  await validateGrants(tx, organizationId, grants);
+  await validateGrants(tx, organizationId, grants, memberId);
   await tx.pulseAccountGrant.deleteMany({
-    where: { memberId, organizationId },
+    where: { memberId, organizationId, account: { archived: false } },
   });
   for (const g of grants)
     await tx.pulseAccountGrant.create({
@@ -79,6 +96,7 @@ export async function writeGrants(
         organizationId,
         accountId: g.accountId,
         role: g.role,
+      ...(g.workerId ? { workerId: g.workerId } : {}),
         teams: { create: g.teamIds.map((teamId) => ({ teamId })) },
       },
     });
@@ -130,6 +148,7 @@ export async function issueInvite(
             accountId: g.accountId,
             role: g.role,
             teamIds: g.teamIds,
+            ...(g.workerId ? { workerId: g.workerId } : {}),
           })),
         },
       },
@@ -229,6 +248,7 @@ export async function acceptBpoInvitation(
           accountId: g.accountId,
           role: g.role,
           teamIds: g.teamIds,
+          ...(g.workerId ? { workerId: g.workerId } : {}),
         })),
       );
     await tx.organizationInvitation.update({

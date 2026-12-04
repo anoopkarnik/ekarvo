@@ -101,4 +101,10 @@ describe("WorkspaceSwitcher", () => {
     fireEvent.click(screen.getByText(/manage team/i));
     expect(props.onManage).toHaveBeenCalled();
   });
+
+  it("omits team management when there is no management action", () => {
+    setup({ onManage: undefined });
+    expect(screen.queryByText(/manage team/i)).toBeNull();
+    expect(screen.getByText("Acme Team")).toBeTruthy();
+  });
 });

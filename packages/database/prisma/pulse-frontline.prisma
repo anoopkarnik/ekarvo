@@ -1,0 +1,28 @@
+// Versioned frontline workflow entries. Source observations live in PulseRecord.
+model PulseFrontlineEntry {
+  id             String   @id @default(cuid())
+  organizationId String
+  accountId      String
+  account        ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+  demoRun        Int      @default(0)
+  kind           String
+  status         String
+  operatingDate  String
+  teamId         String
+  workerId       String?
+  workTypeId     String?
+  sourceId       String?
+  subject        String
+  startsAt       DateTime?
+  endsAt         DateTime?
+  dueAt          DateTime?
+  details        Json
+  revision       Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, accountId, demoRun, operatingDate])
+  @@index([organizationId, accountId, demoRun, workerId, kind, status])
+  @@index([organizationId, accountId, demoRun, sourceId])
+  @@schema("pulse_schema")
+}

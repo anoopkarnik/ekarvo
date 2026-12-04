@@ -212,7 +212,9 @@ For Vercel, configure the project for `apps/web` and set preview and production 
 
 5. Deploy and verify `/api/healthcheck` on EKARVO's domain. Enable **Deploy on push (webhooks)** for the selected branch using your GitHub App or repository webhook. [Coolify automatic deployments](https://coolify.io/docs/applications/deployments/automatic-deployments)
 
-Use [the web environment example](apps/web/.env.example) to identify settings for the integrations you enable. For email sign-in, set `NEXT_PUBLIC_AUTH_EMAIL=true`, `NEXT_PUBLIC_EMAIL_CLIENT=resend`, `NEXT_PUBLIC_SUPPORT_MAIL`, and `RESEND_API_KEY`. Keep server credentials runtime-only and rebuild after changing the public values listed under `build.args` in Compose.
+In Coolify’s managed Compose mode, add settings for the integrations you use directly in **Environment Variables**. Coolify passes runtime settings through its generated environment file. You can delete unused optional entries there once Coolify reloads the updated Compose configuration. [Web environment example](apps/web/.env.example) · [Coolify Compose env files](https://coolify.io/docs/applications/builds/docker-compose#env-files-from-the-repository)
+
+For email sign-in, set `NEXT_PUBLIC_AUTH_EMAIL=true`, `NEXT_PUBLIC_EMAIL_CLIENT=resend`, `NEXT_PUBLIC_SUPPORT_MAIL`, and `RESEND_API_KEY`. Keep server credentials runtime-only. For the public build arguments declared in `Dockerfile.web`, make any configured values available at build time and runtime, then rebuild after changing them.
 
 The stack runs the Next.js web app. PostgreSQL and any optional Inngest or FastAPI services run separately.
 
@@ -224,6 +226,8 @@ Set the required values in a gitignored root `.env` or export them in your shell
 docker compose build web
 docker compose run --rm -p 127.0.0.1:3010:3010 web
 ```
+
+For an optional setting, pass `-e KEY` to `docker compose run` to use its value from your shell or root `.env`. For optional public settings declared in `Dockerfile.web`, also pass `--build-arg KEY=value` to `docker compose build`.
 
 ## 🧱 Project Layout
 

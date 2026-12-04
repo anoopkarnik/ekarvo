@@ -1,0 +1,192 @@
+.sidebar {
+  --sidebar: #152724;
+  --sidebar-foreground: #eff3e8;
+  --sidebar-accent: #233a32;
+  --sidebar-accent-foreground: #fffefa;
+  --sidebar-border: #33473f;
+  --sidebar-ring: #d5ed9b;
+  --active-background: #2b493a;
+  --active-text: #eff7d8;
+  --nav-text: #d0dcd5;
+  --nav-icon: #a3bbae;
+  --secondary-text: #b1c3b7;
+  --sidebar-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  border-color: var(--sidebar-border);
+  color: var(--sidebar-foreground);
+  font-family: var(--font-inter, Inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+.header {
+  padding: 24px 24px 22px;
+}
+
+.brand {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 11px;
+  border-radius: 6px;
+}
+
+.brand > :first-child {
+  flex: none;
+}
+
+.brandName {
+  color: var(--sidebar-accent-foreground);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  text-transform: lowercase;
+}
+
+.brandName small {
+  display: block;
+  margin-top: 3px;
+  color: var(--secondary-text);
+  font: 600 10px / 1.5 var(--sidebar-mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.content {
+  padding: 0 14px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #526d5e transparent;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 4px 10px;
+  padding: 13px 10px;
+  border-block: 1px solid var(--sidebar-border);
+}
+
+.identityBadge {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #6e8978;
+  border-radius: 7px;
+  color: var(--sidebar-foreground);
+}
+
+.roleName {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.roleDetail {
+  margin-top: 3px;
+  color: var(--secondary-text);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.content :global([data-sidebar="group"]) {
+  padding: 0 1px;
+}
+
+.content :global([data-sidebar="group-label"]) {
+  height: auto;
+  padding: 16px 10px 12px;
+  color: var(--secondary-text);
+  font: 600 10px / 1.4 var(--sidebar-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.content :global([data-sidebar="menu"]) {
+  gap: 2px;
+}
+
+.content :global([data-sidebar="menu-button"]) {
+  height: auto;
+  min-height: 40px;
+  gap: 11px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  color: var(--nav-text);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+
+.content :global([data-sidebar="menu-button"]) > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.content :global([data-sidebar="menu-button"]) > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--nav-icon);
+  stroke-width: 1.6;
+}
+
+.content :global([data-sidebar="menu-button"]):hover {
+  color: var(--sidebar-accent-foreground);
+}
+
+.content :global([data-sidebar="menu-button"][data-active="true"]) {
+  background: var(--active-background);
+  color: var(--active-text);
+  font-weight: 650;
+  box-shadow: inset 3px 0 var(--sidebar-ring);
+}
+
+.content :global([data-sidebar="menu-button"][data-active="true"]) > svg {
+  color: var(--sidebar-ring);
+}
+
+.footer {
+  --foreground: var(--sidebar-foreground);
+  --muted-foreground: var(--secondary-text);
+
+  margin: 12px 14px 0;
+  padding: 11px 0 12px;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.footer :global([data-sidebar="menu-button"]) {
+  padding-inline: 10px;
+}
+
+.footer :global([data-slot="avatar"]) {
+  border-color: #6e8978;
+}
+
+.footer :global([data-slot="avatar-fallback"]) {
+  background: var(--active-background);
+  color: var(--active-text);
+  font: 600 11px / 1 var(--sidebar-mono);
+}
+
+.footer :global([data-slot="avatar"]) + div {
+  font-size: 12px;
+}
+
+.footer :global([data-slot="avatar"]) + div > :last-child {
+  color: var(--secondary-text);
+  font-size: 11px;
+}
+
+.sidebar :focus-visible {
+  outline: 2px solid var(--sidebar-ring);
+  outline-offset: -2px;
+}
+
+.sidebar:global([data-mobile="true"]) .content :global([data-sidebar="menu-button"]) {
+  min-height: 44px;
+}

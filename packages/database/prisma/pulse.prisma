@@ -3,6 +3,7 @@ enum PulseRole {
  COO_EXECUTIVE
  OPS_MANAGER
  TEAM_LEAD
+ OPERATOR
  @@schema("pulse_schema")
 }
 enum PulseRecordKind {
@@ -27,6 +28,10 @@ model BpoProfile {
  suspended Boolean @default(false)
  seeded Boolean @default(false)
  seedAnchor DateTime?
+ demoDataVersion String?
+ demoPreset String?
+ demoScene String?
+ demoRun Int @default(0)
  createdAt DateTime @default(now())
  accounts ClientAccount[]
  admins BpoAdminGrant[]
@@ -46,10 +51,13 @@ model PulseAccountGrant {
  organizationId String
  accountId String
  role PulseRole
+ workerId String?
  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
  account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+ worker PulseWorker? @relation(fields: [organizationId, accountId, workerId], references: [organizationId, accountId, id], onDelete: NoAction)
  teams PulseTeamGrant[]
  @@unique([memberId, accountId])
+ @@unique([organizationId, accountId, workerId])
  @@schema("pulse_schema")
 }
 model PulseTeamGrant {
@@ -66,9 +74,11 @@ model PulseInvitationGrant {
  organizationId String
  accountId String
  role PulseRole
+ workerId String?
  teamIds String[]
  invitation OrganizationInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
  account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+ worker PulseWorker? @relation(fields: [organizationId, accountId, workerId], references: [organizationId, accountId, id], onDelete: NoAction)
  @@unique([invitationId, accountId])
  @@schema("pulse_schema")
 }
@@ -80,6 +90,7 @@ model ClientAccount {
  name String
  vertical String
  archived Boolean @default(false)
+ demoTier String?
  fenced Boolean @default(false)
  targetSla Float @default(96)
  targetMargin Float @default(28)
@@ -94,6 +105,13 @@ model ClientAccount {
  teams PulseTeam[]
  workers PulseWorker[]
  workTypes PulseWorkType[]
+ queueTeams PulseQueueTeam[]
+ frontlineEntries PulseFrontlineEntry[]
+ capacityPlans PulseCapacityPlan[]
+ capacityReviews PulseCapacityReview[]
+ launches PulseLaunch[]
+ pricingStudies PulsePricingStudy[]
+ automationStudies PulseAutomationStudy[]
  records PulseRecord[]
  scenarios PulseScenario[]
  interventions PulseIntervention[]
@@ -142,6 +160,7 @@ model PulseTeam {
  processId String
  siteId String?
  grants PulseTeamGrant[]
+ queueTeams PulseQueueTeam[]
  @@unique([organizationId, accountId, externalId])
  @@index([organizationId, accountId])
  @@schema("pulse_schema")
@@ -169,6 +188,8 @@ model PulseWorker {
  @@schema("pulse_schema")
  team PulseTeam @relation(fields: [organizationId, accountId, teamId], references: [organizationId, accountId, id])
  records PulseRecord[]
+ operatorGrants PulseAccountGrant[]
+ operatorInvitations PulseInvitationGrant[]
  @@unique([organizationId, accountId, id])
 }
 model PulseWorkType {
@@ -183,13 +204,48 @@ model PulseWorkType {
  complexity Float @default(1)
  slaHours Float @default(24)
  requiredSkill String?
+ archetype String?
  automationEligible Boolean @default(false)
+ queueTeams PulseQueueTeam[]
+ capacityPlans PulseCapacityPlan[]
+ capacityReviews PulseCapacityReview[]
+ launches PulseLaunch[]
  
  @@unique([organizationId, accountId, externalId])
  @@index([organizationId, accountId])
  @@schema("pulse_schema")
  process PulseProcess @relation(fields: [organizationId, accountId, processId], references: [organizationId, accountId, id])
  @@unique([organizationId, accountId, id])
+}
+model PulseQueueTeam {
+ organizationId String
+ accountId String
+ workTypeId String
+ teamId String
+ account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+ workType PulseWorkType @relation(fields: [organizationId, accountId, workTypeId], references: [organizationId, accountId, id], onDelete: Cascade)
+ team PulseTeam @relation(fields: [organizationId, accountId, teamId], references: [organizationId, accountId, id], onDelete: Cascade)
+ @@id([organizationId, accountId, workTypeId, teamId])
+ @@index([organizationId, accountId, teamId])
+ @@schema("pulse_schema")
+}
+model PulseAutomationStudy {
+ id String @id @default(cuid())
+ organizationId String
+ accountId String
+ account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+ demoRun Int @default(0)
+ authorId String
+ name String
+ queueId String
+ taskStep String
+ status String @default("PROPOSED")
+ version Int @default(1)
+ assumptions Json
+ result Json
+ createdAt DateTime @default(now())
+ @@index([organizationId, accountId, demoRun])
+ @@schema("pulse_schema")
 }
 // Append/revise canonical raw source records. Kind-specific Zod schemas validate
 // payloads before publication; no summaries or dashboard values are stored here.
@@ -237,6 +293,7 @@ model PulseScenario {
  teamIds String[]
  name String
  workflow String
+ demoRun Int @default(0)
  version Int @default(1)
  calculatorVersion String
  accountRevision Int
@@ -247,7 +304,7 @@ model PulseScenario {
  result Json
  createdAt DateTime @default(now())
  interventions PulseIntervention[]
- @@index([organizationId, accountId])
+ @@index([organizationId, accountId, demoRun])
  @@schema("pulse_schema")
 }
 model PulseIntervention {

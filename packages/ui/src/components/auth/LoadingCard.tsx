@@ -1,3 +1,5 @@
+'use client'
+
 import { Card, CardContent } from '@workspace/ui/components/shadcn/card';
 import { LoadingCardProps } from '@workspace/auth/utils/typescript';
 import { BeatLoader } from 'react-spinners';

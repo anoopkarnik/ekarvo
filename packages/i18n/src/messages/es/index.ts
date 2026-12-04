@@ -1,4 +1,6 @@
 import pulse from "./pulse.json";
+import pulsePlanning from "./pulsePlanning.json";
+import pulseFrontline from "./pulseFrontline.json";
 import auth from "./auth.json";
 import common from "./common.json";
 import email from "./email.json";
@@ -14,6 +16,8 @@ import notifications from "./notifications.json";
 
 const messages = {
   pulse,
+  pulsePlanning,
+  pulseFrontline,
   auth,
   common,
   email,

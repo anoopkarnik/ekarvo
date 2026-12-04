@@ -7,10 +7,20 @@ import {
 } from "@workspace/ui/components/shadcn/sheet";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { pulseSuites as suites, selectedSuite } from "@/lib/pulse/navigation";
+import {
+  pulseSuites as suites,
+  resolvePulseAccount,
+  resolvePulsePage,
+  type PulseSuite,
+} from "@/lib/pulse/navigation";
+import {
+  reportingDate,
+  reportingDayOffset,
+} from "@/lib/pulse/workspace-features";
+import { useLocale } from "next-intl";
 import { usePulseWorkspace } from "./usePulseWorkspace";
 import Link from "next/link";
-import { Activity, Sparkles } from "lucide-react";
+import { CalendarDays, Sparkles } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "@/trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -36,11 +46,73 @@ import {
   PortfolioMatrix,
 } from "./command";
 import type { RecoveryWorkflow } from "@/lib/pulse/presentation";
+import { PlanningViews } from "./PlanningViews";
+import { ForecastChallenge } from "./FrontlinePlan";
+import { SkillsDevelopment } from "./SkillsDevelopment";
+import { WorkRedesignStudio } from "./WorkRedesignStudio";
+import { DecisionHistory } from "./DecisionHistory";
+import { QualityIntelligence } from "./QualityIntelligence";
+import { DecisionLabStudio } from "./DecisionLabStudio";
+import { RecoveryOptions } from "./RecoveryOptions";
+import { PageHeader } from "./PageHeader";
+import { PortfolioCommandCenter } from "./PortfolioCommandCenter";
+import { FrontlineViews } from "./FrontlineViews";
+import {
+  DecisionReference,
+  PortfolioCommand,
+  WorkspaceEvidence,
+  WorkspaceSettings,
+  WorkRedesign,
+} from "./WorkspaceStudies";
 export type Dashboard = inferRouterOutputs<AppRouter>["pulse"]["dashboard"];
 export const dateKey = (date: Date) => date.toISOString().slice(0, 10);
+const planning = new Set([
+  "forecast",
+  "capacity-planning",
+  "forecast-review",
+  "pipeline-starts",
+  "contract-margin",
+  "portfolio-economics",
+]);
+const frontline = new Set([
+  "operations-desk",
+  "whole-day-allocations",
+  "work-queues",
+  "work-coaching",
+  "leave-availability",
+  "team-performance",
+  "quality-coaching",
+  "onboarding-tracker",
+  "skills-readiness",
+  "team-day-board",
+  "queue-assignments",
+  "qa-desk",
+  "team-requests",
+  "my-day",
+  "assigned-work",
+  "my-quality",
+  "my-development",
+  "my-requests",
+]);
+const suiteForPage: Partial<Record<string, PulseSuite>> = {
+  "decision-lab": "decision",
+  "decision-history": "actions",
+  "quality-coverage": "perform",
+  "capability-radar": "develop",
+};
+function validDay(value: string | null): value is string {
+  return (
+    !!value &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value
+  );
+}
 export default function PulseWorkspace() {
   const t = usePulseText(),
-    router = useRouter();
+    router = useRouter(),
+    params = useSearchParams(),
+    locale = useLocale();
   const {
     data,
     organization: org,
@@ -48,7 +120,6 @@ export default function PulseWorkspace() {
     error,
     refetch,
   } = usePulseWorkspace();
-  const [accountId, setAccount] = useState("");
   useEffect(() => {
     if (org?.isItAdmin && !org.suspended) router.replace("/pulse/admin");
   }, [org?.id, org?.isItAdmin, org?.suspended, router]);
@@ -65,26 +136,88 @@ export default function PulseWorkspace() {
         <Notice>{t("loading")}</Notice>
       </div>
     );
-  const account =
-    org?.accounts.find((a) => a.id === accountId) || org?.accounts[0];
+  const { account, portfolio } = resolvePulseAccount(
+    org?.accounts ?? [],
+    params.get("account"),
+  );
+  const page =
+    account &&
+    resolvePulsePage(account.role, params.get("page"), params.get("suite"));
+  const operating = params.get("date");
+  const defaultDate = org?.demoDataVersion
+    ? "2026-11-09"
+    : reportingDate(new Date(), org?.timezone || "Asia/Kolkata");
+  const operatingDate = validDay(operating) ? operating : defaultDate;
+  const fromParam = params.get("from"),
+    throughParam = params.get("through");
+  const from = validDay(fromParam)
+    ? fromParam
+    : reportingDayOffset(operatingDate, -83);
+  const through =
+    validDay(throughParam) && throughParam >= from
+      ? throughParam
+      : operatingDate >= from
+        ? operatingDate
+        : from;
+  const displayDate = new Intl.DateTimeFormat(locale, {
+    dateStyle: "full",
+    timeZone: "UTC",
+  }).format(new Date(operatingDate));
+  const navigate = (updates: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString());
+    for (const [name, value] of Object.entries(updates))
+      if (value === null) next.delete(name);
+      else next.set(name, value);
+    router.push(`/pulse?${next}`, { scroll: false });
+  };
+  const setAccount = (id: string, nextPage?: string) => {
+    const chosen = resolvePulseAccount(org?.accounts ?? [], id).account;
+    navigate({
+      account: id,
+      page:
+        nextPage ??
+        (chosen?.role === account?.role ? params.get("page") : null),
+      suite:
+        chosen?.role === account?.role && !nextPage
+          ? params.get("suite")
+          : null,
+      workflow: null,
+      step: null,
+      queue: null,
+    });
+  };
+  const title =
+    page &&
+    (suites.includes(page as PulseSuite) ? t(page) : t(`pages.${page}`));
+  const workspace =
+    account && org && page
+      ? {
+          organizationId: org.id,
+          accountId: account.id,
+          page,
+          operatingDate,
+          from,
+          through,
+          portfolio,
+        }
+      : null;
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="flex flex-wrap items-center justify-between gap-4 bg-slate-950 px-5 py-4 text-white [&_label]:text-slate-300">
-        <div className="flex items-center gap-3">
-          <Activity className="size-8 rounded-lg bg-teal-600 p-1.5" />
-          <div>
-            <h1 className="text-sm font-bold tracking-wide">{t("brand")}</h1>
-            <p className="text-xs text-teal-300">{t("tagline")}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-3">
+    <div className="min-h-screen min-w-0 bg-[#f5f6f0] text-[#17252a]">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#dae5df] bg-white px-4 py-3 md:px-8">
+        <span className="text-sm font-semibold text-[#354f48]">
+          {title ?? t("brand")}
+        </span>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           {account && (
             <Field label={t("client")}>
               <select
                 className={selectClass}
-                value={account.id}
+                value={portfolio ? "all" : account.id}
                 onChange={(e) => setAccount(e.target.value)}
               >
+                {org!.accounts.some((a) => a.role === "COO_EXECUTIVE") && (
+                  <option value="all">{t("allAccounts")}</option>
+                )}
                 {org!.accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -104,14 +237,168 @@ export default function PulseWorkspace() {
         <div className="p-6">
           <Notice error>{t("noAccess")}</Notice>
         </div>
-      ) : account ? (
-        <AccountWorkspace
-          key={`${org!.id}:${account.id}`}
-          organizationId={org!.id}
-          accountId={account.id}
-          userId={data.userId}
-          onSelectAccount={setAccount}
-        />
+      ) : workspace && account && org ? (
+        <div className="mx-auto min-w-0 max-w-[1600px] px-4 pt-5 md:px-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#dbe7e0] bg-[#edf4ee] px-4 py-3 text-[#264b43]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <CalendarDays className="size-4" aria-hidden="true" />
+              <strong>{displayDate}</strong>
+              <span>{org.timezone}</span>
+              {org.seeded && (
+                <span className="rounded bg-white px-2 py-1 text-xs font-medium">
+                  {t("demoFixture")}
+                </span>
+              )}
+            </div>
+            <Input
+              type="date"
+              aria-label={t("chooseDate")}
+              className="w-auto"
+              value={operatingDate}
+              onChange={(event) => {
+                if (validDay(event.target.value))
+                  navigate({
+                    date: event.target.value,
+                    from: null,
+                    through: null,
+                  });
+              }}
+            />
+          </div>
+          {workspace.page === "portfolio" ? (
+            <PortfolioCommandCenter
+              key={account.id}
+              {...workspace}
+              onAccount={(id) => setAccount(id, "portfolio")}
+              fallback={
+                <PortfolioCommand
+                  {...workspace}
+                  onAccount={(id) => setAccount(id, "portfolio")}
+                />
+              }
+            />
+          ) : workspace.page === "recovery-options" ? (
+            <RecoveryOptions {...workspace} />
+          ) : planning.has(workspace.page) ? (
+            <>
+              <PageHeader
+                page={workspace.page}
+                fallback={title}
+                accountName={account.name}
+                operatingDate={operatingDate}
+              />
+              <PlanningViews
+                key={`${account.id}:${workspace.page}`}
+                {...workspace}
+              />
+              {workspace.page === "forecast-review" && (
+                <div className="pb-12">
+                  <ForecastChallenge {...workspace} />
+                </div>
+              )}
+            </>
+          ) : frontline.has(workspace.page) ? (
+            <>
+              <PageHeader
+                page={workspace.page}
+                fallback={title}
+                accountName={account.name}
+                operatingDate={operatingDate}
+              />
+              <div className="space-y-5 pb-12">
+                <FrontlineViews
+                  key={`${account.id}:${workspace.page}`}
+                  {...workspace}
+                />
+              </div>
+            </>
+          ) : workspace.page === "data-foundation" ||
+            workspace.page === "enterprise-dataset" ? (
+            <WorkspaceEvidence {...workspace} />
+          ) : workspace.page === "work-redesign" ? (
+            <WorkRedesignStudio
+              key={account.id}
+              {...workspace}
+              fallback={<WorkRedesign {...workspace} />}
+            />
+          ) : workspace.page === "workspace-settings" ? (
+            <>
+              <WorkspaceSettings
+                {...workspace}
+                version={org.demoDataVersion}
+                preset={org.demoPreset}
+                scene={org.demoScene}
+              />
+              <AccountWorkspace
+                {...workspace}
+                suiteOverride="config"
+                title={title}
+                userId={data.userId}
+                onSelectAccount={setAccount}
+              />
+            </>
+          ) : (
+            <>
+              {workspace.page === "decision-history" && (
+                <DecisionReference {...workspace} />
+              )}
+              {(() => {
+                const accountView = (
+                  <AccountWorkspace
+                    key={`${org.id}:${account.id}`}
+                    {...workspace}
+                    suiteOverride={
+                      suiteForPage[workspace.page] ??
+                      (workspace.page as PulseSuite)
+                    }
+                    title={title}
+                    userId={data.userId}
+                    onSelectAccount={setAccount}
+                  />
+                );
+                // Demo accounts show the prototype's Skills & development study.
+                return workspace.page === "capability-radar" ? (
+                  <div className="space-y-5 pb-12">
+                    <PageHeader
+                      page={workspace.page}
+                      fallback={title}
+                      accountName={account.name}
+                      operatingDate={operatingDate}
+                    />
+                    <SkillsDevelopment
+                      {...workspace}
+                      fallback={
+                        <>
+                          <FrontlineViews
+                            {...workspace}
+                            page="skills-readiness"
+                          />
+                          {accountView}
+                        </>
+                      }
+                    />
+                  </div>
+                ) : workspace.page === "decision-lab" ? (
+                  <DecisionLabStudio
+                    {...workspace}
+                    fallback={
+                      <>
+                        <DecisionReference {...workspace} inbox />
+                        {accountView}
+                      </>
+                    }
+                  />
+                ) : workspace.page === "quality-coverage" ? (
+                  <QualityIntelligence {...workspace} fallback={accountView} />
+                ) : workspace.page === "decision-history" ? (
+                  <DecisionHistory {...workspace} userId={data.userId} />
+                ) : (
+                  accountView
+                );
+              })()}
+            </>
+          )}
+        </div>
       ) : (
         <div className="p-6">
           <Notice>{t("pending")}</Notice>
@@ -125,20 +412,29 @@ export function AccountWorkspace({
   accountId,
   userId,
   onSelectAccount,
+  suiteOverride,
+  title,
+  through: selectedThrough,
+  from: selectedFrom,
 }: {
   organizationId: string;
   accountId: string;
   userId: string;
   onSelectAccount: (accountId: string) => void;
+  suiteOverride?: PulseSuite;
+  title?: string;
+  through?: string;
+  from?: string;
 }) {
   const trpc = useTRPC(),
     cache = useQueryClient(),
     t = usePulseText();
   const params = useSearchParams(),
     router = useRouter();
-  const suite = selectedSuite(params.get("suite"));
+  const suite = suiteOverride ?? "command";
   const navigate = (values: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params.toString());
+    if (values.suite) next.delete("page");
     for (const [key, value] of Object.entries(values))
       if (value) next.set(key, value);
       else next.delete(key);
@@ -148,10 +444,8 @@ export function AccountWorkspace({
     navigate({ suite: value, step: undefined, workflow: undefined });
   const openWorkflow = (workflow: RecoveryWorkflow) =>
     navigate({ suite: "decision", workflow, step: "diagnose" });
-  const [from, setFrom] = useState(
-      dateKey(new Date(Date.now() - 7 * 86400000)),
-    ),
-    [through, setThrough] = useState(dateKey(new Date())),
+  const from = selectedFrom ?? dateKey(new Date(Date.now() - 7 * 86400000)),
+    through = selectedThrough ?? dateKey(new Date()),
     [team, setTeam] = useState(""),
     [processId, setProcess] = useState(""),
     [processTeams, setProcessTeams] = useState<string[]>([]),
@@ -192,7 +486,7 @@ export function AccountWorkspace({
               {d ? t(d.role) : t("loading")}
             </p>
             <h2 className="text-2xl font-semibold tracking-tight">
-              {t(suite)}
+              {title || t(suite)}
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-slate-500">
               {t(`${suite}Desc`)}
@@ -203,7 +497,9 @@ export function AccountWorkspace({
               <Input
                 type="date"
                 value={from}
-                onChange={(e) => setFrom(e.target.value)}
+                onChange={(e) =>
+                  validDay(e.target.value) && navigate({ from: e.target.value })
+                }
               />
             </Field>
             <Field label={t("through")}>
@@ -211,7 +507,10 @@ export function AccountWorkspace({
                 type="date"
                 value={through}
                 min={from}
-                onChange={(e) => setThrough(e.target.value)}
+                onChange={(e) =>
+                  validDay(e.target.value) &&
+                  navigate({ through: e.target.value })
+                }
               />
             </Field>
             <Button

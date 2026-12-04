@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "../../test/intl";
 import LoginCard from "./LoginCard";
@@ -22,6 +22,35 @@ describe("auth cards", () => {
     renderWithIntl(<LoginCard {...loginProps} />, { locale: "es" });
     fireEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
     await waitFor(() => expect(screen.getByText("El correo electrónico es obligatorio")).toBeTruthy());
+  });
+
+  it("fills both login fields from a named demo account without submitting", async () => {
+    const onEmailSubmit = vi.fn();
+    renderWithIntl(
+      <LoginCard
+        {...loginProps}
+        onEmailSubmit={onEmailSubmit}
+        demoLogin={{
+          password: "demo-password",
+          groups: [
+            { roleLabel: "IT Admin", users: [{ name: "Demo Admin", email: "admin@example.test" }] },
+            { roleLabel: "Team Lead", users: [{ name: "Demo Lead", email: "lead@example.test" }] },
+          ],
+        }}
+      />,
+    );
+
+    const leads = screen.getByRole("group", { name: "Team Lead" });
+    fireEvent.click(within(leads).getByRole("button", { name: "Demo Lead" }));
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("lead@example.test");
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("demo-password");
+    expect(onEmailSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(onEmailSubmit).toHaveBeenCalledWith({
+      email: "lead@example.test",
+      password: "demo-password",
+    }));
   });
 
   it("keep the terms links clickable inside the translated sentence", () => {

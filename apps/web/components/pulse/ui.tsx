@@ -35,15 +35,29 @@ export function Panel({
   title,
   children,
   action,
+  eyebrow,
+  description,
 }: {
   title: string;
   children: ReactNode;
   action?: ReactNode;
+  eyebrow?: string;
+  description?: ReactNode;
 }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <div className="min-w-0">
+          {eyebrow && (
+            <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-teal-800">
+              {eyebrow}
+            </p>
+          )}
+          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+          {description && (
+            <p className="mt-1 text-xs text-slate-600">{description}</p>
+          )}
+        </div>
         {action}
       </div>
       <div className="p-5">{children}</div>
@@ -191,5 +205,44 @@ export function Trend({
         ))}
       </div>
     </div>
+  );
+}
+/** Prototype-style metric tile: free-form value with an explanatory note. */
+export function Stat({
+  label,
+  value,
+  note,
+  dark = false,
+}: {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  dark?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-xl border p-5 ${dark ? "border-slate-900 bg-slate-950 text-white" : "border-slate-200 bg-white text-slate-950"}`}
+    >
+      <div
+        className={`font-mono text-[10px] font-semibold uppercase tracking-[0.12em] ${dark ? "text-teal-300" : "text-slate-500"}`}
+      >
+        {label}
+      </div>
+      <div className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">
+        {value}
+      </div>
+      {note && (
+        <div
+          className={`mt-1 text-xs ${dark ? "text-slate-300" : "text-slate-600"}`}
+        >
+          {note}
+        </div>
+      )}
+    </div>
+  );
+}
+export function StatGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>
   );
 }

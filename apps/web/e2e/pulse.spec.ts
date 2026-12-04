@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pulseMenus } from "./pulse-menu.fixture";
 import { buildPulseSeed } from "../../../packages/database/src/pulseSeed";
 import { calculateMetrics, forecastDemand } from "../lib/pulse/metrics";
 const organizationId = "pulse-browser-fixture",
@@ -25,8 +26,13 @@ const period = {
   asOf: anchor,
 };
 const metrics = calculateMetrics(facts, types, period);
-for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
-  test(`${role}: all seven suites render scoped data and role controls`, async ({
+for (const role of [
+  "COO_EXECUTIVE",
+  "OPS_MANAGER",
+  "TEAM_LEAD",
+  "OPERATOR",
+] as const) {
+  test(`${role}: prototype sidebar, deep links, and scoped controls`, async ({
     page,
     context,
   }) => {
@@ -111,6 +117,18 @@ for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
       activities: [],
       evidence: [],
     };
+    const workspace = {
+      id: organizationId,
+      name: "Browser BPO",
+      slug: "browser-bpo",
+      role: "member",
+    };
+    const currentWorkspace = {
+      active: role === "COO_EXECUTIVE" ? null : workspace,
+      organizations: [workspace],
+      invitations: [],
+    };
+    const workspaceSelections: string[] = [];
     const output: Record<string, unknown> = {
       "pulse.bootstrap": {
         userId: user.id,
@@ -143,74 +161,49 @@ for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
           teamCount: d.teams.length,
         },
       ],
+      "pulse.planning.forecast": {
+        totals: [],
+        accounts: [],
+        rows: [],
+        queues: [],
+        start: "2026-11-09",
+        through: "2026-11-15",
+      },
+      "pulse.frontline.board": {
+        role,
+        timezone: "Asia/Kolkata",
+        entries: [],
+        evidence: [],
+        queues: [],
+        teams: [],
+        workers: [],
+        metrics: {},
+        queuePerformance: [],
+        qualityByWorker: [],
+        capabilities: [],
+      },
+      "pulse.workspace.evidence": {
+        account: d.account,
+        version: null,
+        sources: [],
+        records: [],
+        queues: [],
+        teams: [],
+        workers: [],
+      },
+      "pulse.workspace.decisionReference": { templates: [], receipts: [] },
+      "pulse.workspace.automation": {
+        queues: [],
+        studies: [],
+        canApprove: role === "COO_EXECUTIVE",
+      },
       "pulse.scenarios": [],
       "pulse.audit": [],
       "pulse.donors": [],
       "pulse.commercial": [],
-      "organization.current": {
-        active: {
-          id: organizationId,
-          name: "Browser BPO",
-          slug: "browser-bpo",
-          role: "member",
-        },
-        organizations: [
-          {
-            id: organizationId,
-            name: "Browser BPO",
-            slug: "browser-bpo",
-            role: "member",
-          },
-        ],
-        invitations: [],
-      },
+      "organization.current": currentWorkspace,
       "notification.unreadCount": 0,
     };
-    if (role === "COO_EXECUTIVE") {
-      const boot = output["pulse.bootstrap"] as {
-        organizations: {
-          id: string;
-          name: string;
-          isItAdmin: boolean;
-          suspended: boolean;
-          accounts: unknown[];
-        }[];
-      };
-      boot.organizations.push({
-        id: "it-services-bpo",
-        name: "IT Services BPO",
-        isItAdmin: true,
-        suspended: false,
-        accounts: [],
-      });
-      const current = output["organization.current"] as {
-        active: { id: string; name: string; slug: string; role: string };
-        organizations: {
-          id: string;
-          name: string;
-          slug: string;
-          role: string;
-        }[];
-      };
-      current.organizations.push({
-        id: "it-services-bpo",
-        name: "IT Services BPO",
-        slug: "it-services-bpo",
-        role: "member",
-      });
-      output["pulse.administration"] = {
-        accounts: [],
-        teams: [],
-        sites: [],
-        processes: [],
-        workers: [],
-        workTypes: [],
-        members: [],
-        invitations: [],
-        imports: [],
-        mappings: [],
-      };
-    }
     await page.route("**/api/trpc/**", async (route) => {
       const url = new URL(route.request().url()),
         names = decodeURIComponent(
@@ -221,13 +214,10 @@ for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
         const selectedId =
           inputs[String(names.indexOf("organization.setActive"))]
             .organizationId;
-        const current = output["organization.current"] as {
-          active: { id: string };
-          organizations: { id: string }[];
-        };
-        current.active = current.organizations.find(
-          (o) => o.id === selectedId,
-        )!;
+        workspaceSelections.push(selectedId);
+        currentWorkspace.active =
+          currentWorkspace.organizations.find((o) => o.id === selectedId) ??
+          null;
         await route.fulfill({
           json: names.map((n) => ({
             result: {
@@ -270,186 +260,99 @@ for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
       )
         billingRequests.push(request.url());
     });
-    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("pageerror", (error) => errors.push(error.message));
+    const navigation = page.getByRole("navigation", {
+      name: "Workspace navigation",
+    });
+    const home =
+      role === "COO_EXECUTIVE" ? "Command center" : pulseMenus[role][0];
     await page.goto("/pulse");
+    await expect(navigation.getByRole("link")).toHaveText([
+      ...pulseMenus[role],
+    ]);
     await expect(
-      page.getByRole("heading", { name: "Command Center", exact: true }),
+      page.getByRole("heading", { name: home, exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "EKARVO PULSE", exact: true }),
-    ).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Usage", exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Home", exact: true }),
+      page.getByRole("button", { name: "Switch workspace", exact: true }),
     ).toHaveCount(0);
+    const next = pulseMenus[role][1];
+    await navigation.getByRole("link", { name: next, exact: true }).click();
     await expect(
-      page.getByRole("combobox", { name: "Workspace", exact: true }),
-    ).toHaveCount(0);
-    await page
-      .getByRole("button", { name: /Pulse UI Test pulse-ui@example.test/ })
-      .press("Enter");
-    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(
-      page.getByRole("dialog").getByRole("button", { name: /billing/i }),
-    ).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    expect(billingRequests).toEqual([]);
-    await expect(
-      page.getByText("Meridian Healthcare RCM", { exact: true }).first(),
-    ).toBeAttached();
-    await page
-      .getByRole("combobox", { name: "Process", exact: true })
-      .selectOption(scopedTeams[0]!.processId);
-    const href = await page
-      .getByRole("link", { name: "Export actuals", exact: true })
-      .getAttribute("href");
-    expect(
-      new URL(href!, "http://localhost").searchParams.getAll("teamIds"),
-    ).toEqual(
-      scopedTeams
-        .filter((tm) => tm.processId === scopedTeams[0]!.processId)
-        .map((tm) => tm.id),
-    );
-    await page
-      .getByRole("combobox", { name: "Process", exact: true })
-      .selectOption("");
-    if (role === "COO_EXECUTIVE")
-      await page.screenshot({
-        path: "../../playwright/pulse-command-center.png",
-        fullPage: true,
-      });
-    // Portfolio margin column and margin workflow follow the signed-in role.
-    await expect(
-      page.getByRole("columnheader", { name: "Contribution margin" }),
-    ).toHaveCount(role === "TEAM_LEAD" ? 0 : 1);
-    await page
-      .getByRole("navigation", { name: "Workspace navigation" })
-      .getByRole("link", { name: "Decision Lab", exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Account margin recovery" }),
-    ).toHaveCount(role === "TEAM_LEAD" ? 0 : 1);
-    await page
-      .getByRole("navigation", { name: "Decision steps" })
-      .getByRole("button", { name: /Simulate/ })
-      .click();
-    await expect(page).toHaveURL(/step=simulate/);
-    await expect(
-      page.getByText(
-        `${role === "TEAM_LEAD" ? 40 : role === "OPS_MANAGER" ? 140 : 220} hours / week`,
-      ),
+      page.getByRole("heading", { name: next, exact: true }),
     ).toBeVisible();
-    if (role === "COO_EXECUTIVE")
-      await page.screenshot({
-        path: "../../playwright/pulse-decision-lab.png",
-        fullPage: true,
-      });
-    await page
-      .getByRole("navigation", { name: "Decision steps" })
-      .getByRole("button", { name: /Decide/ })
-      .click();
-    await expect(page.getByText(/Save at least two scenarios/)).toBeVisible();
-    for (const name of [
-      "Decision Lab",
-      "Plan & Deliver",
-      "Perform & Assure",
-      "Develop & Transform",
-      "Action & Audit",
-      "Configuration Studio",
-    ]) {
-      await page
-        .getByRole("navigation", { name: "Workspace navigation" })
-        .getByRole("link", { name, exact: true })
-        .click();
-      await expect(
-        page.getByRole("heading", { name, exact: true }).first(),
-      ).toBeVisible();
-      if (name === "Perform & Assure")
-        await expect(
-          page.getByRole("heading", { name: "Contribution bridge" }),
-        ).toHaveCount(role === "TEAM_LEAD" ? 0 : 1);
-      if (name === "Configuration Studio" && role === "TEAM_LEAD")
-        await expect(
-          page.getByText("Commercial settings require a COO role."),
-        ).toBeVisible();
-    }
-    await expect(page).toHaveURL(/suite=config$/);
     await page.reload();
     await expect(
-      page
-        .getByRole("heading", { name: "Configuration Studio", exact: true })
-        .first(),
+      page.getByRole("heading", { name: next, exact: true }),
     ).toBeVisible();
     await page.goBack();
     await expect(
-      page
-        .getByRole("heading", { name: "Action & Audit", exact: true })
-        .first(),
+      page.getByRole("heading", { name: home, exact: true }),
     ).toBeVisible();
     await page.goForward();
     await expect(
-      page
-        .getByRole("heading", { name: "Configuration Studio", exact: true })
-        .first(),
+      page.getByRole("heading", { name: next, exact: true }),
     ).toBeVisible();
-    if (role === "COO_EXECUTIVE") {
-      await page
-        .getByRole("button", { name: "Switch workspace", exact: true })
-        .click();
-      await page
-        .getByRole("menuitem", { name: "IT Services BPO", exact: true })
-        .click();
-      await expect(page).toHaveURL(/\/pulse\/admin$/);
+
+    if (role === "OPERATOR") {
+      await page.goto("/pulse?page=decision-lab");
       await expect(
-        page
-          .getByRole("navigation", { name: "Workspace navigation" })
-          .getByRole("link", { name: "People & client access", exact: true }),
+        page.getByRole("heading", { name: "My day", exact: true }),
       ).toBeVisible();
+    } else {
+      await page.goto("/pulse?suite=decision");
       await expect(
-        page
-          .getByRole("navigation", { name: "Workspace navigation" })
-          .getByRole("link", { name: "Command Center", exact: true }),
+        page.getByRole("button", { name: "Account margin recovery" }),
+      ).toHaveCount(role === "TEAM_LEAD" ? 0 : 1);
+      await page
+        .getByRole("navigation", { name: "Decision steps" })
+        .getByRole("button", { name: /Simulate/ })
+        .click();
+      await expect(page).toHaveURL(/step=simulate/);
+      await expect(
+        page.getByText(
+          `${role === "TEAM_LEAD" ? 40 : role === "OPS_MANAGER" ? 140 : 220} hours / week`,
+        ),
+      ).toBeVisible();
+      await page
+        .getByRole("combobox", { name: "Process", exact: true })
+        .selectOption(scopedTeams[0]!.processId);
+      const href = await page
+        .getByRole("link", { name: "Export actuals", exact: true })
+        .getAttribute("href");
+      expect(
+        new URL(href!, "http://localhost").searchParams.getAll("teamIds"),
+      ).toEqual(
+        scopedTeams
+          .filter((team) => team.processId === scopedTeams[0]!.processId)
+          .map((team) => team.id),
+      );
+      await page
+        .getByRole("button", { name: "Pulse Intelligence", exact: true })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Pulse Intelligence" }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(
+        page.getByRole("dialog", { name: "Pulse Intelligence" }),
       ).toHaveCount(0);
-      await page
-        .getByRole("button", { name: "Switch workspace", exact: true })
-        .click();
-      await page
-        .getByRole("menuitem", { name: "Browser BPO", exact: true })
-        .click();
-      await expect(page).toHaveURL(/\/pulse$/);
-      await expect(
-        page.getByRole("heading", { name: "Command Center", exact: true }),
-      ).toBeVisible();
-      await page
-        .getByRole("navigation", { name: "Workspace navigation" })
-        .getByRole("link", { name: "Configuration Studio", exact: true })
-        .click();
     }
-    await page
-      .getByRole("button", { name: "Pulse Intelligence", exact: true })
-      .click();
-    await expect(
-      page.getByRole("dialog", { name: "Pulse Intelligence" }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(
-      page
-        .getByRole("heading", { name: "Configuration Studio", exact: true })
-        .first(),
-    ).toBeVisible();
     await page
       .getByRole("button", { name: "Toggle Sidebar", exact: true })
       .click();
-    await page
-      .getByRole("navigation", { name: "Workspace navigation" })
-      .getByRole("link", { name: "Command Center", exact: true })
+    await expect(
+      page.getByRole("button", { name: "Switch workspace", exact: true }),
+    ).toHaveCount(0);
+    await navigation
+      .getByRole("link", { name: pulseMenus[role][0], exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Command Center", exact: true }),
+      page.getByRole("heading", { name: home, exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("dialog", { name: "Sidebar", exact: true }),
@@ -459,11 +362,11 @@ for (const role of ["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"] as const) {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
+    expect(billingRequests).toEqual([]);
     expect(errors).toEqual([]);
-    await page.screenshot({
-      path: `../../playwright/pulse-${role.toLowerCase()}.png`,
-      fullPage: true,
-    });
+    expect(workspaceSelections).toEqual(
+      role === "COO_EXECUTIVE" ? [organizationId] : [],
+    );
   });
 }
 
@@ -627,6 +530,9 @@ for (const role of ["IT_ADMIN", "PLATFORM_ADMIN"] as const) {
         page.getByRole("button", { name: "Suspend access", exact: true }),
       ).toBeVisible();
     }
+    await expect(
+      page.getByRole("button", { name: "Switch workspace", exact: true }),
+    ).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }
