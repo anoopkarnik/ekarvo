@@ -9,12 +9,14 @@ import { z } from 'zod'
 import { LoginSchema } from '@workspace/auth/utils/zod'
 import LoginPage from '@workspace/ui/blocks/auth/LoginPage'
 import { useSiteConfig } from '@/components/site-config/SiteConfigProvider'
+import { useNavigateAfterAuth } from '@/hooks/useNavigateAfterAuth'
 import type { getDemoSignIn } from '@/lib/pulse/demo-sign-in'
 
 type DemoAccounts = Awaited<ReturnType<typeof getDemoSignIn>>
 
 export default function LoginContent({ showDemoAccounts }: { showDemoAccounts: boolean }) {
   const router = useRouter()
+  const navigateAfterAuth = useNavigateAfterAuth()
   const config = useSiteConfig()
   const t = useTranslations('pulse')
   const [error, setError] = useState<string | undefined>(undefined)
@@ -48,7 +50,7 @@ export default function LoginContent({ showDemoAccounts }: { showDemoAccounts: b
     if (error) {
       setError(error.message)
     } else {
-      router.push("/")
+      navigateAfterAuth("/")
     }
   }
 

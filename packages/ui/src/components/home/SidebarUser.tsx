@@ -41,6 +41,7 @@ import { SettingsDialog, SettingsDialogProps } from "./SettingsDialog"
 
 export interface SidebarUserProps extends Omit<SettingsDialogProps, "children" | "open" | "onOpenChange"> {
   onNavigate: (path: string) => void;
+  onSignedOut?: (path: string) => void;
   signOutRedirect?: string;
   session?: any;
   status?: string;
@@ -50,6 +51,7 @@ export interface SidebarUserProps extends Omit<SettingsDialogProps, "children" |
 
 const SidebarUser = ({
   onNavigate,
+  onSignedOut = onNavigate,
   signOutRedirect = "/landing",
   onSetPassword,
   onUpdateAvatar,
@@ -85,7 +87,7 @@ const SidebarUser = ({
     await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
-          onNavigate(signOutRedirect)
+          onSignedOut(signOutRedirect)
         }
       }
     })

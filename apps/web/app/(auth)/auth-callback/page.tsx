@@ -1,12 +1,12 @@
 "use client"
 import React, { useEffect, useState } from "react"
 import { authClient } from "@workspace/auth/better-auth/auth-client"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import LoadingCard from "@workspace/ui/components/auth/LoadingCard"
+import { useNavigateAfterAuth } from "@/hooks/useNavigateAfterAuth"
 
 export default function AuthCallbackPage() {
-    const router = useRouter()
+    const navigateAfterAuth = useNavigateAfterAuth()
     const t = useTranslations("auth")
     const [error, setError] = useState<string | null>(null)
 
@@ -15,7 +15,7 @@ export default function AuthCallbackPage() {
             try {
                 const { data: session } = await authClient.getSession()
                 if (session) {
-                    router.push("/")
+                    navigateAfterAuth("/")
                 } else {
                     // If no session found yet, maybe wait a bit or it's a failure.
                     // But usually, better-auth client handles the session sync.
@@ -28,7 +28,7 @@ export default function AuthCallbackPage() {
         }
 
         checkSession()
-    }, [router, t])
+    }, [navigateAfterAuth, t])
 
     if (error) {
         return <div className="flex h-screen w-full items-center justify-center text-red-500">{error}</div>

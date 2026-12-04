@@ -5,6 +5,7 @@ import { useTRPC } from "@/trpc/client";
 import { useMutation } from "@tanstack/react-query";
 import { useSession } from "@workspace/auth/better-auth/auth-client";
 import { useChangeLocale } from "@/hooks/useChangeLocale";
+import { useNavigateAfterAuth } from "@/hooks/useNavigateAfterAuth";
 import { SettingsDialog } from "@workspace/ui/components/home/SettingsDialog";
 import type { SidebarUserProps } from "@workspace/ui/components/home/SidebarUser";
 import UISidebarUser from "@workspace/ui/components/home/SidebarUser";
@@ -19,6 +20,7 @@ export function SidebarUserProvider({
 }) {
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const router = useRouter();
+  const navigateAfterAuth = useNavigateAfterAuth();
   const trpc = useTRPC();
   const { data: session, status, refetch: refetchSession } = useSession();
   const changeLocale = useChangeLocale();
@@ -72,6 +74,7 @@ export function SidebarUserProvider({
     session,
     status,
     onNavigate,
+    onSignedOut: navigateAfterAuth,
     onSetPassword,
     onUpdateAvatar,
     guestMail: process.env.NEXT_PUBLIC_GUEST_MAIL,

@@ -52,6 +52,9 @@ async function signOut(api: APIRequestContext) {
 }
 async function uiLogin(page: Page, email: string) {
   await page.goto("/sign-in");
+  await submitLoginForm(page, email);
+}
+async function submitLoginForm(page: Page, email: string) {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -404,6 +407,27 @@ test("IT creates a staff login in the browser and that user lands in their scope
     }
     await signOut(page.request);
     await db.user.deleteMany({ where: { email, role: "user" } });
+  }
+});
+
+test("switching demo accounts in the same tab replaces the previous sidebar", async ({ page }) => {
+  await page.route("**/api/pulse/demo-accounts", (route) => route.fulfill({ json: null }));
+  const navigation = page.getByRole("navigation", { name: "Workspace navigation" });
+
+  try {
+    await uiLogin(page, "coo@pulse-demo.test");
+    await expect(navigation.getByRole("link")).toHaveText([...pulseMenus.COO_EXECUTIVE]);
+    await page.getByRole("button", { name: /coo@pulse-demo\.test/ }).press("Enter");
+    await page.getByRole("menuitem", { name: "Log out", exact: true }).press("Enter");
+    await expect(page).toHaveURL(/\/landing$/);
+
+    await page.locator(".header-login").click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await submitLoginForm(page, "asha@pulse-demo.test");
+    await expect(page.getByRole("button", { name: /asha@pulse-demo\.test/ })).toBeVisible();
+    await expect(navigation.getByRole("link")).toHaveText([...pulseMenus.OPERATOR], { timeout: 8_000 });
+  } finally {
+    await signOut(page.request);
   }
 });
 

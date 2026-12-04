@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTRPC } from "@/trpc/client";
+import { useNavigateAfterAuth } from "@/hooks/useNavigateAfterAuth";
 import { signOut } from "@workspace/auth/better-auth/auth-client";
 import { Button } from "@workspace/ui/components/shadcn/button";
 import {
@@ -20,6 +21,7 @@ export default function AcceptInvitationPage() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const navigateAfterAuth = useNavigateAfterAuth();
   const { data: invitation, isLoading, error } = useQuery(
     trpc.organization.getInvitation.queryOptions({ id }, { retry: false }),
   );
@@ -64,7 +66,9 @@ export default function AcceptInvitationPage() {
             </CardHeader>
             <CardFooter className="gap-2">
               <Button variant="outline" onClick={() => router.push("/")}>Go home</Button>
-              <Button variant="ghost" onClick={() => signOut().then(() => router.push("/sign-in"))}>
+              <Button variant="ghost" onClick={() => signOut({
+                fetchOptions: { onSuccess: () => navigateAfterAuth("/sign-in") },
+              })}>
                 Sign in with another account
               </Button>
             </CardFooter>

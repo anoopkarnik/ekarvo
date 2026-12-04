@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+test.describe("the server-rendered form", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("keeps credentials out of the URL before sign-in is ready", async ({ page }) => {
+    await page.goto("/sign-in");
+
+    const submit = page.getByRole("button", { name: "Sign in", exact: true });
+    await expect(page.locator("form").filter({ has: submit })).toHaveAttribute("method", "post");
+    await expect(page.getByLabel("Password", { exact: true })).toBeDisabled();
+    await expect(submit).toBeDisabled();
+  });
+});
+
 test("email sign-in is usable while the demo accounts are loading", async ({ page }) => {
   let releaseDemoAccounts!: () => void;
   const demoAccountsResponse = new Promise<void>((resolve) => {

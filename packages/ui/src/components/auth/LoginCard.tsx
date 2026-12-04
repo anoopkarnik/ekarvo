@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { z } from "zod"
 import { Card, CardContent, CardFooter, CardHeader } from '@workspace/ui/components/shadcn/card';
 import { FaGithub, FaLinkedin } from 'react-icons/fa';
@@ -32,6 +32,11 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
   const t = useTranslations('auth')
   const { LoginSchema } = useAuthSchemas()
   const [pending, setPending] = useState(false)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    setReady(true)
+  }, [])
+  const formDisabled = !ready || pending
   const form = useForm<z.infer<typeof LoginSchema>>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
@@ -59,13 +64,13 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
       {showEmail &&
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmit)} className='space-y-4'>
+            <form method="post" onSubmit={form.handleSubmit(handleSubmit)} className='space-y-4'>
               <div className='space-y-4'>
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('email')}</FormLabel>
                     <FormControl>
-                      <Input disabled={pending} autoComplete="email" type="email" placeholder='name@example.com' className="h-10" {...field} />
+                      <Input disabled={formDisabled} autoComplete="email" type="email" placeholder='name@example.com' className="h-10" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -79,7 +84,7 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
                       </button>
                     </div>
                     <FormControl>
-                      <Input disabled={pending} placeholder='******' type="password" autoComplete="current-password" className="h-10" {...field} />
+                      <Input disabled={formDisabled} placeholder='******' type="password" autoComplete="current-password" className="h-10" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -87,7 +92,7 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
               </div>
 
               <FormResult type="error" message={errorMessage} />
-              <LoadingButton variant="default" className="w-full h-10 font-medium" pending={pending}>
+              <LoadingButton variant="default" className="w-full h-10 font-medium" pending={pending} disabled={formDisabled}>
                 {t('login.submit')}
               </LoadingButton>
             </form>
