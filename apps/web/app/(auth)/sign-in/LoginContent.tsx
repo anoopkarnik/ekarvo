@@ -13,29 +13,28 @@ import type { getDemoSignIn } from '@/lib/pulse/demo-sign-in'
 
 type DemoAccounts = Awaited<ReturnType<typeof getDemoSignIn>>
 
-export default function LoginContent() {
+export default function LoginContent({ showDemoAccounts }: { showDemoAccounts: boolean }) {
   const router = useRouter()
   const config = useSiteConfig()
   const t = useTranslations('pulse')
   const [error, setError] = useState<string | undefined>(undefined)
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccounts>()
+  const [demoAccounts, setDemoAccounts] = useState<DemoAccounts | null>()
   const showEmail = config['auth.email.visible']
+  const loadDemoAccounts = showDemoAccounts && showEmail
 
   useEffect(() => {
-    // eslint-disable-next-line turbo/no-undeclared-env-vars -- Next.js sets NODE_ENV.
-    if (process.env.NODE_ENV !== 'development' || !showEmail) return
+    if (!loadDemoAccounts) return
 
     const controller = new AbortController()
     void fetch('/api/pulse/demo-accounts', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return
-        const accounts: DemoAccounts | null = await response.json()
-        if (!controller.signal.aborted) setDemoAccounts(accounts ?? undefined)
+      .then(async (response): Promise<DemoAccounts | null> => response.ok ? await response.json() : null)
+      .catch(() => null)
+      .then((accounts) => {
+        if (!controller.signal.aborted) setDemoAccounts(accounts)
       })
-      .catch(() => undefined)
 
     return () => controller.abort()
-  }, [showEmail])
+  }, [loadDemoAccounts])
 
   const loginWithSocials = async (type: string) => {
     await authClient.signIn.social({
@@ -66,10 +65,13 @@ export default function LoginContent() {
       onSignUpClick={() => router.push('/sign-up')}
       onForgotPasswordClick={() => router.push('/forgot-password')}
       errorMessage={error}
-      demoLogin={demoAccounts && {
+      demoAccountsStatus={loadDemoAccounts && !demoAccounts
+        ? demoAccounts === undefined ? 'loading' : 'unavailable'
+        : undefined}
+      demoLogin={loadDemoAccounts && demoAccounts ? {
         password: demoAccounts.password,
         groups: demoAccounts.groups.map(({ role, users }) => ({ roleLabel: t(role), users })),
-      }}
+      } : undefined}
       onDemoAccountSelect={() => setError(undefined)}
     />
   )

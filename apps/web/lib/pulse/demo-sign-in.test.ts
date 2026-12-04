@@ -1,6 +1,7 @@
 import * as crypto from "better-auth/crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { getDemoSignIn } from "./demo-sign-in";
+import { GET } from "@/app/api/pulse/demo-accounts/route";
 
 const { findMany } = vi.hoisted(() => ({ findMany: vi.fn() }));
 vi.mock("@workspace/database/client", () => ({
@@ -14,14 +15,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("keeps demo sign-in data out of production", async () => {
+it("keeps demo sign-in data out of production by default", async () => {
   vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("PULSE_DEMO_SIGN_IN", undefined);
+  expect((await GET()).status).toBe(404);
   expect(await getDemoSignIn()).toBeUndefined();
   expect(findMany).not.toHaveBeenCalled();
 });
 
-it("shows only the intended prototype persona per role and omits unavailable credentials", async () => {
-  vi.stubEnv("NODE_ENV", "development");
+it.each(["development", "production"] as const)("serves only verified demo personas in %s when enabled", async (environment) => {
+  vi.stubEnv("NODE_ENV", environment);
+  vi.stubEnv("PULSE_DEMO_SIGN_IN", environment === "production" ? "true" : undefined);
   const password = await crypto.hashPassword("password");
   const rotatedPassword = await crypto.hashPassword("rotated-password");
   const member = (key: string, name: string, role: string, hash: string) => ({
@@ -49,7 +53,10 @@ it("shows only the intended prototype persona per role and omits unavailable cre
     },
   ]);
 
-  expect(await getDemoSignIn()).toEqual({
+  const response = await GET();
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(await response.json()).toEqual({
     password: "password",
     groups: [
       {

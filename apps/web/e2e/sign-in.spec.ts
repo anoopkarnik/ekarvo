@@ -18,6 +18,7 @@ test("email sign-in is usable while the demo accounts are loading", async ({ pag
   const requested = page.waitForRequest("**/api/pulse/demo-accounts", { timeout: 15_000 });
   try {
     await Promise.all([page.goto("/sign-in"), requested]);
+    await expect(page.getByRole("status")).toHaveText("Loading Demo Accounts");
     const email = page.getByLabel("Email", { exact: true });
     const password = page.getByLabel("Password", { exact: true });
     await email.fill("person@example.com");
@@ -27,6 +28,7 @@ test("email sign-in is usable while the demo accounts are loading", async ({ pag
     releaseDemoAccounts();
     const demoAccount = page.getByRole("button", { name: "Demo IT Admin", exact: true });
     await expect(demoAccount).toBeVisible();
+    await expect(page.getByText("Loading Demo Accounts", { exact: true })).toBeHidden();
     await expect(email).toHaveValue("person@example.com");
     await expect(password).toHaveValue("my-password");
     await demoAccount.click();
@@ -35,4 +37,13 @@ test("email sign-in is usable while the demo accounts are loading", async ({ pag
   } finally {
     releaseDemoAccounts();
   }
+});
+
+test("replaces the loading message when no demo accounts are available", async ({ page }) => {
+  await page.route("**/api/pulse/demo-accounts", (route) => route.fulfill({ json: null }));
+
+  await page.goto("/sign-in");
+
+  await expect(page.getByRole("status")).toHaveText("Demo accounts are unavailable.");
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
 });

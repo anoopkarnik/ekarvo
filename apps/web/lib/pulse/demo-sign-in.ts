@@ -5,6 +5,7 @@ import {
   PULSE_DEMO_PERSONAS,
 } from "@workspace/database/pulse-demo-users";
 import { logger } from "@workspace/observability/winston-logger";
+import { isPulseDemoSignInEnabled } from "./demo-sign-in-enabled";
 
 const demoEmail = (key: string) => `${key}@pulse-demo.test`;
 
@@ -25,8 +26,7 @@ function verifyDemoPassword(key: DemoPersonaKey, hash: string): Promise<boolean>
 }
 
 export async function getDemoSignIn() {
-  // eslint-disable-next-line turbo/no-undeclared-env-vars -- Next.js sets NODE_ENV.
-  if (process.env.NODE_ENV !== "development") return;
+  if (!isPulseDemoSignInEnabled()) return;
 
   try {
     const members = await db.member.findMany({

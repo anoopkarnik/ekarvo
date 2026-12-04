@@ -11,6 +11,7 @@ services:
       # The app requires both when it starts. The build uses only public settings.
       DATABASE_URL: ${DATABASE_URL:-}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      PULSE_DEMO_SIGN_IN: ${PULSE_DEMO_SIGN_IN:-false}
     expose:
       - "3010"
     restart: unless-stopped

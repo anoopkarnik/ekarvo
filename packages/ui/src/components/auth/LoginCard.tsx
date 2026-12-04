@@ -5,6 +5,7 @@ import { z } from "zod"
 import { Card, CardContent, CardFooter, CardHeader } from '@workspace/ui/components/shadcn/card';
 import { FaGithub, FaLinkedin } from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
+import { ChevronRight, LoaderCircle } from 'lucide-react';
 import { Button } from '@workspace/ui/components/shadcn/button';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -25,7 +26,7 @@ import { LoginCardProps } from '@workspace/auth/utils/typescript';
 
 const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLinkedinProvider, onEmailSubmit,
   onGoogleProviderSubmit, onGithubProviderSubmit, onLinkedinProviderSubmit, errorMessage,
-  onSignUpClick, onForgotPasswordClick, demoLogin, onDemoAccountSelect }
+  onSignUpClick, onForgotPasswordClick, demoAccountsStatus, demoLogin, onDemoAccountSelect }
   : LoginCardProps
 ) => {
   const t = useTranslations('auth')
@@ -56,7 +57,7 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
         </p>
       </CardHeader>
       {showEmail &&
-        <CardContent className="pb-6">
+        <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleSubmit)} className='space-y-4'>
               <div className='space-y-4'>
@@ -89,34 +90,6 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
               <LoadingButton variant="default" className="w-full h-10 font-medium" pending={pending}>
                 {t('login.submit')}
               </LoadingButton>
-              {!!demoLogin?.groups.length && (
-                <div className="space-y-3 border-t border-border/60 pt-4">
-                  <h2 className="text-sm font-semibold">{t('login.demoAccounts')}</h2>
-                  {demoLogin.groups.map(({ roleLabel, users }) => (
-                    <fieldset key={roleLabel} className="min-w-0">
-                      <legend className="mb-1.5 text-sm text-muted-foreground">{roleLabel}</legend>
-                      <div className="flex flex-wrap gap-2">
-                        {users.map(({ name, email }) => (
-                          <Button
-                            key={email}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-auto min-h-11 max-w-full whitespace-normal text-left"
-                            disabled={pending}
-                            onClick={() => {
-                              form.reset({ email, password: demoLogin.password });
-                              onDemoAccountSelect?.();
-                            }}
-                          >
-                            {name}
-                          </Button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  ))}
-                </div>
-              )}
             </form>
           </Form>
         </CardContent>}
@@ -132,7 +105,7 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
         </div>
       )}
 
-      <CardFooter className='flex flex-col gap-3 pt-6'>
+      <CardFooter className='flex flex-col gap-3'>
         {showGoogleProvider && (
           <Button variant='outline' onClick={onGoogleProviderSubmit} className="w-full h-10 hover:bg-muted/50 transition-colors" title={t('login.withProvider', { provider: 'Google' })}>
             <FcGoogle className="h-5 w-5" />
@@ -148,13 +121,52 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
             <FaLinkedin className="h-5 w-5 text-[#0a66c2]" />
           </Button>
         )}
-        <div className="mt-4 text-center text-sm text-muted-foreground">
+        <div className="text-center text-sm text-muted-foreground">
           {t('login.noAccount')}{" "}
           <button onClick={onSignUpClick} className='font-medium text-primary hover:underline transition-all cursor-pointer'>
             {t('login.signUp')}
           </button>
         </div>
       </CardFooter>
+
+      {showEmail && (demoAccountsStatus || !!demoLogin?.groups.length) && (
+        <CardContent className="border-t border-border/60 pt-4">
+          {demoAccountsStatus ? (
+            <div role="status" className="flex min-h-11 items-center gap-2.5 rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-sm text-muted-foreground">
+              {demoAccountsStatus === 'loading' && (
+                <LoaderCircle aria-hidden="true" className="size-4 shrink-0 text-primary motion-safe:animate-spin" />
+              )}
+              {t(demoAccountsStatus === 'loading' ? 'login.demoAccountsLoading' : 'login.demoAccountsUnavailable')}
+            </div>
+          ) : demoLogin && (
+            <section aria-label={t('login.demoAccounts')} className="space-y-2">
+              <h2 className="text-sm font-semibold">{t('login.demoAccounts')}</h2>
+              <ul className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/70 bg-muted/25">
+                {demoLogin.groups.flatMap(({ roleLabel, users }) => users.map(({ name, email }) => (
+                  <li key={email}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={name}
+                      aria-description={roleLabel}
+                      className="group h-auto min-h-11 w-full justify-between gap-2 rounded-none px-3 py-2 text-left whitespace-normal hover:bg-accent/60 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                      disabled={pending}
+                      onClick={() => {
+                        form.reset({ email, password: demoLogin.password });
+                        onDemoAccountSelect?.();
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 wrap-break-word">{name}</span>
+                      <span className="max-w-[46%] text-right text-xs font-normal wrap-break-word text-muted-foreground">{roleLabel}</span>
+                      <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground group-hover:text-foreground" />
+                    </Button>
+                  </li>
+                )))}
+              </ul>
+            </section>
+          )}
+        </CardContent>
+      )}
     </Card>
   )
 }

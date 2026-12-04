@@ -42,6 +42,8 @@ All newly created demo accounts use password **`password`**. Your platform-admin
 
 The development sign-in shows these featured accounts. Rerunning the seed updates their display names and preserves their credentials. Extra demo accounts from earlier seeds remain available through manual sign-in.
 
+For a hosted demo, apply migrations and seed the isolated demo database used by the web service. In Coolify, set `PULSE_DEMO_SIGN_IN=true` under the web application's runtime **Environment Variables** and redeploy. The shortcuts publicly fill the shared demo credentials, so use this setting on deployments with disposable synthetic data.
+
 ## Permissions
 
 - Global `admin` remains a platform role. BPO users remain global `user`.

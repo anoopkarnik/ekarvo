@@ -24,6 +24,16 @@ describe("auth cards", () => {
     await waitFor(() => expect(screen.getByText("El correo electrónico es obligatorio")).toBeTruthy());
   });
 
+  it("announces demo loading below the regular sign-in controls", () => {
+    renderWithIntl(<LoginCard {...loginProps} demoAccountsStatus="loading" />);
+
+    const status = screen.getByRole("status");
+    const signUp = screen.getByRole("button", { name: "Sign up" });
+    expect(status.textContent).toBe("Loading Demo Accounts");
+    expect(signUp.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+  });
+
   it("fills both login fields from a named demo account without submitting", async () => {
     const onEmailSubmit = vi.fn();
     renderWithIntl(
@@ -40,8 +50,10 @@ describe("auth cards", () => {
       />,
     );
 
-    const leads = screen.getByRole("group", { name: "Team Lead" });
-    fireEvent.click(within(leads).getByRole("button", { name: "Demo Lead" }));
+    const demoAccounts = screen.getByRole("region", { name: "Demo accounts" });
+    const lead = within(demoAccounts).getByRole("button", { name: "Demo Lead" });
+    expect(lead.getAttribute("aria-description")).toBe("Team Lead");
+    fireEvent.click(lead);
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("lead@example.test");
     expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("demo-password");
     expect(onEmailSubmit).not.toHaveBeenCalled();

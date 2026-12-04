@@ -36,6 +36,7 @@ export interface LoginCardProps {
     errorMessage?:string;
     onSignUpClick?: () => void;
     onForgotPasswordClick?: () => void;
+    demoAccountsStatus?: "loading" | "unavailable";
     demoLogin?: {
       password: string;
       groups: {
