@@ -22,11 +22,10 @@ import LoadingButton from '@workspace/ui/components/misc/LoadingButton';
 import { useTranslations } from 'use-intl';
 import { useAuthSchemas } from '@workspace/ui/hooks/useAuthSchemas';
 import { LoginCardProps } from '@workspace/auth/utils/typescript';
-import { Separator } from '@workspace/ui/components/shadcn/separator';
 
 const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLinkedinProvider, onEmailSubmit,
   onGoogleProviderSubmit, onGithubProviderSubmit, onLinkedinProviderSubmit, errorMessage,
-  onSignUpClick, onForgotPasswordClick }
+  onSignUpClick, onForgotPasswordClick, demoLogin, onDemoAccountSelect }
   : LoginCardProps
 ) => {
   const t = useTranslations('auth')
@@ -90,6 +89,34 @@ const LoginCard = ({ showEmail, showGoogleProvider, showGithubProvider, showLink
               <LoadingButton variant="default" className="w-full h-10 font-medium" pending={pending}>
                 {t('login.submit')}
               </LoadingButton>
+              {!!demoLogin?.groups.length && (
+                <div className="space-y-3 border-t border-border/60 pt-4">
+                  <h2 className="text-sm font-semibold">{t('login.demoAccounts')}</h2>
+                  {demoLogin.groups.map(({ roleLabel, users }) => (
+                    <fieldset key={roleLabel} className="min-w-0">
+                      <legend className="mb-1.5 text-sm text-muted-foreground">{roleLabel}</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {users.map(({ name, email }) => (
+                          <Button
+                            key={email}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-auto min-h-11 max-w-full whitespace-normal text-left"
+                            disabled={pending}
+                            onClick={() => {
+                              form.reset({ email, password: demoLogin.password });
+                              onDemoAccountSelect?.();
+                            }}
+                          >
+                            {name}
+                          </Button>
+                        ))}
+                      </div>
+                    </fieldset>
+                  ))}
+                </div>
+              )}
             </form>
           </Form>
         </CardContent>}

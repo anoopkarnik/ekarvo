@@ -1,6 +1,7 @@
 import db from "@workspace/database/client";
 import { accountAccess, type Tx } from "./access";
 import { calculateMetrics, forecastDemand, periodBounds } from "./metrics";
+import { activeRunEvidence } from "./workspace-features";
 export type QueryInput = {
   organizationId: string;
   accountId: string;
@@ -28,6 +29,7 @@ export async function dashboard(
     client.pulseRecord.findMany({
       where: {
         ...access.where,
+        ...activeRunEvidence(access.bpo.demoRun),
         occurredAt: { lt: bounds.end },
         ...(access.financial
           ? {}
@@ -40,6 +42,7 @@ export async function dashboard(
         organizationId: input.organizationId,
         accountId: input.accountId,
       },
+      include: { queueTeams: { select: { teamId: true } } },
     }),
     client.pulseTeam.findMany({
       where: {
@@ -56,8 +59,12 @@ export async function dashboard(
   const teams = access.grant.teamIds.length
     ? teamOptions.filter((t) => access.grant.teamIds.includes(t.id))
     : teamOptions;
+  const belongsToTeam = (workType: (typeof workTypes)[number], team: (typeof teams)[number]) =>
+    workType.queueTeams?.length
+      ? workType.queueTeams.some(({ teamId }) => teamId === team.id)
+      : team.processId === workType.processId;
   const visibleStandards = access.grant.teamIds.length
-    ? workTypes.filter((w) => teams.some((t) => t.processId === w.processId))
+    ? workTypes.filter((w) => teams.some((t) => belongsToTeam(w, t)))
     : workTypes;
   const metrics = calculateMetrics(records, visibleStandards, {
     ...bounds,
@@ -90,7 +97,7 @@ export async function dashboard(
     ...safeMetrics(
       calculateMetrics(
         records.filter((r) => r.teamId === team.id),
-        visibleStandards.filter((w) => w.processId === team.processId),
+        visibleStandards.filter((w) => belongsToTeam(w, team)),
         { ...bounds, asOf: new Date() },
       ),
     ),

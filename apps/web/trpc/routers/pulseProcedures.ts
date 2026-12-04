@@ -3,6 +3,9 @@ import db from "@workspace/database/client";
 import { TRPCError } from "@trpc/server";
 import { enqueue } from "@workspace/jobs/index";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../init";
+import { pulseFrontlineRouter } from "./pulseFrontline";
+import { pulsePlanningRouter } from "./pulsePlanning";
+import { pulseWorkspaceRouter } from "./pulseWorkspace";
 import {
   accountAccess,
   assertPlatformAdmin,
@@ -14,6 +17,7 @@ import {
 } from "@/lib/pulse/access";
 import { issueInvite, writeGrants } from "@/lib/pulse/membership";
 import { dashboard } from "@/lib/pulse/queries";
+import { visiblePulseAccount } from "@/lib/pulse/policy";
 import {
   credentialsSchema,
   createStaffUser,
@@ -43,11 +47,15 @@ const grantsSchema = z
       accountId: id,
       role: roleSchema,
       teamIds: z.array(id).max(100).default([]),
+      workerId: id.nullish(),
     }),
   )
   .max(100);
 const orgInput = z.object({ organizationId: id });
 export const pulseRouter = createTRPCRouter({
+  frontline: pulseFrontlineRouter,
+  planning: pulsePlanningRouter,
+  workspace: pulseWorkspaceRouter,
   bootstrap: protectedProcedure.query(async ({ ctx }) => {
     const memberships = await db.member.findMany({
       where: {
@@ -59,7 +67,8 @@ export const pulseRouter = createTRPCRouter({
         bpoAdmin: true,
         pulseGrants: {
           include: {
-            account: { select: { id: true, name: true, archived: true } },
+            account: { select: { id: true, name: true, archived: true, demoTier: true } },
+            worker: { select: { name: true, active: true } },
             teams: true,
           },
         },
@@ -75,12 +84,26 @@ export const pulseRouter = createTRPCRouter({
         isItAdmin: !!m.bpoAdmin,
         timezone: m.organization.bpo!.timezone,
         seeded: m.organization.bpo!.seeded,
+        demoDataVersion: m.organization.bpo!.demoDataVersion,
+        demoPreset: m.organization.bpo!.demoPreset,
+        demoScene: m.organization.bpo!.demoScene,
         accounts: (m.bpoAdmin ? [] : m.pulseGrants)
-          .filter((g) => !g.account.archived)
+          .filter((g) => visiblePulseAccount(g.account, m.organization.bpo!) &&
+            (g.role !== "OPERATOR" || g.worker?.active))
+          .sort((a, b) => {
+            if (!m.organization.bpo!.seeded) return a.account.name.localeCompare(b.account.name);
+            const rank = (name: string) => {
+              const index = ["Meridian Healthcare", "Northstar Financial", "Sterling Health"].indexOf(name);
+              return index < 0 ? 3 : index;
+            };
+            return rank(a.account.name) - rank(b.account.name) ||
+              a.account.name.localeCompare(b.account.name);
+          })
           .map((g) => ({
             ...g.account,
             role: g.role,
             teamIds: g.teams.map((t) => t.teamId),
+            workerName: g.worker?.name,
           })),
       })),
     };
@@ -89,7 +112,7 @@ export const pulseRouter = createTRPCRouter({
     .input(periodSchema)
     .query(({ ctx, input }) => dashboard(ctx.session.user.id, input)),
   portfolio: protectedProcedure
-    .input(orgInput.extend({ from: z.string(), through: z.string() }))
+    .input(orgInput.extend({ from: z.string(), through: z.string(), leadershipOnly: z.boolean().optional() }))
     .query(async ({ ctx, input }) => {
       const a = await requireOperations(
         ctx.session.user.id,
@@ -97,6 +120,7 @@ export const pulseRouter = createTRPCRouter({
       );
       return Promise.all(
         a.grants
+          .filter((g) => !input.leadershipOnly || g.role === "COO_EXECUTIVE")
           .map((g) =>
             dashboard(ctx.session.user.id, {
               ...input,
@@ -309,12 +333,13 @@ export const pulseRouter = createTRPCRouter({
         const externalId = String(
           input.payload.externalId || crypto.randomUUID(),
         );
+        const source = a.bpo.demoDataVersion ? `pulse-frontline:${a.bpo.demoRun}` : "pulse";
         const old = await tx.pulseRecord.findFirst({
           where: {
             organizationId: input.organizationId,
             accountId: input.accountId,
             kind: input.kind,
-            source: "pulse",
+            source,
             externalId,
           },
         });
@@ -329,7 +354,7 @@ export const pulseRouter = createTRPCRouter({
           input.organizationId,
           input.accountId,
           input.kind,
-          "pulse",
+          source,
           {
             ...input.payload,
             externalId,
@@ -390,7 +415,7 @@ export const pulseRouter = createTRPCRouter({
   administration: protectedProcedure
     .input(orgInput)
     .query(async ({ ctx, input }) => {
-      await requireIt(ctx.session.user.id, input.organizationId);
+      const access = await requireIt(ctx.session.user.id, input.organizationId);
       const [
         accounts,
         members,
@@ -411,6 +436,7 @@ export const pulseRouter = createTRPCRouter({
             code: true,
             vertical: true,
             archived: true,
+            demoTier: true,
           },
         }),
         db.member.findMany({
@@ -460,7 +486,7 @@ export const pulseRouter = createTRPCRouter({
         db.pulseWorkType.findMany({ where: input }),
       ]);
       return {
-        accounts,
+        accounts: accounts.map((account) => ({ ...account, available: visiblePulseAccount(account, access.bpo) })),
         members,
         invitations,
         imports: imports.map((b) => ({

@@ -3,6 +3,7 @@ const db = vi.hoisted(() => ({
   member: { findUnique: vi.fn() },
   clientAccount: { findFirst: vi.fn() },
   pulseTeam: { count: vi.fn() },
+  pulseWorker: { findFirst: vi.fn() },
   user: { findUnique: vi.fn() },
 }));
 vi.mock("@workspace/database/client", () => ({ default: db }));
@@ -20,6 +21,7 @@ const member = (role = "TEAM_LEAD", teamIds = ["team-a"]) => ({
     {
       accountId: "client-a",
       role,
+      account: { archived: false },
       teams: teamIds.map((teamId) => ({ teamId })),
     },
   ],
@@ -33,6 +35,7 @@ beforeEach(() => {
     archived: false,
   });
   db.pulseTeam.count.mockResolvedValue(1);
+  db.pulseWorker.findFirst.mockResolvedValue({ id: "worker-a" });
 });
 describe("server access guard", () => {
   it("blocks IT operational reads even with legacy mixed grants", async () => {
@@ -88,5 +91,31 @@ describe("server access guard", () => {
     await expect(accountAccess("u", "bpo-a", "client-a")).resolves.toBeTruthy();
     db.member.findUnique.mockResolvedValue({ ...member(), pulseGrants: [] });
     await expect(accountAccess("u", "bpo-a", "client-a")).rejects.toThrow();
+  });
+  it("keeps operators out of legacy endpoints and binds personal requests to the active worker", async () => {
+    const base = member("OPERATOR", []);
+    db.member.findUnique.mockResolvedValue({
+      ...base,
+      pulseGrants: [{ ...base.pulseGrants[0], workerId: "worker-a" }],
+    });
+    await expect(requireOperations("u", "bpo-a")).rejects.toThrow();
+    await expect(accountAccess("u", "bpo-a", "client-a")).rejects.toThrow();
+    await expect(accountAccess("u", "bpo-a", "client-a", undefined, undefined, { allowOperator: true }))
+      .resolves.toMatchObject({ financial: false, where: { organizationId: "bpo-a", accountId: "client-a", workerId: "worker-a" } });
+    db.pulseWorker.findFirst.mockResolvedValue(null);
+    await expect(accountAccess("u", "bpo-a", "client-a", undefined, undefined, { allowOperator: true })).rejects.toThrow();
+  });
+  it("filters retired demo grants before portfolio and donor queries use them", async () => {
+    const base = member("COO_EXECUTIVE", []);
+    db.member.findUnique.mockResolvedValue({
+      ...base,
+      organization: { bpo: { seeded: true, demoPreset: "client-demo-3", suspended: false } },
+      pulseGrants: [
+        { ...base.pulseGrants[0], account: { archived: false, demoTier: "core" } },
+        { ...base.pulseGrants[0], accountId: "retired", account: { archived: true } },
+        { ...base.pulseGrants[0], accountId: "benchmark", account: { archived: false, demoTier: "benchmark" } },
+      ],
+    });
+    expect((await requireOperations("u", "bpo-a")).grants.map((grant) => grant.accountId)).toEqual(["client-a"]);
   });
 });

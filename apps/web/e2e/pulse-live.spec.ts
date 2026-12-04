@@ -7,13 +7,23 @@ import {
 } from "@playwright/test";
 import db from "@workspace/database/client";
 import { createManagedCredentials } from "@workspace/database/managed-credentials";
+import { PULSE_DEMO_PERSONAS } from "@workspace/database/pulse-demo-users";
 import { randomUUID } from "node:crypto";
+import {
+  prototypeAccountId,
+  prototypeQueueId,
+  prototypeTeamId,
+  prototypeWorkerId,
+} from "@workspace/database/pulse-prototype";
+import { pulseMenus } from "./pulse-menu.fixture";
+import { pulseParityPanels } from "./pulse-parity.fixture";
 import { makeSignature } from "better-auth/crypto";
 
 test.skip(
   process.env.PULSE_LIVE_TESTS !== "1",
   "Explicit opt-in: exercises the seeded database and real sessions.",
 );
+const origin = `http://localhost:${process.env.EKARVO_TEST_PORT ?? 3010}`;
 const period = { from: "2026-11-01", through: "2026-11-11" };
 const cookiePrefix =
   process.env.NEXT_PUBLIC_SAAS_NAME?.trim()
@@ -30,14 +40,14 @@ const write = (api: APIRequestContext, name: string, input: unknown) =>
 async function login(api: APIRequestContext, email: string) {
   const response = await api.post("/api/auth/sign-in/email", {
     data: { email, password: "password" },
-    headers: { Origin: "http://localhost:3010" },
+    headers: { Origin: origin },
   });
   expect(response.status(), `Password login for ${email}`).toBe(200);
 }
 async function signOut(api: APIRequestContext) {
   await api.post("/api/auth/sign-out", {
     data: {},
-    headers: { Origin: "http://localhost:3010" },
+    headers: { Origin: origin },
   });
 }
 async function uiLogin(page: Page, email: string) {
@@ -95,14 +105,15 @@ test("membership failure rolls back the newly created login and credential in Po
   }
 });
 
-test("all sixteen password logins enforce their real BPO/client/team scope", async ({
+test("the featured demo logins enforce their real BPO/client/team scope", async ({
   browser,
 }) => {
   const org = await demo();
-  const members = org.members.filter((m) =>
-    m.user.email.endsWith("@pulse-demo.test"),
+  const emails = new Set(
+    PULSE_DEMO_PERSONAS.map(({ key }) => `${key}@pulse-demo.test`),
   );
-  expect(members).toHaveLength(16);
+  const members = org.members.filter(({ user }) => emails.has(user.email));
+  expect(members).toHaveLength(PULSE_DEMO_PERSONAS.length);
   for (const member of members) {
     const context = await browser.newContext();
     try {
@@ -126,7 +137,7 @@ test("all sixteen password logins enforce their real BPO/client/team scope", asy
           const response = await read(context.request, `pulse.${path}`, {
             ...period,
             organizationId: org.id,
-            accountId: `${org.id}:client:0`,
+            accountId: prototypeAccountId(org.id, "meridian"),
           });
           expect(response.status(), `IT ${path}`).toBe(403);
         }
@@ -144,7 +155,7 @@ test("all sixteen password logins enforce their real BPO/client/team scope", asy
               memberId: member.id,
               grants: [
                 {
-                  accountId: `${org.id}:client:0`,
+                  accountId: prototypeAccountId(org.id, "meridian"),
                   role: "COO_EXECUTIVE",
                   teamIds: [],
                 },
@@ -153,13 +164,44 @@ test("all sixteen password logins enforce their real BPO/client/team scope", asy
           ).status(),
         ).toBe(403);
       } else {
-        const grant = member.pulseGrants[0]!;
+        const grant = member.pulseGrants.find((row) =>
+          bpo.accounts.some(
+            (account: { id: string }) => account.id === row.accountId,
+          ),
+        )!;
         const scope = {
           ...period,
           organizationId: org.id,
           accountId: grant.accountId,
         };
         const response = await read(context.request, "pulse.dashboard", scope);
+        if (grant.role === "OPERATOR") {
+          expect(response.status()).toBe(403);
+          const personal = await read(
+            context.request,
+            "pulse.frontline.board",
+            {
+              ...scope,
+              page: "my-day",
+              operatingDate: "2026-11-09",
+            },
+          );
+          expect(personal.status()).toBe(200);
+          const d = (await personal.json()).result.data;
+          expect(d.workers.map((worker: { id: string }) => worker.id)).toEqual([
+            grant.workerId,
+          ]);
+          expect(
+            (
+              await read(context.request, "pulse.frontline.board", {
+                ...scope,
+                page: "qa-desk",
+                operatingDate: "2026-11-09",
+              })
+            ).status(),
+          ).toBe(403);
+          continue;
+        }
         expect(response.status()).toBe(200);
         const d = (await response.json()).result.data;
         expect(d.role).toBe(grant.role);
@@ -233,7 +275,7 @@ test("IT cannot read actuals/export/AI with a legacy mixed grant, and failed acc
     data: {
       organizationId: org.id,
       memberId: it.id,
-      accountId: `${org.id}:client:0`,
+      accountId: prototypeAccountId(org.id, "meridian"),
       role: "COO_EXECUTIVE",
     },
   });
@@ -344,11 +386,12 @@ test("IT creates a staff login in the browser and that user lands in their scope
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user.role).toBe("user");
     staffContext = await browser.newContext();
+    await login(staffContext.request, email);
     const staffPage = await staffContext.newPage();
-    await uiLogin(staffPage, email);
+    await staffPage.goto("/");
     await expect(staffPage).toHaveURL(/\/pulse$/);
     await expect(
-      staffPage.getByRole("heading", { name: "Command Center", exact: true }),
+      staffPage.getByRole("heading", { name: "Operations desk", exact: true }),
     ).toBeVisible();
     const boot = await (
       await read(staffContext.request, "pulse.bootstrap")
@@ -364,32 +407,48 @@ test("IT creates a staff login in the browser and that user lands in their scope
   }
 });
 
-for (const email of [
-  "coo@pulse-demo.test",
-  "manager1@pulse-demo.test",
-  "teamlead01@pulse-demo.test",
-]) {
-  test(`${email}: real login lands in Pulse with role-specific financial controls`, async ({
+for (const [email, role] of [
+  ["coo@pulse-demo.test", "COO_EXECUTIVE"],
+  ["manager1@pulse-demo.test", "OPS_MANAGER"],
+  ["teamlead01@pulse-demo.test", "TEAM_LEAD"],
+  ["asha@pulse-demo.test", "OPERATOR"],
+] as const) {
+  test(`${email}: real session opens all prototype tabs in order`, async ({
     page,
   }) => {
     try {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
       await uiLogin(page, email);
       await expect(page).toHaveURL(/\/pulse$/);
-      await page
-        .getByRole("navigation", { name: "Workspace navigation" })
-        .getByRole("link", { name: "Perform & Assure", exact: true })
-        .click();
-      await expect(
-        page.getByRole("heading", { name: "Perform & Assure", exact: true }),
-      ).toBeVisible();
-      // The heading appears before the database-backed dashboard finishes.
-      // Wait for evidence to load before asserting either presence or absence.
-      await expect(
-        page.getByRole("combobox", { name: "Team", exact: true }),
-      ).toBeVisible({ timeout: 30000 });
-      await expect(
-        page.getByRole("heading", { name: "Contribution bridge", exact: true }),
-      ).toHaveCount(email.startsWith("teamlead") ? 0 : 1);
+      const nav = page.getByRole("navigation", {
+        name: "Workspace navigation",
+      });
+      await expect(nav.getByRole("link")).toHaveText([...pulseMenus[role]]);
+      for (const tab of pulseMenus[role]) {
+        const link = nav.getByRole("link", { name: tab, exact: true });
+        await link.click();
+        await expect(link).toHaveAttribute("aria-current", "page");
+        await expect(
+          page
+            .getByRole("heading", {
+              name: tab === "Portfolio" ? "Command center" : tab,
+              exact: true,
+            })
+            .first(),
+        ).toBeVisible();
+        await expect(
+          page.getByText(
+            /cannot read properties|unable to load pulse|cannot find module|unexpected server error/i,
+          ),
+        ).toHaveCount(0);
+        const panels: Record<string, string> = pulseParityPanels[role];
+        await expect(
+          page.getByRole("heading", { name: panels[tab], exact: true }).first(),
+          `${role} · ${tab} loaded feature content`,
+        ).toBeVisible();
+      }
+      expect(errors).toEqual([]);
     } finally {
       await signOut(page.request);
     }
@@ -430,5 +489,369 @@ test("the existing platform admin lands in platform administration with preserve
     ).toBeVisible();
   } finally {
     await db.session.deleteMany({ where: { id: session.id } });
+  }
+});
+
+test("published capacity connects Operator dispatch, QA rework, coaching and leave", async ({
+  browser,
+}) => {
+  const org = await demo();
+  const operatingDate = "2026-11-16";
+  const accountId = prototypeAccountId(org.id, "meridian");
+  const route = { organizationId: org.id, accountId };
+  const queueId = prototypeQueueId(org.id, "meridian", "q1");
+  const teamId = prototypeTeamId(org.id, "meridian", "p3");
+  const workerId = prototypeWorkerId(org.id, "meridian", "p1");
+  const existingMira = org.members.find(
+    ({ user, pulseGrants }) =>
+      user.email === "mira@pulse-demo.test" &&
+      pulseGrants.some(
+        (grant) => grant.role === "OPERATOR" && grant.accountId === accountId,
+      ),
+  );
+  const secondaryEmail =
+    existingMira?.user.email ??
+    `operator-check-${randomUUID()}@pulse-demo.test`;
+  let temporaryOperatorId: string | undefined;
+  const contexts = await Promise.all([
+    browser.newContext(),
+    browser.newContext(),
+    browser.newContext(),
+    browser.newContext(),
+    browser.newContext(),
+  ]);
+  const [operations, senior, asha, mira, leadership] = contexts.map(
+    (context) => context.request,
+  ) as [
+    APIRequestContext,
+    APIRequestContext,
+    APIRequestContext,
+    APIRequestContext,
+    APIRequestContext,
+  ];
+  const entityIds: string[] = [];
+  const auditEntity = (result: { id: string }) => {
+    entityIds.push(result.id);
+    return result.id;
+  };
+  const value = async (response: Awaited<ReturnType<typeof read>>) => {
+    const result = await response.json();
+    expect(response.status(), result.error?.message).toBe(200);
+    return result.result.data;
+  };
+  const change = (
+    api: APIRequestContext,
+    action: string,
+    fields: object = {},
+  ) =>
+    write(api, "pulse.frontline.change", {
+      ...route,
+      operatingDate,
+      requestId: randomUUID(),
+      action,
+      ...fields,
+    });
+  const forecast = (api: APIRequestContext) =>
+    read(api, "pulse.planning.forecast", {
+      ...route,
+      operatingDate,
+      start: operatingDate,
+      horizon: 4,
+      grain: "WEEK",
+      queueId,
+    });
+  try {
+    if (!existingMira) {
+      temporaryOperatorId = await db.$transaction(async (tx) => {
+        const user = await createManagedCredentials(tx, {
+          name: "Mira Sen",
+          email: secondaryEmail,
+          password: "password",
+        });
+        const member = await tx.member.create({
+          data: { organizationId: org.id, userId: user.id, role: "member" },
+        });
+        await tx.pulseAccountGrant.create({
+          data: {
+            ...route,
+            memberId: member.id,
+            role: "OPERATOR",
+            workerId: prototypeWorkerId(org.id, "meridian", "p2"),
+          },
+        });
+        return user.id;
+      });
+    }
+    await Promise.all([
+      login(operations, "manager1@pulse-demo.test"),
+      login(senior, "teamlead01@pulse-demo.test"),
+      login(asha, "asha@pulse-demo.test"),
+      login(mira, secondaryEmail),
+      login(leadership, "coo@pulse-demo.test"),
+    ]);
+    const saved = auditEntity(
+      await value(
+        await write(operations, "pulse.planning.saveCapacity", {
+          ...route,
+          queueId,
+          week: operatingDate,
+          expectedVersion: 0,
+          arrivals: 200,
+          openingBacklog: 0,
+          rework: 0,
+          unitsPerHour: 10,
+          grossHours: 40,
+          leaveHours: 0,
+          supportHours: 0,
+          source: "Signed-in acceptance plan",
+        }),
+      ),
+    );
+    expect((await value(await forecast(operations))).totals[0].source).not.toBe(
+      "PUBLISHED",
+    );
+    auditEntity(
+      await value(
+        await write(senior, "pulse.planning.reviewCapacity", {
+          ...route,
+          planId: saved,
+          status: "ENDORSED",
+          evidence: "Validated queue volumes.",
+        }),
+      ),
+    );
+    await value(
+      await write(operations, "pulse.planning.publishCapacity", {
+        ...route,
+        planId: saved,
+      }),
+    );
+    expect((await value(await forecast(operations))).totals[0]).toMatchObject({
+      source: "PUBLISHED",
+      plannedHours: 40,
+    });
+
+    const shift = auditEntity(
+      await value(
+        await change(operations, "createShift", {
+          workerId,
+          workTypeId: queueId,
+          from: "09:00",
+          through: "17:00",
+        }),
+      ),
+    );
+    await value(
+      await change(operations, "publish", { entryId: shift, revision: 1 }),
+    );
+    const work = auditEntity(
+      await value(
+        await change(senior, "createWork", {
+          teamId,
+          workTypeId: queueId,
+          subject: `Acceptance case ${randomUUID()}`,
+          priority: "HIGH",
+        }),
+      ),
+    );
+    await value(
+      await change(senior, "assign", {
+        entryId: work,
+        revision: 1,
+        workerId,
+        from: "09:00",
+        through: "10:00",
+      }),
+    );
+    expect(
+      (await change(mira, "start", { entryId: work, revision: 2 })).status(),
+    ).toBe(403);
+    await value(await change(asha, "start", { entryId: work, revision: 2 }));
+    await value(
+      await change(asha, "complete", {
+        entryId: work,
+        revision: 3,
+        note: "Output submitted for audit.",
+      }),
+    );
+    await value(
+      await change(senior, "fail", {
+        entryId: work,
+        revision: 4,
+        defect: "Documentation",
+        rubric: "1",
+      }),
+    );
+    const failed = await db.pulseFrontlineEntry.findFirstOrThrow({
+      where: { sourceId: work, kind: "QA", status: "FAILED" },
+    });
+    entityIds.push(failed.id);
+    const coaching = auditEntity(
+      await value(
+        await change(senior, "createCoaching", {
+          sourceId: failed.id,
+          note: "Complete the documentation checklist.",
+        }),
+      ),
+    );
+    await value(
+      await change(senior, "recordSession", {
+        entryId: coaching,
+        revision: 1,
+        note: "Practiced the correction.",
+        from: "10:00",
+        through: "10:15",
+      }),
+    );
+    await value(
+      await change(senior, "assign", {
+        entryId: work,
+        revision: 5,
+        workerId,
+        from: "10:15",
+        through: "11:00",
+      }),
+    );
+    await value(await change(asha, "start", { entryId: work, revision: 6 }));
+    await value(
+      await change(asha, "complete", {
+        entryId: work,
+        revision: 7,
+        note: "Corrected work submitted.",
+      }),
+    );
+    await value(
+      await change(senior, "pass", { entryId: work, revision: 8, rubric: "1" }),
+    );
+    const passed = await db.pulseFrontlineEntry.findFirstOrThrow({
+      where: { sourceId: work, kind: "QA", status: "PASSED" },
+    });
+    entityIds.push(passed.id);
+    await value(
+      await change(senior, "resolveCoaching", {
+        entryId: coaching,
+        revision: 2,
+        sourceId: passed.id,
+      }),
+    );
+    expect(
+      await db.pulseFrontlineEntry.findUnique({
+        where: { id: coaching },
+        select: { status: true },
+      }),
+    ).toEqual({ status: "COMPLETED" });
+
+    const leave = auditEntity(
+      await value(
+        await change(asha, "requestLeave", {
+          from: "14:00",
+          through: "15:00",
+          note: "Personal time",
+        }),
+      ),
+    );
+    await value(
+      await change(operations, "approve", { entryId: leave, revision: 1 }),
+    );
+    expect(
+      (await value(await forecast(operations))).totals[0].plannedHours,
+    ).toBe(39);
+
+    const launch = await value(
+      await write(operations, "pulse.planning.saveLaunch", {
+        ...route,
+        queueId,
+        reference: randomUUID(),
+        name: "Signed-in acceptance intake",
+        startDate: operatingDate,
+        recurrence: "ONE_OFF",
+        units: 25,
+        staffing: "EXISTING",
+        staffingFte: 0,
+      }),
+    );
+    auditEntity(launch);
+    expect((await value(await forecast(operations))).totals[0].arrivals).toBe(
+      200,
+    );
+    await value(
+      await write(leadership, "pulse.planning.reviewLaunch", {
+        ...route,
+        launchId: launch.id,
+        revision: launch.revision,
+        status: "APPROVED",
+      }),
+    );
+    expect((await value(await forecast(operations))).totals[0]).toMatchObject({
+      arrivals: 225,
+      approvedUnits: 25,
+    });
+    const appeals = prototypeQueueId(org.id, "meridian", "q2");
+    await value(
+      await change(operations, "reallocate", {
+        entryId: shift,
+        revision: 2,
+        workTypeId: appeals,
+        from: "12:00",
+        through: "13:00",
+      }),
+    );
+    const splits = await db.pulseFrontlineEntry.findMany({
+      where: { ...route, sourceId: shift },
+    });
+    entityIds.push(...splits.map(({ id }) => id));
+    expect(splits).toHaveLength(3);
+    const evidence = await db.pulseRecord.findMany({
+      where: {
+        ...route,
+        kind: "SHIFT",
+        externalId: { in: [shift, ...splits.map(({ id }) => id)] },
+      },
+    });
+    expect(
+      evidence.find(({ externalId }) => externalId === shift),
+    ).toMatchObject({
+      revision: 2,
+      payload: { status: "REPLACED", hours: 0 },
+    });
+    expect(
+      evidence.find(
+        ({ externalId }) =>
+          externalId ===
+          splits.find(({ workTypeId }) => workTypeId === appeals)?.id,
+      ),
+    ).toMatchObject({
+      payload: { status: "PUBLISHED", workTypeId: appeals, hours: 1 },
+    });
+  } finally {
+    const records = await db.pulseRecord.findMany({
+      where: {
+        ...route,
+        source: { startsWith: "pulse-frontline:" },
+        OR: entityIds.flatMap((id) => [
+          { externalId: id },
+          { externalId: { startsWith: `${id}:` } },
+        ]),
+      },
+      select: { id: true },
+    });
+    await db.pulseRecord.deleteMany({
+      where: { id: { in: records.map(({ id }) => id) } },
+    });
+    await db.pulseFrontlineEntry.deleteMany({
+      where: { ...route, id: { in: entityIds } },
+    });
+    await db.pulseLaunch.deleteMany({
+      where: { ...route, id: { in: entityIds } },
+    });
+    await db.pulseCapacityPlan.deleteMany({
+      where: { ...route, id: { in: entityIds } },
+    });
+    await db.pulseAuditEvent.deleteMany({
+      where: { ...route, entityId: { in: entityIds } },
+    });
+    await Promise.all(contexts.map((context) => context.close()));
+    if (temporaryOperatorId)
+      await db.user.delete({ where: { id: temporaryOperatorId } });
   }
 });

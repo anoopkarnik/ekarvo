@@ -1,94 +1,220 @@
 import { randomUUID } from "node:crypto";
 import db from "./client";
 import type { Prisma } from "./generated/prisma/client";
-import { buildPulseSeed } from "./pulseSeed";
-import { buildPulseDemoUsers, type DemoUser } from "./pulseDemoUsers";
+import {
+  buildPulseDemoUsers,
+  PULSE_DEMO_PASSWORD,
+  type DemoGrant,
+  type DemoUser,
+} from "./pulseDemoUsers";
+import {
+  buildPulsePrototypeSeed,
+  PULSE_DEMO_DATA_VERSION,
+  PULSE_DEMO_OPERATING_DAY,
+} from "./pulsePrototype";
 import { createManagedCredentials } from "./managedCredentials";
-import { hashPassword } from "better-auth/crypto";
+
+type SeedOptions = { dryRun?: boolean };
+type IdentityOptions = {
+  legacy?: DemoUser;
+  preserveMissing?: boolean;
+  archivedAccountIds?: ReadonlySet<string>;
+};
+type IdentityPlan = {
+  fixture: DemoUser;
+  result: string;
+  memberId?: string;
+  action?: "create" | "migrate";
+  warning?: string;
+  rename?: boolean;
+};
+
+function comparableGrants(grants: DemoGrant[]) {
+  return JSON.stringify(
+    grants
+      .map(({ accountId, role, teamIds, workerId }) => ({
+        accountId,
+        role,
+        teamIds: [...teamIds].sort(),
+        workerId: workerId ?? null,
+      }))
+      .sort((a, b) => a.accountId.localeCompare(b.accountId)),
+  );
+}
+
+async function reviewDemoUser(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  fixture: DemoUser,
+  options: IdentityOptions,
+): Promise<IdentityPlan> {
+  const existing = await tx.user.findUnique({
+    where: { id: fixture.id },
+    include: {
+      accounts: { where: { providerId: "credential" }, select: { id: true } },
+      members: { select: { organizationId: true } },
+    },
+  });
+  if (!existing) {
+    if (
+      await tx.user.findFirst({
+        where: { email: { equals: fixture.email, mode: "insensitive" } },
+        select: { id: true },
+      })
+    )
+      throw new DemoIdentityError(
+        `A login with ${fixture.email} already exists under a different identity.`,
+      );
+    if (options.preserveMissing)
+      return {
+        fixture,
+        result: "Missing login kept inactive",
+        warning: "Previously seeded login is missing",
+      };
+    return { fixture, result: "Create a new demo login", action: "create" };
+  }
+  if (existing.email !== fixture.email || existing.role !== "user")
+    throw new DemoIdentityError(
+      `Demo identity ownership mismatch for ${fixture.email}.`,
+    );
+  if (existing.accounts.length > 1)
+    throw new DemoIdentityError(
+      `Multiple credential accounts exist for ${fixture.email}.`,
+    );
+  if (!existing.accounts.length)
+    return {
+      fixture,
+      result: "Existing account kept without a credential",
+      warning: "Existing login is missing its credential",
+    };
+
+  const member = await tx.member.findUnique({
+    where: { organizationId_userId: { organizationId, userId: fixture.id } },
+    include: { bpoAdmin: true, pulseGrants: { include: { teams: true } } },
+  });
+  if (!member)
+    return {
+      fixture,
+      result: "Existing login kept without demo membership",
+      warning: "Existing login is missing its membership",
+    };
+
+  const actual = member.pulseGrants.map((entry) => ({
+    accountId: entry.accountId,
+    role: entry.role,
+    workerId: entry.workerId ?? undefined,
+    teamIds: entry.teams.map((team) => team.teamId),
+  }));
+  const active = actual.filter(
+    (entry) => !options.archivedAccountIds?.has(entry.accountId),
+  );
+  const rename =
+    existing.name !== fixture.name &&
+    existing.members.length === 1 &&
+    existing.members[0]?.organizationId === organizationId;
+  if (
+    !!member.bpoAdmin === fixture.isItAdmin &&
+    comparableGrants(active) === comparableGrants(fixture.grants)
+  )
+    return {
+      fixture,
+      rename,
+      result: rename
+        ? "Update display name and keep existing login and assignments"
+        : "Existing login and assignments preserved",
+    };
+  if (
+    options.legacy &&
+    !!member.bpoAdmin === options.legacy.isItAdmin &&
+    comparableGrants(actual) === comparableGrants(options.legacy.grants)
+  )
+    return {
+      fixture,
+      result: "Prototype grants updated and existing login kept",
+      action: "migrate",
+      memberId: member.id,
+      rename,
+    };
+  return {
+    fixture,
+    rename,
+    result: "Existing assignments differ and were preserved",
+    warning: "Custom or revoked grants were preserved",
+  };
+}
+
+async function applyDemoUser(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  plan: IdentityPlan,
+) {
+  if (plan.rename)
+    await tx.user.update({
+      where: { id: plan.fixture.id },
+      data: { name: plan.fixture.name },
+    });
+  if (!plan.action) return;
+  let memberId = plan.memberId;
+  if (plan.action === "create") {
+    await createManagedCredentials(tx, {
+      ...plan.fixture,
+      password: PULSE_DEMO_PASSWORD,
+    });
+    const member = await tx.member.create({
+      data: {
+        id: `${plan.fixture.id}:member`,
+        userId: plan.fixture.id,
+        organizationId,
+        role: "member",
+      },
+    });
+    memberId = member.id;
+    if (plan.fixture.isItAdmin)
+      await tx.bpoAdminGrant.create({ data: { memberId, organizationId } });
+  }
+  if (!memberId) throw new Error("Demo membership is unavailable.");
+  for (const grant of plan.fixture.grants)
+    await tx.pulseAccountGrant.create({
+      data: {
+        memberId,
+        organizationId,
+        accountId: grant.accountId,
+        role: grant.role,
+        workerId: grant.workerId,
+        teams: { create: grant.teamIds.map((teamId) => ({ teamId })) },
+      },
+    });
+}
 
 export async function reconcileDemoUser(
   tx: Prisma.TransactionClient,
   organizationId: string,
   fixture: DemoUser,
+  options: IdentityOptions = {},
 ) {
-  const existing = await tx.user.findUnique({
-    where: { id: fixture.id },
-    include: { accounts: { where: { providerId: "credential" } } },
-  });
-  if (
-    existing &&
-    (existing.email !== fixture.email || existing.role !== "user")
-  )
-    throw new Error(`Demo identity ownership mismatch: ${fixture.email}`);
-  if (!existing)
-    await createManagedCredentials(tx, { ...fixture, password: "password" });
-  else if (existing.accounts.length > 1)
-    throw new Error(
-      `Multiple credential accounts for ${fixture.email}; refusing to choose one.`,
-    );
-  else if (!existing.accounts.length)
-    await tx.account.create({
-      data: {
-        userId: fixture.id,
-        accountId: fixture.id,
-        providerId: "credential",
-        password: await hashPassword("password"),
-      },
-    });
-
-  const priorMember = await tx.member.findUnique({
-    where: { organizationId_userId: { organizationId, userId: fixture.id } },
-    include: { bpoAdmin: true, pulseGrants: { include: { teams: true } } },
-  });
-  if (priorMember) {
-    const actual = priorMember.pulseGrants
-      .map((g) => ({
-        accountId: g.accountId,
-        role: g.role,
-        teamIds: g.teams.map((t) => t.teamId).sort(),
-      }))
-      .sort((a, b) => a.accountId.localeCompare(b.accountId));
-    const expected = fixture.grants
-      .map((g) => ({ ...g, teamIds: [...g.teamIds].sort() }))
-      .sort((a, b) => a.accountId.localeCompare(b.accountId));
-    // Never recreate grants an administrator deliberately changed or revoked.
-    if (
-      !!priorMember.bpoAdmin !== fixture.isItAdmin ||
-      JSON.stringify(actual) !== JSON.stringify(expected)
-    )
-      return "Existing assignments differ; preserved";
-    return existing
-      ? "Existing login and assignments preserved"
-      : "Missing login restored";
-  }
-  const member = await tx.member.create({
-    data: {
-      id: `${fixture.id}:member`,
-      userId: fixture.id,
-      organizationId,
-      role: "member",
-    },
-  });
-  if (fixture.isItAdmin)
-    await tx.bpoAdminGrant.create({
-      data: { memberId: member.id, organizationId },
-    });
-  for (const grant of fixture.grants)
-    await tx.pulseAccountGrant.create({
-      data: {
-        memberId: member.id,
-        organizationId,
-        accountId: grant.accountId,
-        role: grant.role,
-        teams: { create: grant.teamIds.map((teamId) => ({ teamId })) },
-      },
-    });
-  return existing
-    ? "Missing membership restored; password preserved"
-    : "Created; initial password: password";
+  const plan = await reviewDemoUser(tx, organizationId, fixture, options);
+  await applyDemoUser(tx, organizationId, plan);
+  return plan.result;
 }
 
-export async function seedPulseDemo(adminEmail?: string) {
+function legacyInventory(organizationId: string) {
+  const accounts = Array.from({ length: 6 }, (_, index) => ({
+    id: `${organizationId}:client:${index}`,
+    code: `PULSE-${index + 1}`,
+  }));
+  const teams = accounts.flatMap(({ id }) =>
+    [0, 1].map((slot) => ({ id: `${id}:team:${slot}`, accountId: id })),
+  );
+  return {
+    accounts,
+    users: buildPulseDemoUsers(organizationId, accounts, teams),
+  };
+}
+
+export async function seedPulseDemo(
+  adminEmail?: string,
+  { dryRun = false }: SeedOptions = {},
+) {
   return db.$transaction(
     async (tx) => {
       const candidates = await tx.organization.findMany({
@@ -99,24 +225,19 @@ export async function seedPulseDemo(adminEmail?: string) {
         throw new Error(
           "Multiple seeded BPOs found. Refusing to select or create another demo.",
         );
-      let org = candidates[0];
-      if (org && !org.slug.startsWith("pulse-demo-"))
+      const existing = candidates[0];
+      if (existing && !existing.slug.startsWith("pulse-demo-"))
         throw new Error(
           "Unrecognized seeded BPO ownership. Refusing to change it.",
         );
-      const legacyOwnerId = org?.slug.slice("pulse-demo-".length);
+      const legacyOwnerId = existing?.slug.slice("pulse-demo-".length);
       const owners = await tx.user.findMany({
         where: {
           role: "admin",
           banned: false,
           ...(legacyOwnerId ? { id: legacyOwnerId } : {}),
           ...(adminEmail
-            ? {
-                email: {
-                  equals: adminEmail.trim(),
-                  mode: "insensitive" as const,
-                },
-              }
+            ? { email: { equals: adminEmail.trim(), mode: "insensitive" } }
             : {}),
         },
         select: { id: true },
@@ -125,22 +246,122 @@ export async function seedPulseDemo(adminEmail?: string) {
         throw new Error(
           "Specify --admin-email for the existing platform admin who owns this demo. No admin login will be created or changed.",
         );
-      const owner = owners[0]!;
-      if (!org)
-        org = await tx.organization.create({
-          data: {
-            id: randomUUID(),
-            name: "Pulse demonstration BPO",
-            slug: `pulse-demo-${owner.id}`,
-            bpo: { create: { seeded: true, seedAnchor: new Date() } },
-          },
-          include: { bpo: true },
-        });
-      if (!org.bpo?.seedAnchor)
-        throw new Error(
-          "Missing demo seed anchor; refusing to regenerate historical records.",
+
+      const organizationId = existing?.id ?? randomUUID();
+      const organizationName = existing?.name ?? "Pulse demonstration BPO";
+      const previousVersion = existing?.bpo?.demoDataVersion;
+      const dataset = buildPulsePrototypeSeed(organizationId);
+      const legacy = legacyInventory(organizationId);
+      const blockers: string[] = [];
+      const warnings: string[] = [];
+      const archivedAccounts: string[] = [];
+      const archiveIds: string[] = [];
+      let hasLegacyAccounts = false;
+      if (previousVersion && previousVersion !== PULSE_DEMO_DATA_VERSION)
+        blockers.push(
+          `Demo dataset ${previousVersion} cannot be replaced by ${PULSE_DEMO_DATA_VERSION} by this seed.`,
         );
-      const dataset = buildPulseSeed(org.id, org.bpo.seedAnchor);
+      const oldIds = new Set(legacy.accounts.map(({ id }) => id));
+      if (existing) {
+        const known = [...legacy.accounts, ...dataset.accounts];
+        const knownById = new Map(known.map(({ id, code }) => [id!, code]));
+        const stored = await tx.clientAccount.findMany({
+          where: {
+            organizationId,
+            OR: [
+              { id: { in: known.map(({ id }) => id!) } },
+              { code: { in: known.map(({ code }) => code) } },
+            ],
+          },
+          select: { id: true, name: true, code: true, archived: true },
+        });
+        for (const account of stored) {
+          if (knownById.get(account.id) !== account.code) {
+            blockers.push(
+              `Account identity conflict for ${account.name} (${account.code}).`,
+            );
+            continue;
+          }
+          if (oldIds.has(account.id)) hasLegacyAccounts = true;
+          if (!previousVersion && !account.archived && oldIds.has(account.id)) {
+            const unrelated = await tx.pulseRecord.count({
+              where: {
+                organizationId,
+                accountId: account.id,
+                source: { not: "pulse-demo" },
+              },
+            });
+            if (unrelated)
+              blockers.push(
+                `${account.name} has ${unrelated} non-demo records. Review them before archiving this client.`,
+              );
+            archiveIds.push(account.id);
+            archivedAccounts.push(account.name);
+          }
+        }
+      }
+
+      const plans: IdentityPlan[] = [];
+      for (const fixture of buildPulseDemoUsers(organizationId)) {
+        const legacyFixture = legacy.users.find(
+          (user) => user.key === fixture.key,
+        );
+        try {
+          const plan = await reviewDemoUser(tx, organizationId, fixture, {
+            legacy: existing && !previousVersion ? legacyFixture : undefined,
+            archivedAccountIds: previousVersion ? oldIds : undefined,
+            preserveMissing:
+              !!previousVersion || (hasLegacyAccounts && !!legacyFixture),
+          });
+          if (plan.warning)
+            warnings.push(`${fixture.email} · ${plan.warning}.`);
+          plans.push(plan);
+        } catch (error) {
+          if (!(error instanceof DemoIdentityError)) throw error;
+          blockers.push(error.message);
+        }
+      }
+      const report = {
+        organizationId,
+        organizationName,
+        version: PULSE_DEMO_DATA_VERSION,
+        dryRun,
+        archivedAccounts,
+        blockers,
+        warnings,
+        users: plans.map(({ fixture, result, action }) => ({
+          ...fixture,
+          result:
+            !dryRun && action === "create" ? "Created demo login" : result,
+        })),
+        accounts: dataset.accounts.map(({ id, name, demoTier }) => ({
+          id: id!,
+          name,
+          demoTier,
+        })),
+        teams: dataset.teams.map(({ id, name }) => ({ id: id!, name })),
+      };
+      if (dryRun) return report;
+      if (blockers.length) throw new Error(blockers.join("\n"));
+
+      const seedAnchor = new Date(`${PULSE_DEMO_OPERATING_DAY}T00:00:00Z`);
+      if (!existing)
+        await tx.organization.create({
+          data: {
+            id: organizationId,
+            name: organizationName,
+            slug: `pulse-demo-${owners[0]!.id}`,
+            bpo: {
+              create: {
+                seeded: true,
+                seedAnchor,
+                demoDataVersion: PULSE_DEMO_DATA_VERSION,
+                demoPreset: "client-demo-3",
+              },
+            },
+          },
+        });
+
       await tx.clientAccount.createMany({
         data: dataset.accounts,
         skipDuplicates: true,
@@ -165,57 +386,47 @@ export async function seedPulseDemo(adminEmail?: string) {
         data: dataset.workTypes,
         skipDuplicates: true,
       });
-      for (let i = 0; i < dataset.records.length; i += 1000)
-        await tx.pulseRecord.createMany({
-          data: dataset.records.slice(
-            i,
-            i + 1000,
-          ) as Prisma.PulseRecordCreateManyInput[],
-          skipDuplicates: true,
-        });
-      const accounts = dataset.accounts.map((a) => ({
-        id: a.id!,
-        code: a.code,
-      }));
-      const teams = dataset.teams.map((t) => ({
-        id: t.id!,
-        accountId: t.accountId,
-      }));
-      const users = [];
-      for (const fixture of buildPulseDemoUsers(org.id, accounts, teams))
-        users.push({
-          ...fixture,
-          result: await reconcileDemoUser(tx, org.id, fixture),
-        });
-      const legacy = await tx.member.findUnique({
-        where: {
-          organizationId_userId: { organizationId: org.id, userId: owner.id },
-        },
+      await tx.pulseQueueTeam.createMany({
+        data: dataset.queueTeams,
+        skipDuplicates: true,
       });
-      if (legacy) {
-        await tx.member.delete({ where: { id: legacy.id } });
-        await tx.session.updateMany({
-          where: { userId: owner.id, activeOrganizationId: org.id },
-          data: { activeOrganizationId: null },
+      await tx.pulseRecord.createMany({
+        data: dataset.records,
+        skipDuplicates: true,
+      });
+      for (const plan of plans) await applyDemoUser(tx, organizationId, plan);
+      if (archiveIds.length)
+        await tx.clientAccount.updateMany({
+          where: { organizationId, id: { in: archiveIds } },
+          data: { archived: true, revision: { increment: 1 } },
         });
-        await tx.pulseAuditEvent.create({
+      if (existing && !previousVersion)
+        await tx.bpoProfile.update({
+          where: { organizationId },
           data: {
-            organizationId: org.id,
-            actorId: owner.id,
-            action: "DEMO_ADMIN_MEMBERSHIP_REMOVED",
-            entityId: legacy.id,
-            detail: {},
+            seedAnchor,
+            demoDataVersion: PULSE_DEMO_DATA_VERSION,
+            demoPreset: "client-demo-3",
           },
         });
-      }
-      return {
-        organizationId: org.id,
-        organizationName: org.name,
-        users,
-        accounts: dataset.accounts.map((a) => ({ id: a.id!, name: a.name })),
-        teams: dataset.teams.map((t) => ({ id: t.id!, name: t.name })),
-      };
+      if (!previousVersion)
+        await tx.pulseAuditEvent.create({
+          data: {
+            organizationId,
+            actorId: owners[0]!.id,
+            action: "DEMO_PROTOTYPE_SEEDED",
+            entityId: organizationId,
+            detail: {
+              datasetVersion: PULSE_DEMO_DATA_VERSION,
+              archivedAccounts: archiveIds,
+              warnings,
+            },
+          },
+        });
+      return report;
     },
     { isolationLevel: "Serializable", timeout: 300000 },
   );
 }
+
+class DemoIdentityError extends Error {}

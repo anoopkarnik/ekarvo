@@ -1,5 +1,6 @@
 import { z } from "zod";
-export const roleSchema = z.enum(["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"]);
+import { PULSE_ROLES } from "./policy";
+export const roleSchema = z.enum(PULSE_ROLES);
 export const id = z.string().trim().min(1).max(160);
 const num = z.coerce.number().finite().nonnegative();
 const percent = num.max(100);
@@ -22,6 +23,8 @@ export const rawSchemas = {
     hours: num.max(24),
     start: date,
     end: date,
+    workTypeId: id.optional(),
+    status: z.enum(["PUBLISHED", "REPLACED"]).optional(),
   }),
   TIME_ENTRY: z.object({
     ...base,

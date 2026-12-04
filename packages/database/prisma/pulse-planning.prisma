@@ -1,0 +1,143 @@
+enum PulsePlanStatus {
+  DRAFT
+  PUBLISHED
+
+  @@schema("pulse_schema")
+}
+
+enum PulsePlanReviewStatus {
+  ENDORSED
+  CHALLENGED
+
+  @@schema("pulse_schema")
+}
+
+enum PulseLaunchStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+
+  @@schema("pulse_schema")
+}
+
+enum PulseLaunchRecurrence {
+  WEEKLY
+  ONE_OFF
+
+  @@schema("pulse_schema")
+}
+
+enum PulseLaunchStaffing {
+  EXISTING
+  OVERTIME
+  HIRE
+  TRANSFER
+
+  @@schema("pulse_schema")
+}
+
+model PulseCapacityPlan {
+  id                String          @id @default(cuid())
+  organizationId    String
+  accountId         String
+  queueId           String
+  runId             Int            @default(0)
+  week              String
+  version           Int
+  status            PulsePlanStatus @default(DRAFT)
+  arrivals          Float
+  openingBacklog    Float
+  rework            Float
+  unitsPerHour      Float
+  grossHours        Float
+  leaveHours        Float
+  supportHours      Float
+  launchUnitsAtSave Float
+  source            String
+  createdBy         String
+  publishedBy       String?
+  publishedAt       DateTime?
+  createdAt         DateTime       @default(now())
+  account           ClientAccount  @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+  queue             PulseWorkType  @relation(fields: [organizationId, accountId, queueId], references: [organizationId, accountId, id], onDelete: Cascade)
+  reviews           PulseCapacityReview[]
+
+  @@unique([organizationId, accountId, queueId, runId, week, version])
+  @@unique([organizationId, accountId, queueId, runId, id])
+  @@index([organizationId, accountId, runId, week, status])
+  @@schema("pulse_schema")
+}
+
+model PulseCapacityReview {
+  id               String                @id @default(cuid())
+  organizationId   String
+  accountId        String
+  queueId          String
+  runId            Int                   @default(0)
+  planId           String
+  reviewedBy       String
+  status           PulsePlanReviewStatus
+  evidence         String
+  proposedArrivals Float?
+  createdAt        DateTime              @default(now())
+  account          ClientAccount         @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+  queue            PulseWorkType         @relation(fields: [organizationId, accountId, queueId], references: [organizationId, accountId, id], onDelete: Cascade)
+  plan             PulseCapacityPlan     @relation(fields: [organizationId, accountId, queueId, runId, planId], references: [organizationId, accountId, queueId, runId, id], onDelete: Cascade)
+
+  @@unique([planId, reviewedBy])
+  @@schema("pulse_schema")
+}
+
+model PulseLaunch {
+  id             String                @id @default(cuid())
+  organizationId String
+  accountId      String
+  queueId        String
+  runId          Int                   @default(0)
+  reference      String
+  name           String
+  startDate      String
+  endDate        String?
+  recurrence     PulseLaunchRecurrence
+  units          Float
+  staffing       PulseLaunchStaffing
+  staffingFte    Float
+  status         PulseLaunchStatus     @default(DRAFT)
+  revision       Int                   @default(1)
+  createdBy      String
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  account        ClientAccount         @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+  queue          PulseWorkType         @relation(fields: [organizationId, accountId, queueId], references: [organizationId, accountId, id], onDelete: Cascade)
+
+  @@unique([organizationId, accountId, runId, reference, queueId])
+  @@index([organizationId, accountId, runId, status, startDate])
+  @@schema("pulse_schema")
+}
+
+model PulsePricingStudy {
+  id             String        @id @default(cuid())
+  organizationId String
+  accountId      String
+  runId          Int           @default(0)
+  requestId      String
+  label          String
+  from           String
+  through        String
+  basis          String
+  basisRevenue   Float
+  basisCost      Float
+  discountPct    Float
+  marginFloor    Float
+  downsideCost   Float
+  savings        Float
+  gainsharePct   Float
+  createdBy      String
+  createdAt      DateTime      @default(now())
+  account        ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, accountId, runId, requestId])
+  @@index([organizationId, accountId, runId, createdAt])
+  @@schema("pulse_schema")
+}

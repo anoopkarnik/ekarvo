@@ -2,13 +2,26 @@ export const PULSE_ROLES = [
   "COO_EXECUTIVE",
   "OPS_MANAGER",
   "TEAM_LEAD",
+  "OPERATOR",
 ] as const;
 export type PulseRole = (typeof PULSE_ROLES)[number];
 export type AccountGrant = {
   accountId: string;
   role: PulseRole;
   teamIds: string[];
+  workerId?: string | null;
 };
+export function visiblePulseAccount(
+  account: { archived: boolean; demoTier?: string | null },
+  profile: { seeded?: boolean; demoPreset?: string | null },
+) {
+  return (
+    !account.archived &&
+    (!profile.seeded ||
+      account.demoTier !== "benchmark" ||
+      profile.demoPreset === "enterprise-10")
+  );
+}
 export function authorizeAccount(
   grants: AccountGrant[],
   accountId: string,
@@ -17,6 +30,8 @@ export function authorizeAccount(
   const grant = grants.find((g) => g.accountId === accountId);
   if (
     !grant ||
+    (grant.role === "OPERATOR" &&
+      (!grant.workerId || !!requestedTeams?.length)) ||
     (grant.role === "TEAM_LEAD" &&
       (!grant.teamIds.length ||
         requestedTeams?.some((t) => !grant.teamIds.includes(t))))
@@ -58,7 +73,8 @@ export function canTransition(
   role: string,
   isOwner: boolean,
 ) {
-  if (!PULSE_ROLES.includes(role as PulseRole)) return false;
+  if (role === "OPERATOR" || !PULSE_ROLES.includes(role as PulseRole))
+    return false;
   if (from === "PROPOSED")
     return ["APPROVED", "REJECTED", "CANCELLED"].includes(to);
   if (from === "APPROVED")

@@ -1,8 +1,14 @@
 import db from "@workspace/database/client";
 import type { Prisma } from "@workspace/database/prisma";
 import { TRPCError } from "@trpc/server";
-import { authorizeAccount, hasFinancials, type AccountGrant } from "./policy";
+import {
+  authorizeAccount,
+  hasFinancials,
+  visiblePulseAccount,
+  type AccountGrant,
+} from "./policy";
 export type Tx = Prisma.TransactionClient;
+type OperationsOptions = { allowOperator?: boolean };
 export async function getBpoAccess(
   userId: string,
   organizationId: string,
@@ -15,7 +21,12 @@ export async function getBpoAccess(
     },
     include: {
       bpoAdmin: true,
-      pulseGrants: { include: { teams: true } },
+      pulseGrants: {
+        include: {
+          teams: true,
+          account: { select: { archived: true, demoTier: true } },
+        },
+      },
       organization: { include: { bpo: true } },
     },
   });
@@ -30,25 +41,32 @@ export async function getBpoAccess(
     userId,
     isItAdmin: member.bpoAdmin?.organizationId === organizationId,
     bpo: member.organization.bpo,
-    grants: (member.bpoAdmin ? [] : member.pulseGrants).map((g) => ({
-      accountId: g.accountId,
-      role: g.role,
-      teamIds: g.teams.map((t) => t.teamId),
-    })) satisfies AccountGrant[],
+    grants: (member.bpoAdmin ? [] : member.pulseGrants)
+      .filter((g) => visiblePulseAccount(g.account, member.organization.bpo!))
+      .map((g) => ({
+        accountId: g.accountId,
+        role: g.role,
+        teamIds: g.teams.map((t) => t.teamId),
+        workerId: g.workerId,
+      })) satisfies AccountGrant[],
   };
 }
 export async function requireOperations(
   userId: string,
   organizationId: string,
   client: Tx = db,
+  options: OperationsOptions = {},
 ) {
   const access = await getBpoAccess(userId, organizationId, client);
-  if (access.isItAdmin || !access.grants.length)
+  const grants = options.allowOperator
+    ? access.grants
+    : access.grants.filter((grant) => grant.role !== "OPERATOR");
+  if (access.isItAdmin || !grants.length)
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "Operational access is unavailable for this user.",
     });
-  return access;
+  return { ...access, grants };
 }
 export async function accountAccess(
   userId: string,
@@ -56,8 +74,14 @@ export async function accountAccess(
   accountId: string,
   teamIds?: string[],
   client: Tx = db,
+  options: OperationsOptions = {},
 ) {
-  const access = await requireOperations(userId, organizationId, client);
+  const access = await requireOperations(
+    userId,
+    organizationId,
+    client,
+    options,
+  );
   let grant;
   try {
     grant = authorizeAccount(access.grants, accountId, teamIds);
@@ -72,6 +96,18 @@ export async function accountAccess(
   });
   if (!account)
     throw new TRPCError({ code: "NOT_FOUND", message: "Client unavailable." });
+  const workerId = grant.role === "OPERATOR" ? grant.workerId : null;
+  if (
+    workerId &&
+    !(await client.pulseWorker.findFirst({
+      where: { id: workerId, organizationId, accountId, active: true },
+      select: { id: true },
+    }))
+  )
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Assigned worker is unavailable.",
+    });
   if (
     grant.teamIds.length &&
     (await client.pulseTeam.count({
@@ -88,6 +124,7 @@ export async function accountAccess(
       organizationId,
       accountId,
       ...(grant.teamIds.length ? { teamId: { in: grant.teamIds } } : {}),
+      ...(workerId ? { workerId } : {}),
     },
   };
 }

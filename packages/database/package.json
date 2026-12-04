@@ -29,6 +29,9 @@
   },
   "exports": {
     "./managed-credentials": "./src/managedCredentials.ts",
+    "./pulse-demo-users": "./src/pulseDemoUsers.ts",
+    "./pulse-prototype": "./src/pulsePrototype.ts",
+    "./pulse-prototype-views": "./src/pulsePrototypeViews.ts",
     "./client": "./src/client.ts",
     "./prisma": "./src/generated/prisma/client.ts",
     "./constants": "./src/constants/index.ts"

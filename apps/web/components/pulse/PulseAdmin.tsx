@@ -66,8 +66,9 @@ function AdministrationView({ organizationId }: { organizationId: string }) {
   if (q.error) return <Notice error>{q.error.message}</Notice>;
   if (!q.data) return <Notice>{t("loading")}</Notice>;
   const d = q.data,
+    activeAccounts = d.accounts.filter((account) => !account.archived && account.available !== false),
     accountId =
-      d.accounts.find((a) => a.id === selected)?.id || d.accounts[0]?.id || "";
+      activeAccounts.find((a) => a.id === selected)?.id || activeAccounts[0]?.id || "";
   return (
     <>
       {tab === "clients" ? (
@@ -81,7 +82,7 @@ function AdministrationView({ organizationId }: { organizationId: string }) {
                 value={accountId}
                 onChange={(e) => setSelected(e.target.value)}
               >
-                {d.accounts.map((a) => (
+                {activeAccounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
                   </option>
@@ -350,14 +351,14 @@ function Members({
                     setGrants(
                       grants.map((v, j) =>
                         i === j
-                          ? { ...v, accountId: e.target.value, teamIds: [] }
+                          ? { ...v, accountId: e.target.value, teamIds: [], workerId: null }
                           : v,
                       ),
                     )
                   }
                 >
                   {d.accounts
-                    .filter((a) => !a.archived)
+                    .filter((a) => !a.archived && (a.available !== false || a.id === g.accountId))
                     .map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -377,13 +378,14 @@ function Members({
                               ...v,
                               role: e.target.value as PulseRole,
                               teamIds: [],
+                              workerId: null,
                             }
                           : v,
                       ),
                     )
                   }
                 >
-                  {["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD"].map((r) => (
+                  {["COO_EXECUTIVE", "OPS_MANAGER", "TEAM_LEAD", "OPERATOR"].map((r) => (
                     <option key={r} value={r}>
                       {t(r)}
                     </option>
@@ -421,6 +423,22 @@ function Members({
                       ))}
                   </select>
                 </Field>
+              ) : g.role === "OPERATOR" ? (
+                <Field label={t("linkedWorker")}>
+                  <select
+                    required
+                    className={selectClass}
+                    value={g.workerId ?? ""}
+                    onChange={(e) =>
+                      setGrants(grants.map((v, j) => i === j ? { ...v, workerId: e.target.value } : v))
+                    }
+                  >
+                    <option value="">{t("selectWorker")}</option>
+                    {d.workers.filter((worker) => worker.accountId === g.accountId && worker.active).map((worker) => (
+                      <option key={worker.id} value={worker.id}>{worker.name}</option>
+                    ))}
+                  </select>
+                </Field>
               ) : (
                 <div />
               )}
@@ -440,7 +458,7 @@ function Members({
               onClick={() => {
                 const next = d.accounts.find(
                   (a) =>
-                    !a.archived && !grants.some((g) => g.accountId === a.id),
+                    !a.archived && a.available !== false && !grants.some((g) => g.accountId === a.id),
                 );
                 if (next)
                   setGrants([
@@ -499,10 +517,11 @@ function Members({
                   setMember(m.id);
                   setEmail(m.user.email);
                   setGrants(
-                    m.pulseGrants.map((g) => ({
+                    m.pulseGrants.filter((g) => d.accounts.some((a) => a.id === g.accountId && !a.archived)).map((g) => ({
                       accountId: g.accountId,
                       role: g.role,
                       teamIds: g.teams.map((tm) => tm.teamId),
+                      workerId: g.workerId,
                     })),
                   );
                 }}

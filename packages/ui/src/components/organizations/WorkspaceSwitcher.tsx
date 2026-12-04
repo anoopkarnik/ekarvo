@@ -35,7 +35,7 @@ export interface WorkspaceSwitcherProps {
   invitations: PendingInvitation[];
   onSwitch: (organizationId: string) => void;
   onCreate: (name: string) => Promise<void> | void;
-  onManage: () => void;
+  onManage?: () => void;
   onAcceptInvitation: (invitationId: string) => void;
   onDeclineInvitation: (invitationId: string) => void;
   isBusy?: boolean;
@@ -166,9 +166,11 @@ export function WorkspaceSwitcher({
           )}
 
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onManage} className="gap-2">
-            <Users className="size-4" /> Manage team
-          </DropdownMenuItem>
+          {onManage && (
+            <DropdownMenuItem onSelect={onManage} className="gap-2">
+              <Users className="size-4" /> Manage team
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => setCreateOpen(true)} className="gap-2">
             <Plus className="size-4" /> Create workspace
           </DropdownMenuItem>

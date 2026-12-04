@@ -2,7 +2,7 @@
 
 Pulse is available at `/pulse`. BPO IT administration is at `/pulse/admin`; platform admins provision BPO workspaces at `/admin/bpos`. Each BPO uses a Better Auth organization with an explicit BPO profile. Existing personal workspaces do not acquire Pulse privileges.
 
-The sidebar is the sole workspace selector. It shows seven operational suites for operational users and five administration sections for IT Admins. Page content follows the active session workspace; it never falls back to another BPO when a different workspace is selected. Section URLs such as `/pulse?suite=perform` and `/pulse/admin?tab=imports` support reload and browser Back/Forward. Switching between BPOs with different user roles opens the appropriate operational or administration page. Client, process, team and date controls remain in the content area; people management operates across the selected BPO's clients.
+The sidebar follows the active workspace and client grant. Leadership, Operations Lead, Senior Operator and Operator see the prototype’s tabs in its original order. BPO IT Admins see five administration sections. Links such as `/pulse?page=capacity-planning` and `/pulse/admin?tab=imports` support browser Back, Forward, and reload. Permitted links using the previous `suite` parameter still resolve. The client and operating date are part of the page URL when selected.
 
 ## Database setup
 
@@ -15,15 +15,18 @@ pnpm migrate
 pnpm generate
 ```
 
-Create the optional demonstration workspace explicitly after migrations:
+Preview the optional demo seed after applying the migration, then run it when the preview reports the expected archive and membership changes:
 
 ```bash
+pnpm --dir packages/database seed:pulse --dry-run
 pnpm --dir packages/database seed:pulse
 # Only when the owner is ambiguous on first setup:
 pnpm --dir packages/database seed:pulse --admin-email=YOUR_EXISTING_PLATFORM_ADMIN_EMAIL
 ```
 
-The command reuses the single existing Pulse demonstration BPO, or creates one on first setup, with six clients, twelve teams, 120 workers, twelve processes and 24 work types. Eight completed weeks plus the current partial week contain individual work items, scheduled shifts, time entries, QA samples, certifications, contracts, revenue and overhead. The seed anchor is fixed on first run. Re-running inserts missing seed IDs without overwriting corrections. Publication is transactional. Sixteen separate staff logins are created with initial password `password`, administratively verified fake emails, and ordinary global `user` roles. Your existing platform-admin login and credentials stay separate. The correction removes only the old seed-created platform-admin membership in this demo BPO. Existing passwords and edited assignments are preserved on repeat runs; identity/email conflicts or ambiguous BPO ownership abort the transaction. Real customers start empty.
+The seed reuses the existing Pulse demonstration BPO and archives its original six sample clients, retaining their records and grants for audit. The default prototype preset contains Meridian Healthcare, Northstar Financial, and Sterling Health. The enterprise benchmark adds seven accounts and is selectable in Workspace settings. Meridian includes 100 practitioners, four senior pods, 25 work archetypes, and 45 queues. The operating day defaults to November 9, 2026. Source records, modeled trends, and the six prototype scenes retain synthetic provenance.
+
+Publication is transactional. The dry run reports identity conflicts and legacy records from other sources that would block the cutover, along with customized or revoked demo grants requiring attention. Existing credentials stay intact. The seed adds prototype grants where the legacy assignments still match the original seed and retains administrator edits across reruns. New customer workspaces start empty.
 
 ### Demo logins
 
@@ -32,19 +35,19 @@ All newly created demo accounts use password **`password`**. Your platform-admin
 | Email | Role and assignment |
 |---|---|
 | `itadmin@pulse-demo.test` | IT Admin: people, setup and imports; no operations, financials, operational exports or intelligence |
-| `coo@pulse-demo.test` | COO: all six clients |
-| `manager1@pulse-demo.test` | Operations Manager: Meridian, Aegis and Vanguard |
-| `manager2@pulse-demo.test` | Operations Manager: Northstar, Summit and Aurora |
-| `teamlead01@pulse-demo.test` – `teamlead12@pulse-demo.test` | One team per user, ordered by reference client and team; no financials |
+| `coo@pulse-demo.test` | David Vance · Leadership across the active prototype portfolio |
+| `manager1@pulse-demo.test` | Jordan Malik · Operations Lead for Meridian Healthcare |
+| `teamlead01@pulse-demo.test` | Dev Kapoor · Senior Operator for Meridian Claims North |
+| `asha@pulse-demo.test` | Asha Rao · Operator linked to her Meridian worker record |
 
-The seed prints each person's exact client/team assignments. The 120 roster workers remain operational records and do not receive logins automatically.
+The development sign-in shows these featured accounts. Rerunning the seed updates their display names and preserves their credentials. Extra demo accounts from earlier seeds remain available through manual sign-in.
 
 ## Permissions
 
 - Global `admin` remains a platform role. BPO users remain global `user`.
 - A BPO IT Admin manages structure, imports, invitations and grants. This capability alone grants no operational dashboard or financial access. IT Admin and operational roles are mutually exclusive within the same BPO. Legacy mixed grants are ignored for operational access. IT cannot assign themselves operational access or appoint other IT/platform admins.
-- Operational roles are per client. COO and Operations Manager can see financials. Team Leads require assigned teams and receive no commercial values in dashboards, scenarios, exports or AI context.
-- IT Admin can directly create new staff with name, email, initial password, client roles and required Team Lead teams. Passwords use Better Auth credential hashes; managed users can sign in immediately. Existing emails require the invitation flow, which never changes their password. Platform Admin can create an IT login when provisioning a BPO or send an invitation.
+- Operational roles are per client. Leadership and Operations Leads can see scoped financials. Senior Operators require assigned teams. An Operator grant links to one active worker in the same account. Operator requests derive the worker from that grant. Both roles are denied commercial data.
+- IT Admin can directly create new staff with name, email, initial password, client roles and required Senior Operator teams or an Operator’s roster link. Passwords use Better Auth credential hashes; managed users can sign in immediately. Existing emails require the invitation flow, which never changes their password. Platform Admin can create an IT login when provisioning a BPO or send an invitation.
 - Invitations expire after seven days and acceptance atomically installs membership and grants. Revoked inviter authority invalidates outstanding invitations. Generic organization APIs cannot mutate BPO membership or grant privileges.
 - Suspension and grant removal are checked on subsequent server requests. AI responses recheck the scope after generation.
 
@@ -61,15 +64,15 @@ Files are limited to 10 MiB and 50,000 rows. Uploads produce a validation report
 ## Calculation contract
 
 - Reporting dates use the BPO timezone (default Asia/Kolkata); stored instants are UTC. Period ends are exclusive internally.
-- Client, process and team filters use authorized master records. Work-type queues drill down to the selected scope. The actuals CSV export repeats the server permission checks and includes commercial fields only for COO/Manager roles.
+- Client, process and team filters use authorized master records. Work-type queues drill down to the selected scope. The actuals CSV export repeats the server permission checks and includes commercial fields only for Leadership/Operations Lead roles.
 - Actual SLA = on-time completions among work due in the selected observed interval, including overdue unfinished work in the denominator. Backlog is reconstructed from arrival and completion timestamps.
 - Sampled QA defect rate, employee audit coverage and observed first-pass yield have separate denominators. Missing denominators return no evidence, not a fictional percentage.
 - Labor = recorded hours × recorded effective loaded rate × overtime multiplier where applicable. Rework is included in labor and shown as a breakdown, never charged again. Finance records provide revenue and nonlabor overhead; payroll totals are reconciliation evidence.
-- The demand forecast uses four prior occurrences of each weekday, with an insufficient-history state. Calendar-day arithmetic preserves weekdays across daylight-saving changes.
+- Forecast & FTE uses published queue plans when available. It combines approved launches and dated, approved leave overlapping published allocations. Synthetic modeled projections and forecasts derived from observed arrivals carry distinct source labels. Duration calculations follow the BPO calendar.
 - Simulations preserve original actual snapshots and normalize a comparison basis to the action duration. Assumptions include 34 productive hours per redeployed FTE/week, five minutes per additional audit, and the reference model's 0.68-point SLA sensitivity to coverage shortfall. These are scenario estimates, not verified effects. Effective contracts support per-unit, hybrid and FTE rate models; team-only scenarios do not allocate whole-client revenue arbitrarily.
-- Redeployment requires explicit receiving teams, a donor outside that scope, current certifications, compatible client fences, donor SLA ≥97%, and spare capacity. Cross-client approvals require Manager/COO access on both clients.
-- Default weekly OT authorization caps are 40/140/220 hours for Team Lead/Manager/COO. Approved hours continue to consume the week's authorization budget after resource reservations expire or release. A multi-week action conservatively reserves its requested hours in each touched week. This prevents split-action budget bypasses.
-- Approval never edits raw facts. Completed interventions can be verified by Managers/COOs after the observation window closes and sufficient records exist. Observation records do not assert causation.
+- Redeployment requires explicit receiving teams, a donor outside that scope, current certifications, compatible client fences, donor SLA ≥97%, and spare capacity. Cross-client approvals require Operations Lead/Leadership access on both clients.
+- Default weekly OT authorization caps are 40/140/220 hours for Senior Operator/Operations Lead/Leadership. Approved hours continue to consume the week's authorization budget after resource reservations expire or release. A multi-week action conservatively reserves its requested hours in each touched week. This prevents split-action budget bypasses.
+- Approval never edits raw facts. Completed interventions can be verified by Operations Leads and Leadership after the observation window closes and sufficient records exist. Observation records do not assert causation.
 
 ## Intelligence
 
@@ -88,7 +91,7 @@ pnpm --dir apps/web exec playwright test --config playwright.pulse.config.ts
 pnpm --dir apps/web build
 ```
 
-The browser suite exercises the actual Next/React pages with generated, browser-intercepted data for COO, Operations Manager, Team Lead, IT Admin and Platform Admin roles. It checks all seven operational suites, administration navigation, process/export scope, financial controls, drawer keyboard dismissal and mobile overflow. It does not create real authentication sessions, customers, invites or raw data.
+The intercepted browser suite checks each role’s sidebar, deep links, mobile navigation, scoped exports, and BPO administration.
 
 Server unit tests cover access predicates, mixed IT grants, managed credentials, duplicate identities, seed ownership and password preservation, invitation acceptance and revocation, raw calculations, CSV validation/publication, exports, resource budgets and stale transitions. Their database delegates are mocked. The role-correction verification also uses the configured PostgreSQL database and real authentication; it preserves the existing schema and data. Broader workflow acceptance is separate from these role tests. The pre-existing `tests/doctor.test.ts` requires a missing `scripts/doctor.mjs`; this is unrelated to Pulse.
 
@@ -100,4 +103,4 @@ The opt-in live role suite runs against an already seeded local development serv
 PULSE_LIVE_TESTS=1 pnpm --dir apps/web exec playwright test --config playwright.pulse-live.config.ts
 ```
 
-It authenticates the sixteen staff accounts, checks direct endpoint isolation, exercises IT-created staff login and operational landing pages, and uses a short-lived trusted test session for the existing platform admin without reading/changing their password. Temporary test staff, mixed grants and test sessions are cleaned up.
+The live suite covers the five featured demo logins, direct endpoint isolation, IT-created staff, and all four workspaces. It exercises published plans, dispatch, QA, rework, coaching, leave and launch approval through signed-in requests. Use a disposable seeded PostgreSQL database for this suite. Set `EKARVO_TEST_PORT` when the verification server uses a port other than 3010.
