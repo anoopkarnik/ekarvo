@@ -18,12 +18,12 @@ node packages/database/src/pulsePrototypeViews.snapshot.mjs ~/Downloads/Pulse/Pu
 ## Shared components (fix once, several pages)
 
 - [x] Demo data: scene `board.absence` (Mira Sen, approved leave all day 2026-11-09) is now a schedule-origin LEAVE entry; it displaces shift time but is not listed as a request (prototype shows 0 requests)
-- [ ] Page header pass: prototype eyebrow + H1 + subtitle per page (e.g. Ops "Leave & availability" → eyebrow TEAM TIME OFF & ABSENCE, H1 "Team requests")
+- [x] Page header pass: prototype eyebrow + H1 + subtitle for planning, frontline and recovery pages (`components/pulse/PageHeader.tsx`, `pulse.pageHeaders`); studio pages (command center, decision lab, action center, quality, redesign, data foundation) carry their own
 
 - [x] Leave: request type (Time off / Unexpected absence), request-for person, operating date (Mon–Fri), status list, **4-week approved leave calendar table** (week starting / approved hours / people / coverage) — leave-availability, team-requests, my-requests, operations-desk
 - [x] Work & coaching: per-queue **Create tracked batch** form (units, due date, priority, tracking mode, case IDs, reason) — work-coaching (Ops, TL)
 - [x] Audit-based training (QA learning): "Draft lessons from findings" — qa-desk, quality-coaching, my-development
-- [x] Onboarding: lifecycle table (stage select, blocker, clearance checkbox, Save ONB-n), potential supply by start week, batch upload + CSV template, add candidate — onboarding-tracker (Ops, TL). Ops launch register ("Upcoming work and launches") still open under Pipeline & starts
+- [x] Onboarding: lifecycle table (stage select, blocker, clearance checkbox, Save ONB-n), potential supply by start week, batch upload + CSV template, add candidate — onboarding-tracker (Ops, TL). Ops launch register ("Upcoming work and launches") shown under the tracker for Operations Leads
 - [x] Skills & development: archetype readiness tables, renewal-due operators, capability dimensions, skills roster with search + skill filter, cross-training simulation (learner, supervised time, approve/reject) — capability-radar, skills-readiness
 - [x] Human–AI work redesign: candidate step table, queue/task selects, pilot inputs, weekly estimate table, approve/reject — work-redesign (COO, Ops)
 - [x] Decision history: action center, intervention receipts, executive decisions & receipts, decision outcome ledger — decision-history (COO, Ops)
@@ -72,4 +72,11 @@ node packages/database/src/pulsePrototypeViews.snapshot.mjs ~/Downloads/Pulse/Pu
 - Planning spreadsheet: the CSV is parsed and compared with the current planned leave % and defect rate, but not applied — the repo has no persisted account-level leave/defect assumption feeding its forecast. "Open native planning" goes to Forecast & FTE.
 - Demo scenes: the repo starts a scene from a select + "Start demo scene" button instead of one button per scene; the scene descriptions are shown below.
 - Portfolio studio: the prototype re-runs its forward engine for any lever values. The repo shows the exact simulated results for each decision's studied presets ("Load 1–4") and records approve / defer / reject; free-form lever edits, "Recalculate impact" and re-forecasting the snapshot after approval are not available. The contract-aware alternatives study (JSON scenario, 8-facet briefing) and "Custom date range" are not ported. The prototype engine itself fails for 26/52-week monthly views, so those combinations show as unavailable.
+- Header back link: the prototype's "← Back to portfolio" breadcrumb is replaced by the repo's header account selector ("All accounts").
 - QA disputes: the prototype lets operators dispute findings and seniors adjudicate. The repo has no dispute record yet, so "Open QA disputes" stays 0.
+
+## Verification (2026-12-04)
+
+- Full extraction of all 40 tabs for the four roles against the clean prototype copy; remaining diff lines are the deliberate differences above or extractor artifacts (prototype row headers `<th scope="row">`, upper-case CSS headers, collapsed `<details>` content, links counted as buttons).
+- `pnpm --dir apps/web typecheck` clean; Pulse unit tests pass (`lib/pulse`); `pnpm i18n:check` passes. `tests/doctor.test.ts` fails because `scripts/doctor.mjs` is not in this repository (pre-existing).
+- No database migration is needed: new records reuse `PulseFrontlineEntry` kinds (`SIMULATION` with `program: "executive"`).

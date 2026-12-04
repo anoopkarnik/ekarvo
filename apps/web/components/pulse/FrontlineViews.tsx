@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { FrontlinePage } from "@/lib/pulse/frontline/state";
 import { useTRPC } from "@/trpc/client";
 import { Button, Field, Input, Metric, Notice, Panel, Table } from "./ui";
+import { LaunchRegisterSection } from "./PlanningLaunches";
 import {
   IntakeReview,
   OperatorIntake,
@@ -227,7 +228,18 @@ export function FrontlineViews(workspace: WorkspaceProps) {
     case "my-requests":
       return <Leave {...props} />;
     case "onboarding-tracker":
-      return <OnboardingTracker {...props} />;
+      return (
+        <>
+          <OnboardingTracker {...props} />
+          {props.board.role === "OPS_MANAGER" && (
+            <LaunchRegisterSection
+              organizationId={organizationId}
+              accountId={accountId}
+              operatingDate={operatingDate}
+            />
+          )}
+        </>
+      );
     case "skills-readiness":
       return (
         <SkillsDevelopment
