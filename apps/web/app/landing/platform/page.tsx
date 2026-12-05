@@ -1,17 +1,15 @@
 import React from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { marketingHref } from "@/components/landing/ekarvo/marketing/navigation";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
-import { ArrowUpRight } from "lucide-react";
-import { SpatialScene } from "@/components/landing/ekarvo/marketing/SpatialScene";
+import { PlatformArchitectureExplorer } from "@/components/landing/ekarvo/products/PlatformArchitectureExplorer";
 
 const title = "The platform — Ekarvo";
 const seo = createSeoMetadata({
   title,
   description:
-    "Intelligence, Execution and Assurance. The shared foundation behind Ekarvo Pulse and Ekarvo Drive.",
+    "Six architectural layers connecting enterprise experiences, Pulse, Drive, shared expertise, connectivity adapters, and existing customer systems.",
   pathname: "/landing/platform",
 });
 
@@ -22,140 +20,104 @@ export const metadata = {
   twitter: { ...seo.twitter, title },
 };
 
-const architectureLayers = [
+const CONNECTIVITY_PATHS = [
   [
-    "Experience Layer",
-    "Role-scoped workspaces across Enterprise Home, Executive Briefs, Experience Studio, and Frontline Desks.",
+    "API & Webhook Integration",
+    "Scoped synchronous or asynchronous calls connecting queues, tickets, and roster updates cleanly.",
+    "Standard adapter pattern",
   ],
   [
-    "Intelligence Core",
-    "Deterministic capacity forecasting, leave-overlap protection, backlog risk telemetry, and scenario simulation.",
+    "Event & Webhook Streams",
+    "Listen to SLA drift, batch handoffs, or approval callbacks without continuous polling overhead.",
+    "Idempotent ingestion",
   ],
   [
-    "Orchestration Engine",
-    "Human-in-the-loop Decision Inbox, shift reallocation proposals, and Drive Outcome Contract workflows.",
+    "Structured Data Ingestion",
+    "Validated ledger, shift roster, attendance, QA audit, and rate-card imports preserving source keys.",
+    "Verified core",
   ],
   [
-    "Assurance & Controls",
-    "Role grants, Finance Controller attestation, non-self-verified outcome close, and cryptographic session guards.",
-  ],
-  [
-    "Data & Context Ledger",
-    "Tenant-isolated operational ledger aligning arrivals, rosters, SLAs, quality defects, and commercial rates.",
-  ],
-  [
-    "Integration Gateway",
-    "Structured intake adapters and scoped connectors that preserve source systems of record without UI scraping.",
+    "Approved Application Interaction",
+    "Structured browser or desktop workflows for legacy client portals that do not expose APIs.",
+    "Configured per engagement",
   ],
 ] as const;
 
 export default function PlatformPage() {
   return (
     <MarketingShell active="Platform">
-      <section className="platform-landing">
-        <header className="container platform-masthead">
-          <p className="product-category">THE SHARED FOUNDATION</p>
-          <h1>
-            A shared foundation. <br />
-            <span>Built to connect.</span>
-          </h1>
-          <p className="lead">
-            Intelligence, Execution and Assurance connect the products through a
-            consistent view of work, authority and evidence.
-          </p>
-        </header>
-        <h2 className="sr-only">Six platform architecture layers</h2>
-        <div
-          className="container principles-grid"
-          style={{ marginTop: "3rem", marginBottom: "2rem" }}
-          aria-label="Six platform architecture layers"
-        >
-          {architectureLayers.map(([layer, summary]) => (
-            <article key={layer}>
-              <p className="product-category">PLATFORM LAYER</p>
-              <h3>{layer}</h3>
-              <p>{summary}</p>
-            </article>
-          ))}
+      <section className="ek-band ek-band--hero" style={{ paddingBlock: "2.75rem 3.5rem" }}>
+        <div className="container">
+          <div className="ek-grid-12" style={{ marginBottom: "1.85rem", alignItems: "start" }}>
+            <div className="ek-span-7">
+              <p className="ek-spec-label" style={{ margin: "0 0 0.7rem" }}>
+                SHARED ENTERPRISE PLATFORM
+              </p>
+              <h1 style={{ fontSize: "clamp(2.2rem, 3.4vw, 3.25rem)" }}>
+                Shared enterprise infrastructure built to layer cleanly over existing systems.
+              </h1>
+            </div>
+            <div className="ek-span-5" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1rem" }}>
+              <p className="lead" style={{ margin: 0 }}>
+                Intelligence, governance, reusable expertise, and connectivity stay
+                unified beneath Pulse and Drive—so every tier operates on the same canonical logic.
+              </p>
+              <Link className="button" href="/landing/contact?intent=architecture">
+                Schedule architecture briefing <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+          <PlatformArchitectureExplorer />
         </div>
-        <figure className="platform-blueprint">
-          <SpatialScene
-            mode="platform"
-            eager
-            label="A connected signal links operating intelligence, controlled execution and assurance."
-          />
-          <figcaption className="container definition-row platform-layer-notes">
-            <article>
-              <h2>Intelligence</h2>
-              <p>
-                Understand the objective, operating context and constraints.
-                Connect recommendations to source evidence.
-              </p>
-            </article>
-            <article>
-              <h2>Execution</h2>
-              <p>
-                Coordinate permitted actions, human approvals and the handoffs
-                between systems.
-              </p>
-            </article>
-            <article>
-              <h2>Assurance</h2>
-              <p>
-                Govern authority, preserve the evidence and evaluate completion
-                across the lifecycle.
-              </p>
-            </article>
-          </figcaption>
-        </figure>
       </section>
-      <section className="marketing-section quiet-section platform-manifesto">
-        <div className="container editorial-feature">
-          <div>
-            <p className="product-category">A FOUNDATION FOR BOTH PRODUCTS</p>
-            <h2>Connected by design.</h2>
-            <p>
-              Ekarvo Pulse brings the operating picture together. Ekarvo Drive
-              organizes a defined path to completion. The same principles
-              connect both: consistent definitions, explicit authority and
-              traceable evidence.
-            </p>
-            <a className="product-link" href={marketingHref("/products")}>
-              Meet the products <Icon icon={ArrowUpRight} />
-            </a>
+
+      <section className="ek-band ek-band--stone" style={{ borderBottom: 0 }}>
+        <div className="container">
+          <div className="ek-grid-12" style={{ marginBottom: "2.5rem", alignItems: "end" }}>
+            <div className="ek-span-8">
+              <h2 style={{ marginBottom: "0.65rem" }}>
+                How Ekarvo connects without forcing a rip-and-replace program.
+              </h2>
+              <p style={{ margin: 0 }}>
+                Supported connectivity paths depend on each client's system landscape;
+                no undocumented connector claims are promised ahead of technical validation.
+              </p>
+            </div>
+            <div className="ek-span-4" style={{ display: "flex", justifyContent: "flex-start" }}>
+              <Link className="button" href="/landing/contact?intent=architecture">
+                Request architecture briefing <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          <div
+            className="ek-panel"
+            tabIndex={0}
+            role="region"
+            aria-label="Enterprise connectivity methods table"
+            style={{ padding: 0, overflowX: "auto" }}
+          >
+            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.94rem" }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid var(--ek-rule)", background: "#f7f6f2" }}>
+                  <th style={{ padding: "0.95rem 1.25rem", color: "#121619" }}>Integration Method</th>
+                  <th style={{ padding: "0.95rem 1.25rem", color: "#121619" }}>Operational Role</th>
+                  <th style={{ padding: "0.95rem 1.25rem", color: "#121619" }}>Validation Basis</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CONNECTIVITY_PATHS.map(([method, desc, status]) => (
+                  <tr key={method} style={{ borderBottom: "1px solid var(--ek-rule)" }}>
+                    <td style={{ padding: "0.95rem 1.25rem", fontWeight: 600, color: "#121619" }}>{method}</td>
+                    <td style={{ padding: "0.95rem 1.25rem", color: "#444c54" }}>{desc}</td>
+                    <td style={{ padding: "0.95rem 1.25rem", fontWeight: 600, color: "#0f5c57" }}>{status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
-      <section className="marketing-section container">
-        <div className="marketing-copy-columns">
-          <div>
-            <p className="product-category">THE INTEGRATION APPROACH</p>
-            <h2>Your systems in a shared operating context.</h2>
-          </div>
-          <ol className="marketing-steps-list">
-            <li>Preserve the source of truth and its definitions.</li>
-            <li>Validate data quality before recommending an action.</li>
-            <li>Separate permission to read from permission to change.</li>
-            <li>
-              Agree the supported scope and integration path for each workflow.
-            </li>
-          </ol>
-        </div>
-      </section>
-      <MarketingCTA
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-      />
     </MarketingShell>
   );
 }

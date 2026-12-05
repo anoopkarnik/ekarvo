@@ -141,42 +141,32 @@ describe("Drive execution island", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
-  it("renders source Drive hierarchy, mapped links, metadata and full banner", () => {
+  it("renders redesigned Drive hierarchy, skill pipeline, mechanisms table and metadata", () => {
     render(<DrivePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Set the result. Control the work.",
+      "Turn enterprise expertise into repeatable, governed execution.",
     );
     for (const name of ["Products", "Approach", "Platform", "Trust", "Company"])
       expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     expect(
       screen.getByRole("heading", {
-        name: "A defined result, with proof behind it.",
+        name: "From documented procedure to verified business completion.",
       }),
     ).toBeVisible();
     expect(
       screen.getByRole("heading", {
-        name: "From defined work to verified result.",
+        name: "Execution governed from intent to close.",
       }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Inside an Outcome Contract" }),
-    ).toHaveAttribute("href", "/landing/approach#outcome-contract");
-    expect(
-      screen
-        .getAllByRole("link", { name: "Discuss a workflow" })
-        .some(
-          (link) =>
-            link.getAttribute("href") ===
-            "/landing/contact?product=autonomous-execution",
-        ),
-    ).toBe(true);
-    expect(document.querySelector(".film-closing-art img")).toHaveAttribute(
-      "src",
-      "/images/cinematic/study-evidence-dark.webp",
+      screen.getByRole("link", { name: /Request a Drive walkthrough/ }),
+    ).toHaveAttribute(
+      "href",
+      "/landing/contact?product=autonomous-execution&intent=demo",
     );
-    expect(metadata.title).toBe("Ekarvo Drive — Ekarvo");
+    expect(metadata.title).toBe("Ekarvo Drive — Governed Execution");
     expect(metadata.description).toBe(
-      "Ekarvo Drive. Define an outcome, set the authority, and connect completion to evidence.",
+      "Turn enterprise expertise into repeatable, governed execution. Reuse organizational knowledge with deterministic rules, human oversight, and verified outcomes.",
     );
     expect(metadata.alternates?.canonical).toContain(
       "/landing/products/autonomous-execution",

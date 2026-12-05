@@ -257,9 +257,10 @@ test("forced graphics failure leaves complete static story and source artwork", 
   ])
     await expect(page.locator(`#${id} h1,#${id} h2`)).toBeVisible();
   await page.goto("/landing/products/operations-os");
-  await expect(page.locator(".film-study-poster").first()).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "See the whole operation." }),
+    page.getByRole("heading", {
+      name: "See service risk and unit economics before cutoffs slip.",
+    }),
   ).toBeVisible();
 });
 

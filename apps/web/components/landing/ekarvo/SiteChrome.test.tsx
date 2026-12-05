@@ -35,13 +35,18 @@ describe("marketing navigation", () => {
       const nav = within(screen.getByRole("navigation", { name }));
       expect(nav.getAllByRole("link").slice(0, 5).map((link) => [link.textContent, link.getAttribute("href")])).toEqual(destinations);
     }
-    for (const link of screen.getAllByRole("link", { name: "Discuss a workflow" })) {
-      expect(link).toHaveAttribute("href", "/landing/contact");
+    for (const link of screen.getAllByRole("link", { name: "Request walkthrough" })) {
+      expect(link).toHaveAttribute("href", "/landing/contact?intent=demo");
     }
     for (const link of screen.getAllByRole("link", { name: "Log in" })) {
       expect(link).toHaveAttribute("href", "/sign-in");
     }
     expect(screen.getByRole("link", { name: "Ekarvo home" })).toHaveAttribute("href", "/landing");
+    cleanup();
+    render(<SiteHeader cinematic />);
+    for (const link of screen.getAllByRole("link", { name: "Discuss a workflow" })) {
+      expect(link).toHaveAttribute("href", "/landing/contact");
+    }
   });
 
   it("gives the desktop Login action at least a 44px inline target", () => {

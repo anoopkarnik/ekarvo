@@ -91,6 +91,7 @@ export function ContactWorkflowForm({
   const [pending, setPending] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const generation = useRef(0);
@@ -262,9 +263,9 @@ export function ContactWorkflowForm({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
     >
-      <p className="note" style={{ marginTop: 0 }}>
-        Save your brief on this computer. Include a summary of the work, without
-        confidential records or credentials.
+      <p className="note" style={{ marginTop: 0, marginBottom: "0.85rem" }}>
+        Prepare and save your discovery brief on this machine—or download a plain-text
+        copy first. Do not enter confidential client records or credentials.
       </p>
       <div
         ref={errorRef}
@@ -313,38 +314,45 @@ export function ContactWorkflowForm({
         disabled={!hydrated || pending}
         style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
       >
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.5rem",
-            marginBottom: "1rem",
-          }}
-          role="group"
-          aria-label="Quick discovery focus"
-        >
-          {DISCOVERY_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              className="button secondary micro-press"
-              style={{
-                padding: "0.5rem 0.9rem",
-                fontSize: "0.82rem",
-                minHeight: "44px",
-              }}
-              onClick={() =>
-                setData((prev) => ({
-                  ...prev,
-                  product: preset.product,
-                  workflow: preset.workflow,
-                  criteria: preset.criteria,
-                }))
-              }
-            >
-              {preset.label}
-            </button>
-          ))}
+        <div style={{ marginBottom: "0.95rem" }}>
+          <div className="ek-spec-label" style={{ marginBottom: "0.45rem" }}>
+            Focus area
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "0.5rem",
+            }}
+            role="group"
+            aria-label="Quick discovery focus"
+          >
+            {DISCOVERY_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="ek-tab-btn"
+                aria-pressed={selectedPreset === preset.id}
+                style={{
+                  padding: "0.5rem 0.85rem",
+                  fontSize: "0.84rem",
+                  minHeight: "44px",
+                  textAlign: "left",
+                }}
+                onClick={() => {
+                  setSelectedPreset(preset.id);
+                  setData((prev) => ({
+                    ...prev,
+                    product: preset.product,
+                    workflow: preset.workflow,
+                    criteria: preset.criteria,
+                  }));
+                }}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="form-grid">
           {[

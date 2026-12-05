@@ -1,16 +1,14 @@
 import React from "react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { marketingHref } from "@/components/landing/ekarvo/marketing/navigation";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
-import { ArrowUpRight } from "lucide-react";
 
-const title = "Our vision — Ekarvo";
+const title = "Company — Ekarvo";
 const seo = createSeoMetadata({
   title,
   description:
-    "Ekarvo’s vision: enterprises define outcomes and intelligent systems deliver them. Meet the thinking behind accountable autonomous operations.",
+    "Ekarvo is The Autonomous Execution Company—building India-first operational intelligence and governed execution infrastructure for Managed Services, BPO, BPM, and GCC enterprises.",
   pathname: "/landing/company",
 });
 
@@ -21,186 +19,109 @@ export const metadata = {
   twitter: { ...seo.twitter, title },
 };
 
+const CONVICTIONS = [
+  [
+    "01 · Built from operational depth, starting in India",
+    "India powers the world's largest ecosystem of Managed Services, BPO, BPM, and Global Capability Centers. Ekarvo builds directly for the scale, shift complexity, commercial precision, and multi-client accountability these enterprises manage daily.",
+  ],
+  [
+    "02 · Expertise should compound rather than walk out the door",
+    "In most delivery centers, critical judgment lives in scattered spreadsheets and a handful of veteran leads. Capturing operating knowledge as reusable, governed skills turns tribal memory into durable infrastructure.",
+  ],
+  [
+    "03 · Reliable engineering over AI-everywhere hype",
+    "Not every workflow step wants an autonomous agent. Deterministic planning math, clear authorization boundaries, AI reasoning under ambiguity, and human sign-off each do what they do best.",
+  ],
+  [
+    "04 · Hybrid human–AI operations with clear accountability",
+    "The transition to autonomous execution happens workflow by workflow—proven with verifiable outcomes, controller discipline, and full respect for existing systems of record.",
+  ],
+] as const;
+
 export default function CompanyPage() {
   return (
     <MarketingShell active="Company">
-      <section className="company-editorial-hero">
+      <section className="ek-band ek-band--hero" style={{ paddingBlock: "2.85rem 3.25rem" }}>
         <div className="container">
-          <p className="product-category">THE AUTONOMOUS EXECUTION COMPANY</p>
-          <h1>
-            Responsibility <br />
-            <span>belongs to people.</span>
-          </h1>
-          <div className="company-judgment">
-            <p>
-              We believe enterprises should define the result and retain
-              authority over consequential decisions.
-            </p>
-            <blockquote>
-              “The system may coordinate the work. <br />A person stays
-              accountable for the result.”
-            </blockquote>
-            <p className="judgment-label">THE PRINCIPLE BEHIND EKARVO</p>
-          </div>
-          <div className="outcome-rule" aria-hidden="true"></div>
-        </div>
-      </section>
-      <section className="company-human-chapter">
-        <figure className="company-photograph">
-          <picture>
-            <source
-              media="(max-width:650px)"
-              srcSet="/images/company/human-judgment-small.webp"
-            />
-            <img
-              src="/images/company/human-judgment.webp"
-              width="1800"
-              height="1200"
-              loading="lazy"
-              decoding="async"
-              alt="A person climbs a quiet stairway toward daylight, framed by concrete walls."
-            />
-          </picture>
-          <figcaption className="container">
-            <p className="company-statement">
-              Work moves across people, systems and decisions.{" "}
-              <em>Responsibility should move with it.</em>
-            </p>
-            <a
-              className="photo-credit"
-              href="https://unsplash.com/photos/3tOdzLcyVww"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Photograph by MAK / Unsplash <Icon icon={ArrowUpRight} />
-            </a>
-          </figcaption>
-        </figure>
-      </section>
-      <section className="marketing-section quiet-section">
-        <div className="container marketing-copy-columns">
-          <div>
-            <p className="product-category">OUR PURPOSE</p>
-            <h2>
-              Close the gap
-              <br />
-              between intent
-              <br />
-              and outcome.
-            </h2>
-          </div>
-          <div>
-            <p>
-              Enterprise operations hold extraordinary knowledge. Too often,
-              that knowledge is divided across tools, teams and handoffs.
-            </p>
-            <p>
-              Ekarvo’s direction brings operational context, controlled
-              execution and evidence together. The ambition is a world where
-              enterprises define outcomes and intelligent systems deliver them.
-            </p>
+          <div className="ek-grid-12" style={{ alignItems: "start" }}>
+            <div className="ek-span-7">
+              <p className="ek-spec-label" style={{ margin: "0 0 0.75rem" }}>
+                THE AUTONOMOUS EXECUTION COMPANY
+              </p>
+              <h1>
+                Infrastructure for enterprises transitioning to intelligent hybrid human–AI delivery.
+              </h1>
+            </div>
+            <div className="ek-span-5" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1.15rem", paddingTop: "1.6rem" }}>
+              <p className="lead" style={{ margin: 0 }}>
+                The platform may coordinate capacity and execute within bounds.
+                Accountability remains anchored to people and verifiable evidence.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+                <Link className="button" href="/landing/contact?intent=demo">
+                  Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+                <Link className="button secondary" href="/landing/products">
+                  Explore products <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
-      <section className="marketing-section container">
-        <div className="marketing-heading">
-          <h2>Start with operating intelligence and build toward autonomy.</h2>
-          <p>Two distinct products serve a connected long-term vision.</p>
-        </div>
-        <div className="marketing-copy-columns">
-          <article>
-            <h3>Ekarvo Pulse</h3>
-            <p>
-              Our initial focus is enterprise operations: the connection between
-              commitments, capacity, work, quality and economics.
-            </p>
-            <a
-              className="product-link"
-              href={marketingHref("/products/operations-os")}
-            >
-              Explore Ekarvo Pulse <Icon icon={ArrowUpRight} />
-            </a>
-          </article>
-          <article>
-            <h3>Ekarvo Drive</h3>
-            <p>
-              The next direction brings bounded enterprise workflows under a
-              clear outcome, explicit authority and evidence of completion.
-            </p>
-            <a
-              className="product-link"
-              href={marketingHref("/products/autonomous-execution")}
-            >
-              Explore Ekarvo Drive <Icon icon={ArrowUpRight} />
-            </a>
-          </article>
-        </div>
-      </section>
-      <section className="marketing-section quiet-section">
-        <div className="container marketing-copy-columns">
-          <h2>Our way of building.</h2>
-          <ol className="marketing-steps-list">
-            <li>
-              Start with a problem that matters to the person who owns it.
-            </li>
-            <li>Make the work simpler before making it autonomous.</li>
-            <li>Keep human authority and accountability explicit.</li>
-            <li>Measure the result. Learn from the evidence.</li>
-          </ol>
-        </div>
-      </section>
-      <section className="marketing-section container" id="operating-tiers">
-        <div className="marketing-heading">
-          <div>
-            <p className="product-category">PROTECTED BY ARCHITECTURE</p>
-            <h2>One core engine across four structured tiers.</h2>
+
+      <section className="ek-band ek-band--stone" style={{ paddingBlock: "3.25rem 4.25rem" }}>
+        <div className="container">
+          <div className="ek-grid-12" style={{ alignItems: "start" }}>
+            <div className="ek-span-4">
+              <h2>Why Ekarvo exists.</h2>
+              <p style={{ marginTop: "1rem" }}>
+                Enterprise service delivery does not suffer from a shortage of dashboards or chatbots.
+                It lacks a single connected system turning operating signals and domain expertise into controlled, verifiable execution.
+              </p>
+            </div>
+            <div className="ek-span-8">
+              <div style={{ borderTop: "1px solid var(--ek-rule)" }}>
+                {CONVICTIONS.map(([head, body]) => (
+                  <div
+                    key={head}
+                    style={{
+                      paddingBlock: "1.1rem",
+                      borderBottom: "1px solid var(--ek-rule)",
+                    }}
+                  >
+                    <h3 style={{ marginBottom: "0.4rem" }}>{head}</h3>
+                    <p style={{ margin: 0 }}>{body}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-          <p>
-            From public discovery and private executive demonstrations to
-            isolated sandboxes and full enterprise operations, every environment
-            runs on shared canonical discipline.
-          </p>
-        </div>
-        <div className="principles-grid">
-          <article>
-            <h3>Public Discovery</h3>
-            <p>
-              High-clarity problem framing and outcome principles without
-              exposing internal algorithms or full application trees.
-            </p>
-          </article>
-          <article>
-            <h3>Experience Studio</h3>
-            <p>
-              Controlled presenter walkthroughs on isolated synthetic scenarios
-              with zero audience login friction.
-            </p>
-          </article>
-          <article>
-            <h3>Enterprise &amp; Sandbox</h3>
-            <p>
-              Role-isolated operations, separated controller review, and
-              contract-linked evidence for real delivery teams.
-            </p>
-          </article>
         </div>
       </section>
-      <MarketingCTA
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-        title="Build the next chapter of operations."
-        body="Start a conversation about the work you want to change."
-      />
+
+      <section className="ek-band ek-band--white" style={{ borderBottom: 0 }}>
+        <div className="container">
+          <div className="ek-grid-12" style={{ alignItems: "center" }}>
+            <div className="ek-span-7">
+              <h2 style={{ marginBottom: "0.75rem" }}>
+                Two products grounded in one operational thesis.
+              </h2>
+              <p style={{ margin: 0 }}>
+                Explore Ekarvo Pulse and Ekarvo Drive together, or schedule a private demonstration focused on one constrained delivery workflow.
+              </p>
+            </div>
+            <div className="ek-span-5" style={{ display: "flex", flexWrap: "wrap", gap: "0.85rem" }}>
+              <Link className="button" href="/landing/contact?intent=demo">
+                Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+              <Link className="button secondary" href="/landing/products">
+                Explore product overview <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </MarketingShell>
   );
 }
