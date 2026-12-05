@@ -237,15 +237,23 @@ describe("Products carousel", () => {
 });
 
 describe("Products overview route", () => {
-  it("renders architectural masthead, simultaneous flagship sections, interactive schematic, navigation and mapped links", () => {
+  it("renders architectural masthead, six distinct visual experiences, navigation and mapped links", () => {
     render(<ProductsPage />);
     const main = within(screen.getByRole("main"));
     expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "The operating intelligence and execution layer for enterprise work.",
+      "See the shift early. Govern every outcome.",
     );
     expect(
-      main.getByRole("region", { name: "Capability mechanism detail" }),
+      main.getByRole("region", {
+        name: "Operating intelligence to governed execution horizon",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      main.getByRole("region", { name: "Reusable enterprise expertise model" }),
+    ).toBeInTheDocument();
+    expect(
+      main.getByRole("region", { name: "Connected enterprise infrastructure" }),
     ).toBeInTheDocument();
     expect(
       within(
@@ -265,7 +273,7 @@ describe("Products overview route", () => {
   it("sets clean title, description and mapped canonical", () => {
     expect(metadata.title).toBe("Products — Ekarvo");
     expect(metadata.description).toBe(
-      "The operating intelligence and execution layer for enterprise work. Ekarvo Pulse and Ekarvo Drive turn enterprise expertise into governed outcomes.",
+      "Capture enterprise expertise once, anticipate operational exposure with Pulse, and govern reliable execution with Drive.",
     );
     expect(metadata.alternates?.canonical).toMatch(/\/landing\/products$/);
   });
