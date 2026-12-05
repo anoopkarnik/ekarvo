@@ -149,6 +149,42 @@ export default function CompanyPage() {
           </ol>
         </div>
       </section>
+      <section className="marketing-section container" id="operating-tiers">
+        <div className="marketing-heading">
+          <div>
+            <p className="product-category">PROTECTED BY ARCHITECTURE</p>
+            <h2>One core engine across four structured tiers.</h2>
+          </div>
+          <p>
+            From public discovery and private executive demonstrations to
+            isolated sandboxes and full enterprise operations, every environment
+            runs on shared canonical discipline.
+          </p>
+        </div>
+        <div className="principles-grid">
+          <article>
+            <h3>Public Discovery</h3>
+            <p>
+              High-clarity problem framing and outcome principles without
+              exposing internal algorithms or full application trees.
+            </p>
+          </article>
+          <article>
+            <h3>Experience Studio</h3>
+            <p>
+              Controlled presenter walkthroughs on isolated synthetic scenarios
+              with zero audience login friction.
+            </p>
+          </article>
+          <article>
+            <h3>Enterprise &amp; Sandbox</h3>
+            <p>
+              Role-isolated operations, separated controller review, and
+              contract-linked evidence for real delivery teams.
+            </p>
+          </article>
+        </div>
+      </section>
       <MarketingCTA
         artwork={
           <picture className="film-closing-art" aria-hidden="true">

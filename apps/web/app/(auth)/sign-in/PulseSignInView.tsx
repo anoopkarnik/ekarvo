@@ -176,7 +176,7 @@ export function PulseSignInView({
                         <button
                           type="button"
                           onClick={onForgotPasswordClick}
-                          className="min-h-0! min-w-0! text-xs font-medium text-[#ade8d7] hover:text-[#dbffed] hover:underline cursor-pointer"
+                          className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#ade8d7] hover:text-[#dbffed] hover:underline cursor-pointer"
                         >
                           {t("login.forgotPassword")}
                         </button>
@@ -281,7 +281,7 @@ export function PulseSignInView({
             <button
               type="button"
               onClick={onSignUpClick}
-              className="min-h-0! min-w-0! font-semibold text-[#bcf3df] hover:text-[#dbffed] hover:underline cursor-pointer"
+              className="inline-flex min-h-11 items-center px-1.5 font-semibold text-[#bcf3df] hover:text-[#dbffed] hover:underline cursor-pointer"
             >
               {t("login.signUp")}
             </button>

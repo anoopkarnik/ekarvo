@@ -17,6 +17,45 @@ const initial = {
   product: "not-sure",
   website: "",
 };
+const DISCOVERY_PRESETS = [
+  {
+    id: "pulse-capacity",
+    label: "Capacity & SLA stability",
+    product: "operations-os",
+    workflow:
+      "Forecast arrival demand against net shift hours across multi-skill delivery queues before cutoffs breach.",
+    criteria:
+      "Weekly plan variance under 3% with approved leave deduplication and faster supervisor reallocation.",
+  },
+  {
+    id: "pulse-commercial",
+    label: "Controller close & margin",
+    product: "operations-os",
+    workflow:
+      "Align delivery utilization, SLA exposure, and contract pricing concessions prior to period billing close.",
+    criteria:
+      "Separated Finance Controller attestation and independent Outcome Reviewer sign-off on every recovery action.",
+  },
+  {
+    id: "drive-execution",
+    label: "Governed Outcome Contracts",
+    product: "autonomous-execution",
+    workflow:
+      "Coordinate cross-system exception resolution inside explicit action limits with human approval checkpoints.",
+    criteria:
+      "100% of automated or escalated actions traced to source receipts and verified completion rules.",
+  },
+  {
+    id: "executive-demo",
+    label: "Private Executive Walkthrough",
+    product: "not-sure",
+    workflow:
+      "Schedule an isolated Experience Studio walkthrough tailored to leadership, operations, and finance stakeholders.",
+    criteria:
+      "Agree on one bounded workflow pilot and confirm Sandbox evaluation prerequisites.",
+  },
+] as const;
+
 const limits: Record<string, number> = {
   name: 120,
   email: 254,
@@ -274,6 +313,39 @@ export function ContactWorkflowForm({
         disabled={!hydrated || pending}
         style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
       >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "0.5rem",
+            marginBottom: "1rem",
+          }}
+          role="group"
+          aria-label="Quick discovery focus"
+        >
+          {DISCOVERY_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="button secondary micro-press"
+              style={{
+                padding: "0.5rem 0.9rem",
+                fontSize: "0.82rem",
+                minHeight: "44px",
+              }}
+              onClick={() =>
+                setData((prev) => ({
+                  ...prev,
+                  product: preset.product,
+                  workflow: preset.workflow,
+                  criteria: preset.criteria,
+                }))
+              }
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
         <div className="form-grid">
           {[
             ["name", "Name", "text", true],

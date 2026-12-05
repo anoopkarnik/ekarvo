@@ -9,6 +9,7 @@ import { SpatialScene } from "@/components/landing/ekarvo/marketing/SpatialScene
 import { CapabilityAtlas } from "@/components/landing/ekarvo/marketing/CapabilityAtlas";
 import { DecisionProof } from "@/components/landing/ekarvo/marketing/DecisionProof";
 import { PulseCanvas } from "@/app/(auth)/sign-in/PulseCanvas";
+import { PULSE_SEVEN_PILLARS } from "@/lib/ekarvo/capabilities";
 import "../../marketing-interactions.css";
 import "./pulse-product.css";
 
@@ -250,6 +251,34 @@ export default function PulsePage() {
         </section>
 
         <section
+          className="marketing-section container reveal-stagger"
+          id="seven-pillars"
+        >
+          <div className="marketing-heading">
+            <div>
+              <p className="product-category">SEVEN CAPABILITY PILLARS</p>
+              <h2>Enterprise operating intelligence from forecast to close.</h2>
+            </div>
+            <p>
+              Structured around seven operational disciplines. Detailed internal
+              models and role workflows are shared during private evaluations.
+            </p>
+          </div>
+          <div className="principles-grid reveal-stagger">
+            {PULSE_SEVEN_PILLARS.map((item) => (
+              <article
+                key={item.pillar}
+                className="glass glass-2 micro-lift reveal-up"
+              >
+                <p className="product-category">{item.label.toUpperCase()}</p>
+                <h3>{item.headline}</h3>
+                <p>{item.outcomeSummary}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
           className="marketing-section quiet-section reveal-stagger"
           id="how-it-connects"
         >
@@ -322,10 +351,10 @@ export default function PulsePage() {
         </section>
 
         <MarketingCTA
-          title="Open Ekarvo Pulse now."
-          body="Sign in with a Meridian demo persona or connect your own client workflow."
-          href="/sign-in"
-          ctaLabel="Sign in to Pulse"
+          title="Experience Pulse in a private walkthrough."
+          body="Review your capacity commitments, staffing risks, and controller reconciliation inside an isolated synthetic scenario."
+          href="/landing/contact?product=operations-os"
+          ctaLabel="Request a private demonstration"
           artwork={
             <picture className="film-closing-art" aria-hidden="true">
               <img

@@ -22,6 +22,33 @@ export const metadata = {
   twitter: { ...seo.twitter, title },
 };
 
+const architectureLayers = [
+  [
+    "Experience Layer",
+    "Role-scoped workspaces across Enterprise Home, Executive Briefs, Experience Studio, and Frontline Desks.",
+  ],
+  [
+    "Intelligence Core",
+    "Deterministic capacity forecasting, leave-overlap protection, backlog risk telemetry, and scenario simulation.",
+  ],
+  [
+    "Orchestration Engine",
+    "Human-in-the-loop Decision Inbox, shift reallocation proposals, and Drive Outcome Contract workflows.",
+  ],
+  [
+    "Assurance & Controls",
+    "Role grants, Finance Controller attestation, non-self-verified outcome close, and cryptographic session guards.",
+  ],
+  [
+    "Data & Context Ledger",
+    "Tenant-isolated operational ledger aligning arrivals, rosters, SLAs, quality defects, and commercial rates.",
+  ],
+  [
+    "Integration Gateway",
+    "Structured intake adapters and scoped connectors that preserve source systems of record without UI scraping.",
+  ],
+] as const;
+
 export default function PlatformPage() {
   return (
     <MarketingShell active="Platform">
@@ -110,6 +137,28 @@ export default function PlatformPage() {
               Agree the supported scope and integration path for each workflow.
             </li>
           </ol>
+        </div>
+      </section>
+      <section className="marketing-section quiet-section" id="six-layers">
+        <div className="container">
+          <div className="marketing-heading">
+            <div>
+              <p className="product-category">SIX PLATFORM LAYERS</p>
+              <h2>Canonical engines across every environment.</h2>
+            </div>
+            <p>
+              One platform serves public previews, private Experience Studio
+              demonstrations, prospect sandboxes, and full enterprise tenants.
+            </p>
+          </div>
+          <div className="principles-grid">
+            {architectureLayers.map(([layer, summary]) => (
+              <article key={layer}>
+                <h3>{layer}</h3>
+                <p>{summary}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
       <MarketingCTA

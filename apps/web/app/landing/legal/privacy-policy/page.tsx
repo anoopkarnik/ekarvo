@@ -9,7 +9,8 @@ export const revalidate = 600;
 export async function generateMetadata(): Promise<Metadata> {
   return siteMetadata({
     title: "Privacy Policy",
-    description: "Read the privacy policy for this SaaS application.",
+    description:
+      "Review how Ekarvo collects, protects, retains, and deletes personal data submitted across our enterprise intelligence website and evaluation forms.",
     pathname: "/landing/legal/privacy-policy",
   });
 }

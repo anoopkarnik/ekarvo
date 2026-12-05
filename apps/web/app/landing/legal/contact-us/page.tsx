@@ -13,7 +13,8 @@ export const revalidate = 600;
 export async function generateMetadata(): Promise<Metadata> {
   return siteMetadata({
     title: "Contact Us",
-    description: "Contact the team behind this SaaS application.",
+    description:
+      "Reach the Ekarvo team for enterprise privacy inquiries, workflow evaluations, or contractual questions.",
     pathname: "/landing/legal/contact-us",
   });
 }

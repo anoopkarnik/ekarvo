@@ -91,6 +91,55 @@ export default function ProductsPage() {
           </article>
         </div>
       </section>
+      <section className="marketing-section quiet-section">
+        <div className="container">
+          <div className="marketing-heading">
+            <div>
+              <p className="product-category">BY ROLE &amp; BUSINESS PROBLEM</p>
+              <h2>Focused product entry by stakeholder priority.</h2>
+            </div>
+            <p>
+              Evaluate Pulse and Drive around a concrete operating bottleneck
+              rather than a static feature checklist.
+            </p>
+          </div>
+          <div className="principles-grid product-principles">
+            <article>
+              <p className="product-category">OPERATIONS LEADERS</p>
+              <h3>Hold SLA cutoffs through leave and surge volatility.</h3>
+              <p>
+                Use Pulse forecasting, overlap-safe leave planning, and intraday
+                reallocation to stabilize delivery commitments.
+              </p>
+              <ProductLink href="/products/operations-os">
+                See Pulse pillars
+              </ProductLink>
+            </article>
+            <article>
+              <p className="product-category">FINANCE &amp; COMMERCIAL</p>
+              <h3>Protect contract margin before concessions erode yield.</h3>
+              <p>
+                Connect unit economics, SLA exposure, and controller attestation
+                before period close instead of reconciling weeks later.
+              </p>
+              <ProductLink href="/contact?product=operations-os">
+                Request commercial walkthrough
+              </ProductLink>
+            </article>
+            <article>
+              <p className="product-category">TRANSFORMATION &amp; RISK</p>
+              <h3>Move from manual exception handling to bounded autonomy.</h3>
+              <p>
+                Specify explicit authority limits, escalation owners, and evidence
+                requirements with Drive Outcome Contracts.
+              </p>
+              <ProductLink href="/products/autonomous-execution">
+                Review Drive architecture
+              </ProductLink>
+            </article>
+          </div>
+        </div>
+      </section>
       <MarketingCTA
         artwork={
           <picture className="film-closing-art" aria-hidden="true">

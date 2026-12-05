@@ -42,7 +42,7 @@ const TermsOfService = () => {
             </p>
 
             <p className="mb-4">
-                These terms require the use of arbitration Section 10.2 on an individual basis to resolve disputes and also limit the remedies available to you in the event of a dispute. These Terms of Use were created with the help of the Terms Of Use Generator.
+                These terms require the use of arbitration Section 10.2 on an individual basis to resolve disputes and also limit the remedies available to you in the event of a dispute.
             </p>
 
             <h2 id="access-site">Access to the Site</h2>

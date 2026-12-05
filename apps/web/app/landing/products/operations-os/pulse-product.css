@@ -66,6 +66,7 @@
 }
 
 /* PRIMARY & SECONDARY BUTTON CONTRAST ON DARK SURFACE */
+.ek-site.marketing-site:has(.pulse-product-page) .header-cta,
 .pulse-product-page .button,
 .pulse-product-page .operations-landing .button {
   background: #b7f3da;
@@ -74,10 +75,18 @@
   font-weight: 650;
 }
 
+.ek-site.marketing-site:has(.pulse-product-page) .header-cta:hover,
 .pulse-product-page .button:hover,
 .pulse-product-page .operations-landing .button:hover {
   background: #dbffed;
   color: #092e29;
+}
+
+/* SPATIAL SCENE CAPTION CONTRAST ON DARK SURFACE */
+.pulse-product-page .spatial-scene figcaption,
+.pulse-product-page .spatial-scene figcaption span,
+.pulse-product-page .spatial-scene--platform > figcaption {
+  color: #cfe6e1 !important;
 }
 
 .pulse-product-page .button.secondary,

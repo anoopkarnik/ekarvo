@@ -247,6 +247,20 @@ export default function DrivePage() {
             </p>
           </article>
         </div>
+        <div
+          className="example-panel"
+          style={{ marginTop: "2rem" }}
+          aria-label="Capability availability transparency"
+        >
+          <p className="product-category">TRANSPARENCY · SCOPE &amp; MATURITY</p>
+          <p style={{ marginBottom: 0 }}>
+            <strong>Controlled Preview vs. Conceptual Roadmap:</strong> Ekarvo
+            distinguishes validated decision workflows inside Pulse from synthetic
+            Outcome Contract previews and future cross-ERP unattended execution
+            concepts. Conceptual roadmap items are never presented as production
+            capabilities.
+          </p>
+        </div>
         <a className="product-link micro-press reveal-up" href="/landing/trust">
           Explore trust and control <Icon icon={ArrowUpRight} />
         </a>

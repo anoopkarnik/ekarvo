@@ -13,7 +13,8 @@ export const revalidate = 600;
 export async function generateMetadata(): Promise<Metadata> {
   return siteMetadata({
     title: "Terms of Service",
-    description: "Read the terms of service for this SaaS application.",
+    description:
+      "Review the Ekarvo enterprise terms governing access to public materials, evaluation demonstrations, and bounded workflows.",
     pathname: "/landing/legal/terms-of-service",
   });
 }

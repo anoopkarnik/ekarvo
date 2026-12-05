@@ -46,6 +46,18 @@ const levels = [
   ],
 ];
 
+const trustDomains = [
+  ["Identity & Access Control", "Session-authenticated workspaces and signed short-lived demo tokens governed through central route policies."],
+  ["Tenant & Data Isolation", "Organization-scoped queries separating enterprise environments from synthetic Studio and evaluation data."],
+  ["Separation of Duties", "Distinct operational, Finance Controller, and independent Outcome Reviewer responsibilities enforced on transitions."],
+  ["Human-in-the-Loop Authorization", "Consequential capacity, budget, and workflow execution steps require explicit human sign-off."],
+  ["Immutable Evidence & Auditability", "Decision transitions, attestations, and outcome verifications record timestamps and evidence links."],
+  ["Proprietary IP Protection", "Core calculation models remain server-side; production source maps stay disabled on public routes."],
+  ["Synthetic Demo Isolation", "Presenter demonstrations operate solely on isolated synthetic data with zero path to live customer tenants."],
+  ["Data Minimization & Deletion", "Evaluation briefs support local-first review and receipt-based deletion control from the Privacy page."],
+  ["Scoped External Integrations", "Read vs. write boundaries are agreed per connector and validated prior to workflow dispatch."],
+] as const;
+
 export default function TrustPage() {
   return (
     <MarketingShell active="Trust">
@@ -144,6 +156,27 @@ export default function TrustPage() {
           No level grants unrestricted authority. The system boundary, approval
           rules and recovery path must be defined for each workflow.
         </p>
+      </section>
+      <section className="marketing-section container" id="trust-domains">
+        <div className="marketing-heading">
+          <div>
+            <p className="product-category">NINE ENTERPRISE TRUST DOMAINS</p>
+            <h2>Architecture controls built into the product core.</h2>
+          </div>
+          <p>
+            Controls below reflect implemented platform design and architectural
+            guardrails. Formal deployment assurances and independent compliance
+            artifacts are reviewed per enterprise evaluation.
+          </p>
+        </div>
+        <div className="principles-grid">
+          {trustDomains.map(([domain, summary]) => (
+            <article key={domain}>
+              <h3>{domain}</h3>
+              <p>{summary}</p>
+            </article>
+          ))}
+        </div>
       </section>
       <section className="marketing-section quiet-section">
         <div className="container marketing-copy-columns">

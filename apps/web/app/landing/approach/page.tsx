@@ -38,6 +38,16 @@ const anatomy = [
   ],
 ];
 
+const operatingLoop = [
+  ["1. Detect", "Surface queue slippage, arrival spikes, and margin pressure in Pulse before cutoffs breach."],
+  ["2. Understand", "Trace backlog drivers back to shift availability, approved leave, rework, and skill mix."],
+  ["3. Simulate", "Test reallocation, overtime, or SLA response options against capacity and unit economics."],
+  ["4. Authorize", "Route consequential scope changes to an accountable leader or Finance Controller."],
+  ["5. Execute", "Carry approved instructions through bounded Pulse workflows and Drive execution contracts."],
+  ["6. Verify", "Require independent Outcome Reviewer confirmation and empirical completion receipts."],
+  ["7. Learn", "Feed verified operating deltas back into planning baselines so institutional accuracy compounds."],
+] as const;
+
 export default function ApproachPage() {
   return (
     <MarketingShell active="Approach">
@@ -99,6 +109,26 @@ export default function ApproachPage() {
               and uncertain results visible.
             </p>
           </article>
+        </div>
+      </section>
+      <section className="marketing-section container" id="operating-loop">
+        <div className="marketing-heading">
+          <div>
+            <p className="product-category">OPERATING METHODOLOGY</p>
+            <h2>Detect to Learn in one closed loop.</h2>
+          </div>
+          <p>
+            Ekarvo Pulse and Ekarvo Drive share one seven-stage discipline —
+            keeping human accountability intact while outcomes compound.
+          </p>
+        </div>
+        <div className="principles-grid">
+          {operatingLoop.map(([stage, detail]) => (
+            <article key={stage}>
+              <h3>{stage}</h3>
+              <p>{detail}</p>
+            </article>
+          ))}
         </div>
       </section>
       <section

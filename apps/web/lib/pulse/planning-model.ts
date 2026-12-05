@@ -1,27 +1,13 @@
-const DAY_MS = 86_400_000;
+import {
+  addPlanningDays,
+  isPlanningDate,
+  planningMonday,
+  planningWeekdays,
+} from "./planning-dates";
+
 const WORKDAY_HOURS = 8;
 
-export function addPlanningDays(day: string, offset: number) {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + offset * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
-}
-
-export function isPlanningDate(day: string) {
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(day) &&
-    Number.isFinite(Date.parse(`${day}T00:00:00Z`)) &&
-    addPlanningDays(day, 0) === day
-  );
-}
-
-export function planningMonday(day: string) {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  return addPlanningDays(day, -((weekday + 6) % 7));
-}
-
-export const planningWeekdays = (week: string) =>
-  Array.from({ length: 5 }, (_, index) => addPlanningDays(week, index));
+export { addPlanningDays, isPlanningDate, planningMonday, planningWeekdays };
 
 export type LaunchDemand = {
   status: string;
