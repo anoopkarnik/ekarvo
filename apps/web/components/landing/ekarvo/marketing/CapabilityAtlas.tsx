@@ -91,7 +91,7 @@ export function CapabilityAtlas({
       <div className="atlas-main">
         <div className="atlas-navigation">
           <p className="product-category">
-            {current.name.toUpperCase()} · PROPOSED CAPABILITIES
+            {current.name.toUpperCase()} · {product === 0 ? "LIVE WORKSPACE CAPABILITIES" : "PROPOSED CAPABILITIES"}
           </p>
           <div
             className="atlas-groups"
