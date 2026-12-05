@@ -30,12 +30,16 @@ export interface MarketingCTAProps {
   title?: ReactNode;
   body?: ReactNode;
   artwork?: ReactNode;
+  href?: string;
+  ctaLabel?: string;
 }
 
 export function MarketingCTA({
   title = "Which workflow should change first?",
   body = "Tell us where work slows, who owns the decision, and what result you need.",
   artwork,
+  href,
+  ctaLabel = "Discuss a workflow",
 }: MarketingCTAProps) {
   return (
     <section className="marketing-cta film-closing">
@@ -44,7 +48,7 @@ export function MarketingCTA({
           <p className="product-category">THE NEXT MOVE IS YOURS</p>
           <h2>{title}</h2>
           <p>{body}</p>
-          <Link className="button" href={marketingHref("/contact")}>Discuss a workflow <Icon icon={ArrowUpRight} /></Link>
+          <Link className="button" href={href ?? marketingHref("/contact")}>{ctaLabel} <Icon icon={ArrowUpRight} /></Link>
         </div>
         {artwork}
       </div>

@@ -417,13 +417,13 @@ export function PulseCanvas() {
     stage.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", synchronize);
     reduced.addEventListener("change", synchronize);
-    const observer = new ResizeObserver(resize);
-    observer.observe(stage);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    observer?.observe(stage);
     resize();
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
-      observer.disconnect();
+      observer?.disconnect();
       stage.removeEventListener("pointermove", onPointerMove);
       stage.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("visibilitychange", synchronize);
