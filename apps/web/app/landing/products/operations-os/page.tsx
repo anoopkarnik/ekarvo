@@ -46,17 +46,17 @@ export default function PulsePage() {
                 people, factor leave and overtime, and verify the actual outcome.
               </p>
               <div className="actions">
-                <a className="button" href="/sign-in">
-                  Open Ekarvo Pulse <Icon icon={ArrowUpRight} />
+                <a
+                  className="button"
+                  href="/landing/contact?product=operations-os"
+                >
+                  Request private walkthrough <Icon icon={ArrowUpRight} />
                 </a>
                 <a className="button secondary" href="/landing/demo#operations">
                   Try the capacity simulation <Icon icon={ArrowUpRight} />
                 </a>
-                <a
-                  className="product-link"
-                  href="/landing/contact?product=operations-os"
-                >
-                  Discuss a workflow <Icon icon={ArrowUpRight} />
+                <a className="product-link" href="/sign-in">
+                  Sign in to workspace <Icon icon={ArrowUpRight} />
                 </a>
               </div>
             </div>
@@ -73,6 +73,7 @@ export default function PulsePage() {
           aria-label="Ekarvo Pulse page sections"
         >
           <div className="container">
+            <a href="#seven-pillars">Seven pillars</a>
             <a href="#workflow-example">Operating loop</a>
             <a href="#role-desks">Role desks</a>
             <a href="#capabilities">Capabilities</a>
@@ -85,6 +86,34 @@ export default function PulsePage() {
             Every shift change moves staffing, quality and margin together.{" "}
             <em>Pulse keeps one live record across all four.</em>
           </p>
+        </section>
+
+        <section
+          className="marketing-section container reveal-stagger"
+          id="seven-pillars"
+        >
+          <div className="marketing-heading">
+            <div>
+              <p className="product-category">SEVEN CAPABILITY PILLARS</p>
+              <h2>Enterprise operating intelligence from forecast to close.</h2>
+            </div>
+            <p>
+              Structured around seven operational disciplines. Detailed internal
+              models and role workflows are shared during private evaluations.
+            </p>
+          </div>
+          <div className="principles-grid reveal-stagger">
+            {PULSE_SEVEN_PILLARS.map((item) => (
+              <article
+                key={item.pillar}
+                className="glass glass-2 micro-lift reveal-up"
+              >
+                <p className="product-category">{item.label.toUpperCase()}</p>
+                <h3>{item.headline}</h3>
+                <p>{item.outcomeSummary}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="example-section" id="workflow-example">
@@ -248,34 +277,6 @@ export default function PulsePage() {
               </a>
             </div>
           </noscript>
-        </section>
-
-        <section
-          className="marketing-section container reveal-stagger"
-          id="seven-pillars"
-        >
-          <div className="marketing-heading">
-            <div>
-              <p className="product-category">SEVEN CAPABILITY PILLARS</p>
-              <h2>Enterprise operating intelligence from forecast to close.</h2>
-            </div>
-            <p>
-              Structured around seven operational disciplines. Detailed internal
-              models and role workflows are shared during private evaluations.
-            </p>
-          </div>
-          <div className="principles-grid reveal-stagger">
-            {PULSE_SEVEN_PILLARS.map((item) => (
-              <article
-                key={item.pillar}
-                className="glass glass-2 micro-lift reveal-up"
-              >
-                <p className="product-category">{item.label.toUpperCase()}</p>
-                <h3>{item.headline}</h3>
-                <p>{item.outcomeSummary}</p>
-              </article>
-            ))}
-          </div>
         </section>
 
         <section

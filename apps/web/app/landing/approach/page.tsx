@@ -76,6 +76,26 @@ export default function ApproachPage() {
           />
         </div>
       </section>
+      <section className="marketing-section container" id="operating-loop">
+        <div className="marketing-heading">
+          <div>
+            <p className="product-category">OPERATING METHODOLOGY</p>
+            <h2>Detect to Learn in one closed loop.</h2>
+          </div>
+          <p>
+            Ekarvo Pulse and Ekarvo Drive share one seven-stage discipline —
+            keeping human accountability intact while outcomes compound.
+          </p>
+        </div>
+        <div className="principles-grid">
+          {operatingLoop.map(([stage, detail]) => (
+            <article key={stage}>
+              <h3>{stage}</h3>
+              <p>{detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       <StoryPlate
         eyebrow="THE RESULT COMES FIRST"
         title="Give every decision a clear destination."
@@ -109,26 +129,6 @@ export default function ApproachPage() {
               and uncertain results visible.
             </p>
           </article>
-        </div>
-      </section>
-      <section className="marketing-section container" id="operating-loop">
-        <div className="marketing-heading">
-          <div>
-            <p className="product-category">OPERATING METHODOLOGY</p>
-            <h2>Detect to Learn in one closed loop.</h2>
-          </div>
-          <p>
-            Ekarvo Pulse and Ekarvo Drive share one seven-stage discipline —
-            keeping human accountability intact while outcomes compound.
-          </p>
-        </div>
-        <div className="principles-grid">
-          {operatingLoop.map(([stage, detail]) => (
-            <article key={stage}>
-              <h3>{stage}</h3>
-              <p>{detail}</p>
-            </article>
-          ))}
         </div>
       </section>
       <section

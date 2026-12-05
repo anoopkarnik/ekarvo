@@ -64,16 +64,19 @@ export default function PlatformPage() {
             consistent view of work, authority and evidence.
           </p>
         </header>
+        <h2 className="sr-only">Six platform architecture layers</h2>
         <div
-          className="container architecture-key"
-          aria-label="Architecture relationships"
+          className="container principles-grid"
+          style={{ marginTop: "3rem", marginBottom: "2rem" }}
+          aria-label="Six platform architecture layers"
         >
-          <span>Source data</span>
-          <span>Models</span>
-          <span>Decisions</span>
-          <span>Controls</span>
-          <span>Interfaces</span>
-          <span>Evidence</span>
+          {architectureLayers.map(([layer, summary]) => (
+            <article key={layer}>
+              <p className="product-category">PLATFORM LAYER</p>
+              <h3>{layer}</h3>
+              <p>{summary}</p>
+            </article>
+          ))}
         </div>
         <figure className="platform-blueprint">
           <SpatialScene
@@ -137,28 +140,6 @@ export default function PlatformPage() {
               Agree the supported scope and integration path for each workflow.
             </li>
           </ol>
-        </div>
-      </section>
-      <section className="marketing-section quiet-section" id="six-layers">
-        <div className="container">
-          <div className="marketing-heading">
-            <div>
-              <p className="product-category">SIX PLATFORM LAYERS</p>
-              <h2>Canonical engines across every environment.</h2>
-            </div>
-            <p>
-              One platform serves public previews, private Experience Studio
-              demonstrations, prospect sandboxes, and full enterprise tenants.
-            </p>
-          </div>
-          <div className="principles-grid">
-            {architectureLayers.map(([layer, summary]) => (
-              <article key={layer}>
-                <h3>{layer}</h3>
-                <p>{summary}</p>
-              </article>
-            ))}
-          </div>
         </div>
       </section>
       <MarketingCTA
