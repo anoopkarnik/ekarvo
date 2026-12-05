@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { authClient } from '@workspace/auth/better-auth/auth-client'
 import { z } from 'zod'
 import { LoginSchema } from '@workspace/auth/utils/zod'
-import LoginPage from '@workspace/ui/blocks/auth/LoginPage'
+import { PulseSignInView } from './PulseSignInView'
 import { useSiteConfig } from '@/components/site-config/SiteConfigProvider'
 import { useNavigateAfterAuth } from '@/hooks/useNavigateAfterAuth'
 import type { getDemoSignIn } from '@/lib/pulse/demo-sign-in'
@@ -55,7 +55,7 @@ export default function LoginContent({ showDemoAccounts }: { showDemoAccounts: b
   }
 
   return (
-    <LoginPage
+    <PulseSignInView
       showEmail={showEmail}
       showGoogleProvider={config['auth.google.visible']}
       showGithubProvider={config['auth.github.visible']}

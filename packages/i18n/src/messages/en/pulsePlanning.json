@@ -285,6 +285,8 @@
   "openQueue": "Open queue",
   "submittedChallenges": "Submitted challenges and reviews",
   "queuePlanHistory": "Queue plan history",
+  "startQueuePlan": "This queue has no plan for the selected week. Enter the staffing assumptions above and request senior review to create the first version.",
+  "awaitingQueuePlan": "This queue has no plan to review for the selected week. Reviews open when the operations lead submits a plan.",
   "sendRevisedPlan": "Send revised plan for review",
   "requestSeniorReview": "Request senior review",
   "discardCapacityDraft": "Discard unsaved draft",

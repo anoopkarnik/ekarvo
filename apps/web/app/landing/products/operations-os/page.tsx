@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
 import { Disclosure } from "@/components/landing/ekarvo/marketing/Disclosure";
@@ -35,18 +35,21 @@ export default function PulsePage() {
           <h1>See the whole operation.</h1>
           <div className="product-editorial-summary">
             <p>
-              Bring demand, capacity, work, quality and cost into one view.
-              Understand the consequences before you decide.
+              When a queue is at risk of missing its deadline, see who can
+              cover the work, what the move costs and which team gives up time.
             </p>
             <div className="actions">
               <a
                 className="button"
+                href="/landing/demo#operations"
+              >
+                Try the capacity simulation <Icon icon={ArrowUpRight} />
+              </a>
+              <a
+                className="product-link"
                 href="/landing/contact?product=operations-os"
               >
                 Discuss a workflow <Icon icon={ArrowUpRight} />
-              </a>
-              <a className="product-link" href="#capabilities">
-                Explore the capabilities <Icon icon={ArrowDown} />
               </a>
             </div>
           </div>

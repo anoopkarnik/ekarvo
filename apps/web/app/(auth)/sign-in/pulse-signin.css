@@ -1,0 +1,355 @@
+/* ==========================================================================
+   PULSE SIGN-IN STAGE — EXACT PORT OF PULSE AUTH STAGE (100dvh, GLASS & 3D MÖBIUS)
+   ========================================================================== */
+
+.pulse-signin-stage {
+  --auth-text: #f1fbf8;
+  --auth-muted: #b9d4cf;
+  --auth-mint: #acedd5;
+  --auth-border: #a6d8cd43;
+  --auth-gutter: clamp(1.5rem, 5.2vw, 6.5rem);
+  --pulse-ease-out: cubic-bezier(0.22, 0.78, 0.28, 1);
+
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1.34fr) minmax(min(100%, 25rem), 1fr);
+  min-height: calc(100dvh - var(--auth-top-offset, 0px));
+  width: 100%;
+  color: var(--auth-text);
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse at 34% 42%, #123739 0, transparent 54%),
+    radial-gradient(ellipse at 83% 68%, #102d34 0, transparent 46%),
+    #091519;
+}
+
+.pulse-signin-stage *,
+.pulse-signin-stage *::before,
+.pulse-signin-stage *::after {
+  box-sizing: border-box;
+}
+
+.pulse-auth-sculpture,
+.pulse-auth-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pulse-auth-sculpture {
+  z-index: -2;
+  display: block;
+}
+
+.pulse-auth-shade {
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #07171c27, transparent 45%, #07171c28 61%, #08151987 100%),
+    linear-gradient(0deg, #091519bf 0%, transparent 40%, transparent 78%, #09151956 100%);
+}
+
+/* LEFT BRAND PANE */
+.pulse-brand-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  min-width: 0;
+  padding:
+    clamp(1.75rem, 3.8vh, 2.75rem)
+    0
+    clamp(2.25rem, 5vh, 3.75rem)
+    max(var(--auth-gutter), env(safe-area-inset-left));
+}
+
+.pulse-auth-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.78rem;
+  user-select: none;
+}
+
+.pulse-auth-logo {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+  filter: drop-shadow(0 4px 16px #65e3b236);
+}
+
+.pulse-auth-wordmark > span {
+  display: grid;
+  gap: 0.24rem;
+}
+
+.pulse-auth-wordmark strong {
+  color: var(--auth-text);
+  font-size: 1.66rem;
+  font-weight: 760;
+  letter-spacing: -0.065em;
+  line-height: 0.88;
+}
+
+.pulse-auth-wordmark small {
+  color: #ade8d7;
+  font-size: 0.64rem;
+  font-weight: 720;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.pulse-auth-tagline {
+  max-width: 100%;
+  margin: 0;
+  padding-bottom: 0.14em;
+  color: var(--auth-text);
+  font-size: clamp(3.6rem, 8.2vw, 8.4rem);
+  font-weight: 680;
+  line-height: 0.92;
+  letter-spacing: -0.065em;
+  text-shadow: 0 6px 42px #05141870;
+}
+
+.pulse-auth-tagline span {
+  display: block;
+  color: #bcf3df;
+}
+
+/* RIGHT FORM REGION */
+.pulse-form-region {
+  display: grid;
+  align-content: center;
+  justify-items: end;
+  min-width: 0;
+  padding:
+    clamp(1.75rem, 3.5vh, 2.5rem)
+    max(var(--auth-gutter), env(safe-area-inset-right))
+    clamp(2rem, 4vh, 2.75rem)
+    clamp(1rem, 2.5vw, 3rem);
+}
+
+.pulse-auth-glass {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 30.5rem);
+  padding: clamp(1.5rem, 2.8vw, 2.75rem);
+  border: 1px solid var(--auth-border);
+  border-radius: clamp(1.35rem, 2.4vw, 1.9rem);
+  background: linear-gradient(157deg, #254b4bc4, #132a32ba 60%, #0f232bd9);
+  -webkit-backdrop-filter: blur(24px) saturate(125%);
+  backdrop-filter: blur(24px) saturate(125%);
+  box-shadow: 0 26px 86px #020a0e70, inset 0 1px #e4fff22b;
+  transition: border-color 0.26s, box-shadow 0.26s;
+}
+
+.pulse-auth-glass:focus-within {
+  border-color: #b3f1df73;
+  box-shadow: 0 26px 86px #020a0e83, inset 0 1px #e4fff240;
+}
+
+.pulse-auth-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 0 0, #c3f9e51c, transparent 58%);
+}
+
+.pulse-auth-glass::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(
+    circle 170px at var(--light-x, 50%) var(--light-y, 0%),
+    #d2fff0d9 0,
+    #88e9d372 40%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.pulse-auth-glass[data-light="on"]::after {
+  opacity: 1;
+}
+
+.pulse-auth-glass h2 {
+  margin: 0;
+  color: var(--auth-text);
+  font-size: clamp(1.75rem, 2.8vw, 2.55rem);
+  line-height: 1.05;
+  font-weight: 690;
+  letter-spacing: -0.05em;
+}
+
+.pulse-auth-input {
+  width: 100% !important;
+  min-height: 3.15rem !important;
+  height: auto !important;
+  margin: 0;
+  padding: 0.7rem 0.9rem !important;
+  color: var(--auth-text) !important;
+  background: #0a2029a8 !important;
+  border: 1px solid #a6d6d145 !important;
+  border-radius: 0.68rem !important;
+  caret-color: #cbf9df;
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
+}
+
+.pulse-auth-input::placeholder {
+  color: rgba(185, 212, 207, 0.42) !important;
+}
+
+.pulse-auth-input:hover:not(:disabled) {
+  border-color: #a9e0d37b !important;
+}
+
+.pulse-auth-input:focus {
+  border-color: #a2efd6 !important;
+  box-shadow: 0 0 0 3px #79e7ba32 !important;
+  background: #0b242e !important;
+}
+
+.pulse-auth-secret {
+  position: relative;
+}
+
+.pulse-auth-secret .pulse-auth-input {
+  padding-inline-end: 5.25rem !important;
+}
+
+.pulse-auth-reveal {
+  position: absolute;
+  inset: 0 0.3rem 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 4.35rem !important;
+  min-height: 0 !important;
+  margin: 0.2rem 0;
+  padding: 0.24rem 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #c2e7dd;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.pulse-auth-reveal svg {
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.pulse-auth-reveal:hover {
+  background: #7bbba033;
+  color: #effff9;
+}
+
+.pulse-auth-submit {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between !important;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem !important;
+  margin: 0.28rem 0 0;
+  padding: 0.7rem 1.05rem !important;
+  border: 1px solid #d2fbea !important;
+  border-radius: 0.7rem !important;
+  background: #b7f3da !important;
+  color: #0b3029 !important;
+  font-weight: 740 !important;
+  font-size: 0.96rem !important;
+  cursor: pointer;
+  transition: background-color 0.16s, transform 0.12s var(--pulse-ease-out);
+}
+
+.pulse-auth-submit:hover:not(:disabled) {
+  background: #dbffed !important;
+  color: #0b3029 !important;
+}
+
+.pulse-auth-submit:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.pulse-auth-submit:disabled {
+  cursor: wait;
+  opacity: 0.83;
+}
+
+.pulse-auth-submit-arrow {
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.16s var(--pulse-ease-out);
+}
+
+.pulse-auth-submit:hover:not(:disabled) .pulse-auth-submit-arrow {
+  transform: translateX(3px);
+}
+
+@media (max-width: 900px) {
+  .pulse-signin-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .pulse-brand-pane {
+    gap: 1.35rem;
+    padding: 1.35rem var(--auth-gutter) 0.75rem;
+  }
+  .pulse-auth-logo {
+    width: 2.7rem;
+    height: 2.7rem;
+  }
+  .pulse-auth-wordmark strong {
+    font-size: 1.43rem;
+  }
+  .pulse-auth-tagline {
+    font-size: clamp(2.65rem, 10vw, 4.75rem);
+    letter-spacing: -0.058em;
+    line-height: 0.94;
+  }
+  .pulse-auth-tagline span {
+    display: inline;
+  }
+  .pulse-form-region {
+    justify-items: center;
+    align-content: start;
+    padding: 1rem var(--auth-gutter) max(2rem, env(safe-area-inset-bottom));
+  }
+  .pulse-auth-glass {
+    padding: 1.35rem;
+  }
+  .pulse-auth-shade {
+    background: linear-gradient(0deg, #091519cb 0%, transparent 69%, #09151971 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-auth-submit,
+  .pulse-auth-submit-arrow {
+    transition: none;
+    transform: none;
+  }
+}

@@ -1,5 +1,7 @@
 # Pulse operations product
 
+The [5 December integration handoff and execution plan](2026-12-05-sol-execution-plan.md) tracks the website entry path, calculation fixes, six-role journey audit and proposed product increments on `hemanth/pulse-dev`.
+
 Pulse is available at `/pulse`. BPO IT administration is at `/pulse/admin`; platform admins provision BPO workspaces at `/admin/bpos`. Each BPO uses a Better Auth organization with an explicit BPO profile. Existing personal workspaces do not acquire Pulse privileges.
 
 The sidebar follows the active workspace and client grant. Leadership, Operations Lead, Senior Operator and Operator see the prototype’s tabs in its original order. BPO IT Admins see five administration sections. Links such as `/pulse?page=capacity-planning` and `/pulse/admin?tab=imports` support browser Back, Forward, and reload. Permitted links using the previous `suite` parameter still resolve. The client and operating date are part of the page URL when selected.
