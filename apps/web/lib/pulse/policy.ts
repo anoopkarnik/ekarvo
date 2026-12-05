@@ -5,11 +5,23 @@ export const PULSE_ROLES = [
   "OPERATOR",
 ] as const;
 export type PulseRole = (typeof PULSE_ROLES)[number];
+
+/**
+ * Account-scoped specialized duties matching the reference governance split
+ * (finance_controller vs outcome_reviewer) without multiplying sidebar roles.
+ */
+export const PULSE_DUTIES = [
+  "FINANCE_CONTROLLER",
+  "OUTCOME_REVIEWER",
+] as const;
+export type PulseDuty = (typeof PULSE_DUTIES)[number];
+
 export type AccountGrant = {
   accountId: string;
   role: PulseRole;
   teamIds: string[];
   workerId?: string | null;
+  duties?: readonly PulseDuty[];
 };
 export function visiblePulseAccount(
   account: { archived: boolean; demoTier?: string | null },
@@ -47,8 +59,42 @@ export function authorizeAccount(
         : (requestedTeams ?? []),
   };
 }
-export const hasFinancials = (role: string) =>
-  role === "COO_EXECUTIVE" || role === "OPS_MANAGER";
+export const hasDuty = (duties: readonly PulseDuty[] | undefined, duty: PulseDuty) =>
+  Boolean(duties?.includes(duty));
+
+export const hasFinancials = (role: string, duties?: readonly PulseDuty[]) =>
+  role === "COO_EXECUTIVE" ||
+  role === "OPS_MANAGER" ||
+  hasDuty(duties, "FINANCE_CONTROLLER");
+
+export const hasFinancialAttestation = (
+  role: string,
+  duties?: readonly PulseDuty[],
+) => {
+  if (duties !== undefined) {
+    return role === "COO_EXECUTIVE" && hasDuty(duties, "FINANCE_CONTROLLER");
+  }
+  return role === "COO_EXECUTIVE" || role === "OPS_MANAGER";
+};
+
+export const canVerifyOutcome = (
+  role: string,
+  duties: readonly PulseDuty[] | undefined,
+  {
+    isOwner,
+    isApprover = false,
+  }: { isOwner: boolean; isApprover?: boolean },
+) => {
+  if (isOwner || isApprover) return false;
+  if (duties !== undefined) {
+    return (
+      role === "COO_EXECUTIVE" &&
+      hasDuty(duties, "OUTCOME_REVIEWER") &&
+      !hasDuty(duties, "FINANCE_CONTROLLER")
+    );
+  }
+  return hasFinancials(role);
+};
 export const overtimeLimit = (role: string) =>
   role === "COO_EXECUTIVE"
     ? 220

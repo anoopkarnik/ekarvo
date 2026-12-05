@@ -285,6 +285,8 @@
   "openQueue": "Abrir cola",
   "submittedChallenges": "Objeciones y revisiones enviadas",
   "queuePlanHistory": "Historial del plan de cola",
+  "startQueuePlan": "Esta cola aún no tiene un plan para la semana seleccionada. Introduce los supuestos de dotación de personal arriba y solicita una revisión superior para crear la primera versión.",
+  "awaitingQueuePlan": "Esta cola aún no tiene un plan para revisar en la semana seleccionada. La revisión se habilita cuando el responsable de operaciones presenta un plan.",
   "sendRevisedPlan": "Enviar plan revisado para revisión",
   "requestSeniorReview": "Solicitar revisión superior",
   "discardCapacityDraft": "Descartar borrador sin guardar",

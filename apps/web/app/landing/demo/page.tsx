@@ -54,7 +54,13 @@ export default function DemoPage() {
           </div>
           <p>
             Compare resource allocation with overtime. Review the donor-team
-            effect and the remaining shortfall before approving a plan.
+            effect and the remaining shortfall before approving a plan — or sign
+            in to explore the full Pulse workspace.
+          </p>
+          <p style={{ marginTop: "0.75rem" }}>
+            <a className="product-link" href="/sign-in">
+              Open live Pulse workspace →
+            </a>
           </p>
         </div>
         <OperationsDemo />

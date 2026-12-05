@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
 import { Disclosure } from "@/components/landing/ekarvo/marketing/Disclosure";
@@ -35,18 +35,27 @@ export default function PulsePage() {
           <h1>See the whole operation.</h1>
           <div className="product-editorial-summary">
             <p>
-              Bring demand, capacity, work, quality and cost into one view.
-              Understand the consequences before you decide.
+              When a queue is at risk of missing its deadline, see who can
+              cover the work, what the move costs and which team gives up time.
             </p>
             <div className="actions">
               <a
                 className="button"
+                href="/sign-in"
+              >
+                Open Ekarvo Pulse <Icon icon={ArrowUpRight} />
+              </a>
+              <a
+                className="button secondary"
+                href="/landing/demo#operations"
+              >
+                Try the capacity simulation <Icon icon={ArrowUpRight} />
+              </a>
+              <a
+                className="product-link"
                 href="/landing/contact?product=operations-os"
               >
                 Discuss a workflow <Icon icon={ArrowUpRight} />
-              </a>
-              <a className="product-link" href="#capabilities">
-                Explore the capabilities <Icon icon={ArrowDown} />
               </a>
             </div>
           </div>
@@ -63,6 +72,7 @@ export default function PulsePage() {
       >
         <div className="container">
           <a href="#workflow-example">A work example</a>
+          <a href="#role-desks">Role desks</a>
           <a href="#capabilities">Capabilities</a>
           <a href="#how-it-connects">The shared foundation</a>
         </div>
@@ -88,9 +98,9 @@ export default function PulsePage() {
               resource move and the operational risk of waiting.
             </p>
             <p className="reveal-up">
-              Ekarvo Pulse is designed to connect those signals. A leader
-              chooses the response. The team then measures what changed in
-              actual work.
+              Ekarvo Pulse connects those signals across four role-based operating
+              desks. A leader chooses the response, operations adjusts shifts
+              and targets, and the team measures what changed in actual work.
             </p>
             <a
               className="product-link micro-press reveal-up"
@@ -177,6 +187,48 @@ export default function PulsePage() {
           </p>
         </noscript>
       </section>
+      <section className="marketing-section container reveal-stagger" id="role-desks">
+        <div className="marketing-heading">
+          <div>
+            <p className="product-category">LIVE ROLE-CONNECTED WORKSPACES</p>
+            <h2>Every role works from the same truth.</h2>
+          </div>
+          <p>
+            Signed-in desks scope data, decisions and audit trails to each
+            person’s operational responsibility — from portfolio economics down
+            to shift-level work batches.
+          </p>
+        </div>
+        <div className="principles-grid reveal-stagger">
+          <article className="glass glass-2 micro-lift reveal-up">
+            <p className="product-category">LEADERSHIP & GOVERNANCE</p>
+            <h3>Portfolio, Economics & Outcomes</h3>
+            <p>
+              Track multi-account risk heatmaps, contract margin, scenario
+              simulations, controller-attested closes and independent outcome
+              verification.
+            </p>
+          </article>
+          <article className="glass glass-2 micro-lift reveal-up">
+            <p className="product-category">OPERATIONS LEAD</p>
+            <h3>Staffing, Targets & Intraday Control</h3>
+            <p>
+              Reallocate qualified staff across queues, apply single or multi-day
+              leave with live capacity recalculation, and manage queue-specific
+              throughput targets.
+            </p>
+          </article>
+          <article className="glass glass-2 micro-lift reveal-up">
+            <p className="product-category">SENIOR OPERATOR & OPERATOR</p>
+            <h3>Dispatch, QA Desk & Coaching Loop</h3>
+            <p>
+              Assign case batches, log receipts and production hours, run
+              peer-independent quality reviews, and convert defects into targeted
+              coaching.
+            </p>
+          </article>
+        </div>
+      </section>
       <section className="marketing-section container" id="capabilities">
         <div className="marketing-heading">
           <div>
@@ -184,9 +236,9 @@ export default function PulsePage() {
             <h2>See the work in context.</h2>
           </div>
           <p>
-            Explore the proposed capabilities across planning, operations,
+            Explore the live Pulse workspace across planning, operations,
             development and optimization. Select a group and module to see how
-            it connects.
+            every signal connects.
           </p>
         </div>
         <CapabilityAtlas />

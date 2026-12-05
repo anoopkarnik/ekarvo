@@ -232,10 +232,10 @@ export interface MarketingProduct {
 export const PRODUCTS = [
   {
     name: "Ekarvo Pulse",
-    role: "Operating Intelligence",
+    role: "Live Operating Intelligence",
     mode: "operations",
     title: "Know the operation. Change the outcome.",
-    body: "Connect demand, capacity, quality and cost. Compare the consequences before choosing a response.",
+    body: "Live role-connected workspace uniting demand, capacity, leave, quality and economics across Leadership, Operations, Senior QA and Operators.",
     href: "/products/operations-os",
     action: "Explore Ekarvo Pulse",
     label: "Connected operational layers expose the effects of a capacity decision.",

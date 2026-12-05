@@ -511,6 +511,27 @@ export async function transitionAction(
       await approve(tx, userId, action, action.scenario);
     let observation: ReturnType<typeof json> | undefined;
     if (input.status === "VERIFIED") {
+      if (action.ownerId === userId) {
+        fail("An outcome reviewer cannot verify their own decision.");
+      }
+      const approval = await (
+        tx as Tx & {
+          pulseAuditEvent?: {
+            findFirst: (args: unknown) => Promise<{ actorId: string } | null>;
+          };
+        }
+      ).pulseAuditEvent?.findFirst({
+        where: {
+          organizationId: input.organizationId,
+          entityId: action.id,
+          action: "APPROVED",
+        },
+        select: { actorId: true },
+        orderBy: { createdAt: "desc" },
+      });
+      if (approval?.actorId === userId) {
+        fail("An outcome reviewer cannot verify a decision they approved.");
+      }
       if (action.end > new Date()) fail("Observation window is still open.");
       const facts = await tx.pulseRecord.findMany({
           where: {

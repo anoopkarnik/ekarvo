@@ -31,6 +31,36 @@ it("subtracts approved leave only where it overlaps a worker's dated queue alloc
     "denials:2026-11-09": 1,
     "appeals:2026-11-09": 2,
   });
+
+  // Two sources can cover the same absence. Count each scheduled minute once.
+  const overlapping = { ...leave[0]!, ...interval("10:30", "12:30") };
+  const separate = { ...leave[0]!, ...interval("15:00", "15:30") };
+  const absences = [
+    separate,
+    ...leave,
+    overlapping,
+    ...leave,
+    { ...overlapping, workerId: "another-worker" },
+  ];
+  expect(Object.fromEntries(coveredLeaveHours(shifts, absences))).toEqual({
+    "denials:2026-11-09": 1.5,
+    "appeals:2026-11-09": 2.5,
+  });
+
+  // Overlapping shifts on the same worker-day also never subtract the same leave hour twice.
+  const overlappingShifts = [
+    ...shifts,
+    {
+      workerId: "asha",
+      workTypeId: "appeals",
+      operatingDate: "2026-11-09",
+      ...interval("10:00", "13:00"),
+    },
+  ];
+  expect(Object.fromEntries(coveredLeaveHours(overlappingShifts, absences))).toEqual({
+    "denials:2026-11-09": 1.5,
+    "appeals:2026-11-09": 2.5,
+  });
 });
 import {
   approvedLaunchUnits,

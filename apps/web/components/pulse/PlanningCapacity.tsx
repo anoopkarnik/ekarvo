@@ -228,6 +228,11 @@ export default function PlanningCapacity({
             title={t(reviewPage ? "submittedChallenges" : "queuePlanHistory")}
           >
             <Table
+              emptyMessage={t(
+                reviewPage || query.data.role === "TEAM_LEAD"
+                  ? "awaitingQueuePlan"
+                  : "startQueuePlan",
+              )}
               headers={[t("version"), t("status"), t("source"), t("reviews")]}
               rows={[...saved, ...fixtures].map((plan) => [
                 plan.modeled

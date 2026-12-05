@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   authorizeAccount,
   canTransition,
+  canVerifyOutcome,
+  hasFinancialAttestation,
   redactFinancials,
   overtimeLimit,
 } from "./policy";
@@ -41,5 +43,36 @@ describe("Pulse authorization boundaries", () => {
     expect(canTransition("APPROVED", "IN_PROGRESS", "TEAM_LEAD", false)).toBe(
       false,
     );
+  });
+
+  it("separates Finance Controller attestation and independent Outcome Reviewer verification duties", () => {
+    expect(hasFinancialAttestation("COO_EXECUTIVE", ["FINANCE_CONTROLLER"])).toBe(true);
+    expect(hasFinancialAttestation("COO_EXECUTIVE", ["OUTCOME_REVIEWER"])).toBe(false);
+    expect(hasFinancialAttestation("OPS_MANAGER", ["FINANCE_CONTROLLER"])).toBe(false);
+
+    expect(
+      canVerifyOutcome("COO_EXECUTIVE", ["OUTCOME_REVIEWER"], {
+        isOwner: false,
+        isApprover: false,
+      }),
+    ).toBe(true);
+    expect(
+      canVerifyOutcome("COO_EXECUTIVE", ["OUTCOME_REVIEWER"], {
+        isOwner: true,
+        isApprover: false,
+      }),
+    ).toBe(false);
+    expect(
+      canVerifyOutcome("COO_EXECUTIVE", ["OUTCOME_REVIEWER"], {
+        isOwner: false,
+        isApprover: true,
+      }),
+    ).toBe(false);
+    expect(
+      canVerifyOutcome("COO_EXECUTIVE", ["FINANCE_CONTROLLER"], {
+        isOwner: false,
+        isApprover: false,
+      }),
+    ).toBe(false);
   });
 });

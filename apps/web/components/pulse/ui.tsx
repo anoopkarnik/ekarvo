@@ -129,9 +129,11 @@ export function Notice({
 export function Table({
   headers,
   rows,
+  emptyMessage,
 }: {
   headers: string[];
   rows: ReactNode[][];
+  emptyMessage?: string;
 }) {
   const t = usePulseText();
   return rows.length ? (
@@ -163,7 +165,7 @@ export function Table({
       </table>
     </div>
   ) : (
-    <Notice>{t("empty")}</Notice>
+    <Notice>{emptyMessage ?? t("empty")}</Notice>
   );
 }
 export function Trend({
