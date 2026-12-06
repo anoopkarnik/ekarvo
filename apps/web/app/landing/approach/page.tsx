@@ -1,213 +1,158 @@
-import React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  CircleAlert,
+  Download,
+  FileCheck2,
+} from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { ApproachLifecycleInteractive } from "@/components/landing/ekarvo/products/ApproachLifecycleInteractive";
+import {
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { ContractEconomics } from "@/components/landing/ekarvo/editorial/ContractEconomics";
 
-const title = "Our approach — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Our approach",
   description:
-    "How Ekarvo replaces brittle task automation with captured expertise, reliable execution selection, human authority, and empirical verification.",
+    "See why the same automation investment can produce different results under different delivery contracts.",
   pathname: "/landing/approach",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
+const lifecycle = [
+  [
+    "Define the outcome",
+    "Agree on scope, acceptance, cost and the service deadline.",
+  ],
+  [
+    "Remove unnecessary work",
+    "Eliminate duplicate checks and handoffs before changing how the work runs.",
+  ],
+  [
+    "Apply expertise and context",
+    "Use the current procedure, case facts and client terms.",
+  ],
+  [
+    "Choose the simplest feasible method",
+    "Use human judgment, software rules or AI where each fits.",
+  ],
+  [
+    "Enforce authority",
+    "Keep approvals, write permissions and exceptions within agreed limits.",
+  ],
+  [
+    "Verify completion",
+    "Collect evidence against the original acceptance criteria.",
+  ],
+  [
+    "Improve from reviewed evidence",
+    "Use verified findings to revise the next plan or procedure.",
+  ],
+] as const;
 
 export default function ApproachPage() {
   return (
-    <MarketingShell active="Approach">
-      {/* EDITORIAL HERO + SIDE-BY-SIDE COMPARISON */}
-      <section className="ek-band ek-band--hero" style={{ paddingBlock: "3.25rem 4rem" }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ marginBottom: "2.25rem", alignItems: "start" }}>
-            <div className="ek-span-7">
-              <h1>
-                Done is more than a status. Execution needs authority and proof.
-              </h1>
-            </div>
-            <div className="ek-span-5" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1.15rem" }}>
-              <p className="lead" style={{ margin: 0 }}>
-                Enterprise service delivery breaks down when business judgment is
-                rebuilt separately inside every queue, script, and tool. Ekarvo
-                captures operating expertise once and governs how work runs to verified completion.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-                <a className="button" href="#operating-lifecycle">
-                  Inspect operating lifecycle <ArrowRight size={16} aria-hidden="true" />
-                </a>
-                <Link className="button secondary" href="/landing/trust">
-                  Review Trust Center <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+    <EditorialPage active="Approach">
+      <EditorialHero
+        title="More automation does not necessarily create a better operation."
+        lead="A step can get faster while the queue waits longer or the engagement earns less. Start with what the operation has to deliver."
+      >
+        <a className="ed-link" href="#contract-example">
+          Compare contract outcomes <ArrowDown size={16} aria-hidden="true" />
+        </a>
+      </EditorialHero>
+      <section className="ed-wrap" aria-labelledby="delivery-system">
+        <h2 id="delivery-system" className="sr-only">
+          From a faster task to a better delivery system
+        </h2>
+        <div className="ed-comparison">
+          <div>
+            <p>A local improvement</p>
+            <h3>One step runs faster.</h3>
+            <ol>
+              <li>
+                <Check aria-hidden="true" /> Prepare the claim
+              </li>
+              <li>
+                <CircleAlert aria-hidden="true" /> Quality review becomes the
+                bottleneck
+              </li>
+              <li>
+                <CircleAlert aria-hidden="true" /> Deadline and margin still
+                exposed
+              </li>
+            </ol>
           </div>
-
-          <div className="ek-grid-12" style={{ gap: "1.5rem", alignItems: "stretch" }}>
-            <div className="ek-span-6">
-              <div
-                className="ek-panel"
-                style={{
-                  height: "100%",
-                  background: "#eeece5",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div>
-                  <div className="ek-spec-label" style={{ color: "#444c54", marginBottom: "0.55rem" }}>
-                    THE CONVENTIONAL APPROACH
-                  </div>
-                  <h2 style={{ fontSize: "1.4rem", marginBottom: "1rem" }}>
-                    Fragmented scripts and duplicated context.
-                  </h2>
-                </div>
-                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.65rem" }}>
-                  {[
-                    "Teams rebuild automations independently for individual tasks",
-                    "SLA logic, exception rules, and staffing assumptions drift across spreadsheets",
-                    "Unclear handoffs blur who approved spend versus who checks completion",
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      style={{
-                        borderTop: "1px solid var(--ek-rule)",
-                        paddingTop: "0.65rem",
-                        fontSize: "0.94rem",
-                        color: "#444c54",
-                        minHeight: "3.1rem",
-                      }}
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <div className="ek-span-6">
-              <div
-                className="ek-panel"
-                style={{
-                  height: "100%",
-                  borderColor: "#0f5c57",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div>
-                  <div className="ek-spec-label" style={{ marginBottom: "0.55rem" }}>
-                    THE EKARVO APPROACH
-                  </div>
-                  <h2 style={{ fontSize: "1.4rem", marginBottom: "1rem" }}>
-                    Reusable expertise inside one accountable loop.
-                  </h2>
-                </div>
-                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.65rem" }}>
-                  {[
-                    "Capture procedures and policy boundaries once across queues and systems",
-                    "Deterministic calculations govern capacity, leave overlap, and financials",
-                    "Humans retain explicit authorization while receipts prove business closure",
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      style={{
-                        borderTop: "1px solid var(--ek-rule)",
-                        paddingTop: "0.65rem",
-                        fontSize: "0.94rem",
-                        color: "#121619",
-                        fontWeight: 500,
-                        minHeight: "3.1rem",
-                      }}
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+          <ArrowRight aria-hidden="true" className="ed-compare-arrow" />
+          <div>
+            <p>A delivery improvement</p>
+            <h3>The commitment guides the work.</h3>
+            <ol>
+              <li>
+                <Check aria-hidden="true" /> Plan the cutoff and review capacity
+                together
+              </li>
+              <li>
+                <Check aria-hidden="true" /> Route each step to the right method
+              </li>
+              <li>
+                <FileCheck2 aria-hidden="true" /> Compare accepted work and
+                contribution
+              </li>
+            </ol>
           </div>
         </div>
       </section>
-
-      {/* INTERACTIVE OPERATING LIFECYCLE */}
-      <section className="ek-band ek-band--obsidian" id="operating-lifecycle">
-        <div className="container">
-          <div style={{ maxWidth: "46rem", marginBottom: "2.25rem" }}>
-            <h2 style={{ marginBottom: "0.75rem" }}>
-              Detect → Understand → Decide → Execute → Verify → Learn.
-            </h2>
-            <p style={{ margin: 0 }}>
-              Every stage assigns responsibility transparently between deterministic code,
-              contextual reasoning, and human decision owners.
-            </p>
-          </div>
-          <ApproachLifecycleInteractive />
+      <section className="ed-wrap ed-section ed-split" id="contract-example">
+        <div>
+          <h2>Same cost reduction. Different contribution.</h2>
+          <p>
+            Reducing operating cost from 75 to 65 improves contribution when
+            revenue holds. If the customer pays for staffing and billable
+            capacity falls, revenue can fall by more than the cost savings.
+          </p>
         </div>
+        <ContractEconomics />
       </section>
-
-      {/* CONTROL PRINCIPLES & EXAMPLE CONTRACT */}
-      <section className="ek-band ek-band--white" id="outcome-contract" style={{ borderBottom: 0 }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "start" }}>
-            <div className="ek-span-5">
-              <h2 style={{ marginBottom: "1rem" }}>
-                Make the distinction that protects margin and auditability.
-              </h2>
-              <p style={{ marginBottom: "1.5rem" }}>
-                An approved plan is not a measured improvement. An executed job
-                is not a verified outcome. Keeping execution boundaries explicit
-                lets teams delegate routine volume safely.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center" }}>
-                <Link className="button" href="/landing/contact?intent=demo">
-                  Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-                <a className="product-link" href="/downloads/outcome-contract.txt" download>
-                  Download contract structure <ArrowDown size={16} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-
-            <div className="ek-span-7">
-              <div style={{ borderTop: "1px solid var(--ek-rule)" }}>
-                {[
-                  ["Deterministic computation stays deterministic", "Arrival math, merged leave intervals, shift capacity, and margin formulas never rely on probabilistic LLM guesses."],
-                  ["AI handles ambiguity inside hard bounds", "Document parsing, intake clustering, and recommendation framing operate within defined ceilings."],
-                  ["Human judgment holds authority at risk gates", "Staff reallocations, overtime costs, and unmatched exceptions pause for named owners."],
-                  ["Verification requires external evidence", "An owner or approver cannot self-certify completion; independent validation closes the loop."],
-                ].map(([head, detail]) => (
-                  <div
-                    key={head}
-                    style={{
-                      paddingBlock: "1.25rem",
-                      borderBottom: "1px solid var(--ek-rule)",
-                      display: "grid",
-                      gap: "0.35rem",
-                    }}
-                  >
-                    <h3>{head}</h3>
-                    <p style={{ margin: 0, fontSize: "0.95rem" }}>{detail}</p>
-                  </div>
-                ))}
-              </div>
-              <div style={{ marginTop: "1.5rem" }}>
-                <Link className="product-link" href="/landing/trust">
-                  Review security &amp; trust controls <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+      <section
+        className="ed-wrap ed-section ed-split ed-rule"
+        id="outcome-contract"
+      >
+        <div>
+          <h2>Define what counts as done before the work starts.</h2>
+          <p>
+            Agree on the inputs, permitted actions, approval limits and required
+            evidence. Assign someone to own exceptions when the result cannot be
+            verified.
+          </p>
+          <div className="ed-approach-links">
+            <a
+              className="ed-link"
+              href="/downloads/outcome-contract.txt"
+              download
+            >
+              Download the example contract{" "}
+              <Download size={16} aria-hidden="true" />
+            </a>
+            <Link className="ed-link" href="/landing/trust">
+              Explore authority and oversight{" "}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </div>
+        <ol className="ed-list ed-lifecycle">
+          {lifecycle.map(([title, body]) => (
+            <li key={title}>
+              <strong>{title}</strong>
+              <p className="ed-muted">{body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
-    </MarketingShell>
+      <EditorialClose title="Test the approach on one commitment." />
+    </EditorialPage>
   );
 }

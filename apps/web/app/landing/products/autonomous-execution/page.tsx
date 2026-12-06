@@ -1,236 +1,230 @@
-import React from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ClipboardList,
+  FileCheck2,
+  Scale,
+  UsersRound,
+} from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { DriveSkillPipeline } from "@/components/landing/ekarvo/products/DriveSkillPipeline";
+import {
+  DemoLink,
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { DriveMechanismExample } from "@/components/landing/ekarvo/editorial/DriveMechanismExample";
+import "../product-details.css";
 
-const title = "Ekarvo Drive — Governed Execution";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Ekarvo Drive",
   description:
-    "Turn enterprise expertise into repeatable, governed execution. Reuse organizational knowledge with deterministic rules, human oversight, and verified outcomes.",
+    "Explore how Drive is designed to turn reviewed business procedures into reusable expertise for governed execution.",
   pathname: "/landing/products/autonomous-execution",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
+const sources = [
+  { Icon: BookOpen, title: "Procedure", text: "How to review a claim packet" },
+  { Icon: Scale, title: "Policy", text: "When the action needs approval" },
+  {
+    Icon: UsersRound,
+    title: "Team judgment",
+    text: "Which exceptions need a specialist",
+  },
+];
 
-const NINE_PRACTICES = [
-  ["01. Capture enterprise knowledge", "Encode operational playbooks, compliance conditions, and edge-case rules in structured form."],
-  ["02. Configure reusable expertise", "Maintain modular organizational skills independently of fragile point scripts or client portals."],
-  ["03. Compose workflows cleanly", "Connect multi-step delivery paths across intake, validation, execution, and handoff."],
-  ["04. Connect target systems", "Route approved changes into existing ERP, ITSM, HRMS, or CRM environments via scoped adapters."],
-  ["05. Select execution mechanisms", "Use deterministic logic for settled checks and AI reasoning only when ambiguity demands flexibility."],
-  ["06. Collaborate with people", "Pause before material risk and route context-rich decisions straight into supervisor or controller queues."],
-  ["07. Manage exceptions explicitly", "Quarantine unmatched or incomplete records with accountable human owners instead of failing silently."],
-  ["08. Verify business outcomes", "Confirm completion against empirical receipts from source systems prior to closure."],
-  ["09. Improve future execution", "Turn resolution feedback and exception history into sharper reusable skills."],
+const applications = [
+  "Train a new hire",
+  "Guide an operator",
+  "Run repeatable checks",
+  "Prepare an AI-assisted summary",
+  "Run an explicitly authorized action",
+  "Evaluate a completed case",
+];
+
+const lifecycle = [
+  [
+    "Capture",
+    "Collect documented procedures and the judgment experienced staff use.",
+  ],
+  [
+    "Simplify",
+    "Remove unnecessary steps and make rules and exceptions explicit.",
+  ],
+  [
+    "Compose",
+    "Define the required result, eligibility and where a person must decide.",
+  ],
+  [
+    "Execute",
+    "Use a human, a dependable rule or an approved AI-assisted step.",
+  ],
+  [
+    "Assure",
+    "Review receipts and service or quality criteria before closing work.",
+  ],
+  [
+    "Improve",
+    "Review outcomes and revise the procedure before releasing a new version.",
+  ],
 ] as const;
 
-const EXECUTION_MECHANISMS = [
-  ["Deterministic APIs & Rules", "High reliability", "Ledger updates, roster mutations, pricing & eligibility checks", "Available core"],
-  ["Human Approval Inbox", "Consequential control", "Budget overrides, staffing trade-offs & outcome attestation", "Available core"],
-  ["Browser & Desktop Runners", "Legacy systems", "Client portals lacking direct write APIs", "Controlled preview"],
-  ["Voice & Document Channels", "Multimodal intake", "Accent-enhanced calls, claim packets & verification scans", "Controlled preview"],
-] as const;
-
-export default function DriveProductPage() {
+export default function DrivePage() {
   return (
-    <MarketingShell active="Products">
-      {/* OBSIDIAN HERO */}
-      <section className="ek-band ek-band--hero ek-band--obsidian">
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "center" }}>
-            <div className="ek-span-7">
-              <p className="ek-spec-label" style={{ margin: "0 0 0.9rem" }}>
-                EKARVO DRIVE
-              </p>
-              <h1 style={{ marginBottom: "1.25rem" }}>
-                Turn enterprise expertise into repeatable, governed execution.
-              </h1>
-              <p className="lead" style={{ marginBottom: "1.75rem" }}>
-                Capture how your operation validates, routes, escalates, and closes
-                work once—and apply that expertise consistently across people,
-                systems, and channels.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-                <Link className="button" href="/landing/contact?product=autonomous-execution&intent=demo">
-                  Request a Drive walkthrough <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-                <a className="button secondary" href="#skill-pipeline">
-                  Inspect skill pipeline <ArrowRight size={16} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
+    <EditorialPage active="Products">
+      <div className="ed-drive-detail">
+        <EditorialHero
+          title="Make your enterprise expertise executable."
+          lead="Ekarvo Drive is designed to turn reviewed procedures into reusable expertise for people, software and AI. Give every step a clear purpose, authority and evidence requirement."
+        >
+          <div className="ed-detail-actions">
+            <DemoLink product="drive" />
+            <a className="ed-link" href="#journey">
+              Explore the lifecycle <ArrowDown size={17} aria-hidden="true" />
+            </a>
+          </div>
+        </EditorialHero>
 
-            <div className="ek-span-5">
-              <div className="ek-panel" aria-label="Sanitized Drive Outcome Contract Excerpt">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    borderBottom: "1px solid var(--ek-obsidian-rule)",
-                    paddingBottom: "0.75rem",
-                    marginBottom: "0.9rem",
-                  }}
-                >
-                  <span className="ek-spec-label">OUTCOME CONTRACT · PREVIEW</span>
-                  <span className="ek-tabular" style={{ fontSize: "0.78rem", color: "#b7c4c2" }}>
-                    PAYER-RESYNC-14
-                  </span>
-                </div>
-                <p style={{ color: "#ffffff", fontSize: "1rem", marginBottom: "0.9rem", fontWeight: 500 }}>
-                  Intelligence selects the right mechanism for every step—without handing
-                  blank-check autonomy to an LLM loop.
-                </p>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "0.75rem",
-                    borderTop: "1px solid var(--ek-obsidian-rule)",
-                    borderBottom: "1px solid var(--ek-obsidian-rule)",
-                    paddingBlock: "0.75rem",
-                    marginBottom: "0.85rem",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: "0.72rem", color: "#b7c4c2" }}>Scope Ceiling</div>
-                    <div className="ek-tabular" style={{ fontSize: "0.95rem", fontWeight: 600, color: "#7ed3b2" }}>
-                      &lt;= 80 hrs / batch
+        <section
+          className="ed-wrap ed-drive-composition"
+          id="workflow-example"
+          aria-labelledby="drive-exhibit-heading"
+        >
+          <div className="ed-drive-exhibit-head">
+            <h2 id="drive-exhibit-heading">
+              One reviewed procedure, six applications.
+            </h2>
+            <span>Drive product concept</span>
+          </div>
+          <div className="ed-drive-diagram">
+            <div className="ed-drive-sources">
+              <h3>Sources of expertise</h3>
+              <ul>
+                {sources.map(({ Icon, title, text }) => (
+                  <li key={title}>
+                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                    <div>
+                      <strong>{title}</strong>
+                      <span>{text}</span>
                     </div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: "0.72rem", color: "#b7c4c2" }}>Escalation Owner</div>
-                    <div style={{ fontSize: "0.95rem", fontWeight: 600, color: "#ffffff" }}>
-                      Delivery Lead
-                    </div>
-                  </div>
-                </div>
-                <div style={{ fontSize: "0.83rem", color: "#d4dedc" }}>
-                  Deterministic check &rarr; API dispatch &rarr; Supervisor gate &rarr; Upstream receipt
-                </div>
+                  </li>
+                ))}
+              </ul>
+              <ArrowRight className="ed-drive-arrow" aria-hidden="true" />
+            </div>
+            <div className="ed-drive-artifact">
+              <div>
+                <ClipboardList size={33} strokeWidth={1.4} aria-hidden="true" />
+                <span>Reviewed procedure</span>
+                <h3>Check and route a claim packet.</h3>
               </div>
+              <ol>
+                <li>
+                  <Check size={17} aria-hidden="true" /> Check required
+                  information.
+                </li>
+                <li>
+                  <Check size={17} aria-hidden="true" /> Route exceptions to a
+                  reviewer.
+                </li>
+                <li>
+                  <Check size={17} aria-hidden="true" /> Record evidence before
+                  close.
+                </li>
+              </ol>
+              <ArrowRight className="ed-drive-arrow" aria-hidden="true" />
+            </div>
+            <div className="ed-drive-applications">
+              <h3>Apply the procedure</h3>
+              <ul>
+                {applications.map((application) => (
+                  <li key={application}>{application}</li>
+                ))}
+              </ul>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CORE SKILL-FIRST PIPELINE VISUAL */}
-      <section className="ek-band" id="skill-pipeline">
-        <div className="container">
-          <div style={{ maxWidth: "46rem", marginBottom: "2.25rem" }}>
-            <h2 style={{ marginBottom: "0.75rem" }}>
-              From documented procedure to verified business completion.
-            </h2>
-            <p style={{ margin: 0 }}>
-              Step through the five stages connecting institutional SOPs, context,
-              execution mechanisms, and evidence checks.
+        <section className="ed-wrap ed-section ed-drive-lifecycle" id="journey">
+          <div className="ed-detail-section-intro">
+            <h2>How a procedure gets used and improved.</h2>
+            <p>
+              The procedure defines the result, the decisions a person owns and
+              what a reviewer needs to see. Evidence from completed work informs
+              the next version.
             </p>
           </div>
-          <DriveSkillPipeline />
-        </div>
-      </section>
+          <ol>
+            {lifecycle.map(([stage, detail], index) => (
+              <li key={stage}>
+                <span className="ed-drive-step" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3>{stage}</h3>
+                <p>{detail}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      {/* NINE CAPABILITY DISCIPLINES */}
-      <section className="ek-band ek-band--stone">
-        <div className="container">
-          <div className="ek-grid-12">
-            <div className="ek-span-4">
-              <h2 style={{ marginBottom: "0.85rem" }}>
-                Execution governed from intent to close.
-              </h2>
-              <p style={{ margin: 0 }}>
-                Designed so enterprise operations scale repeatable expertise rather
-                than maintaining brittle one-off automations.
+        <section className="ed-drive-route-band" id="capabilities">
+          <div className="ed-wrap ed-section">
+            <div className="ed-detail-section-intro">
+              <h2>Choose a method that fits the case.</h2>
+              <p>
+                A repeatable check has a different path from a free-text
+                response or a policy exception. Explore three proposed routes
+                for the same procedure.
               </p>
             </div>
-            <div className="ek-span-8">
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-                  gap: "1.25rem",
-                }}
-              >
-                {NINE_PRACTICES.map(([head, detail]) => (
-                  <div
-                    key={head}
-                    style={{
-                      borderTop: "1px solid var(--ek-rule)",
-                      paddingTop: "1rem",
-                    }}
-                  >
-                    <h3 style={{ fontSize: "1.02rem", marginBottom: "0.4rem" }}>{head}</h3>
-                    <p style={{ margin: 0, fontSize: "0.92rem" }}>{detail}</p>
-                  </div>
-                ))}
+            <DriveMechanismExample />
+          </div>
+        </section>
+
+        <section
+          className="ed-wrap ed-section ed-split ed-drive-proof"
+          id="execution"
+        >
+          <div>
+            <h2>Evidence decides when work can close.</h2>
+            <p>
+              Try the current browser simulation. Approve a reconciled exception
+              report, then see how a missing receipt affects completion.
+            </p>
+            <Link className="ed-link" href="/landing/demo#execution">
+              Run the report simulation{" "}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="ed-exhibit">
+            <FileCheck2 size={35} strokeWidth={1.4} aria-hidden="true" />
+            <h3>Exception report</h3>
+            <dl className="ed-capability-list">
+              <div>
+                <dt>Requested outcome</dt>
+                <dd>Classify the records and document the exceptions.</dd>
               </div>
-            </div>
+              <div>
+                <dt>Approval point</dt>
+                <dd>Confirm the right to create the example report.</dd>
+              </div>
+              <div>
+                <dt>Evidence required</dt>
+                <dd>Reconcile record counts and confirm the receipt.</dd>
+              </div>
+            </dl>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* SUPPORTING EXECUTION MECHANISMS & MATURITY */}
-      <section className="ek-band ek-band--white" style={{ borderBottom: 0 }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ marginBottom: "2rem", alignItems: "end" }}>
-            <div className="ek-span-7">
-              <h2 style={{ marginBottom: "0.65rem" }}>
-                Execution channels serve reliability, not hype.
-              </h2>
-              <p style={{ margin: 0 }}>
-                API, browser, desktop, voice, and human workflows act as selectable
-                mechanisms underneath unified outcome contracts. Unattended cross-ERP
-                autonomous writes remain conceptual roadmap items evaluated per engagement.
-              </p>
-            </div>
-            <div className="ek-span-5" style={{ display: "flex", justifyContent: "flex-start" }}>
-              <Link className="button" href="/landing/contact?product=autonomous-execution&intent=demo">
-                Evaluate for your workflow <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          <div
-            className="ek-panel"
-            tabIndex={0}
-            role="region"
-            aria-label="Execution mechanisms table"
-            style={{ padding: 0, overflowX: "auto" }}
-          >
-            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.93rem" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid var(--ek-rule)", background: "#f7f6f2" }}>
-                  <th style={{ padding: "0.9rem 1.25rem", color: "#121619" }}>Mechanism</th>
-                  <th style={{ padding: "0.9rem 1.25rem", color: "#121619" }}>Role</th>
-                  <th style={{ padding: "0.9rem 1.25rem", color: "#121619" }}>Typical Enterprise Use</th>
-                  <th style={{ padding: "0.9rem 1.25rem", color: "#121619" }}>Maturity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {EXECUTION_MECHANISMS.map(([mech, role, useCase, status]) => (
-                  <tr key={mech} style={{ borderBottom: "1px solid var(--ek-rule)" }}>
-                    <td style={{ padding: "0.9rem 1.25rem", fontWeight: 600, color: "#121619" }}>{mech}</td>
-                    <td style={{ padding: "0.9rem 1.25rem", color: "#444c54" }}>{role}</td>
-                    <td style={{ padding: "0.9rem 1.25rem", color: "#444c54" }}>{useCase}</td>
-                    <td style={{ padding: "0.9rem 1.25rem", fontWeight: 600, color: status === "Available core" ? "#1e7a56" : "#0f5c57" }}>
-                      {status}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </MarketingShell>
+        <EditorialClose
+          product="drive"
+          title="Bring a procedure you want to make repeatable."
+        />
+      </div>
+    </EditorialPage>
   );
 }

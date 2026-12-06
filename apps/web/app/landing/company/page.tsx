@@ -1,127 +1,155 @@
-import React from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Download } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
+import {
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+  productPaths,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import "../platform-company.css";
 
-const title = "Company — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Company — Ekarvo",
   description:
-    "Ekarvo is The Autonomous Execution Company—building India-first operational intelligence and governed execution infrastructure for Managed Services, BPO, BPM, and GCC enterprises.",
+    "The Autonomous Execution Company. Ekarvo is building intelligent delivery infrastructure starting with India’s enterprise delivery ecosystem.",
   pathname: "/landing/company",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
-
-const CONVICTIONS = [
-  [
-    "01 · Built from operational depth, starting in India",
-    "India powers the world's largest ecosystem of Managed Services, BPO, BPM, and Global Capability Centers. Ekarvo builds directly for the scale, shift complexity, commercial precision, and multi-client accountability these enterprises manage daily.",
-  ],
-  [
-    "02 · Expertise should compound rather than walk out the door",
-    "In most delivery centers, critical judgment lives in scattered spreadsheets and a handful of veteran leads. Capturing operating knowledge as reusable, governed skills turns tribal memory into durable infrastructure.",
-  ],
-  [
-    "03 · Reliable engineering over AI-everywhere hype",
-    "Not every workflow step wants an autonomous agent. Deterministic planning math, clear authorization boundaries, AI reasoning under ambiguity, and human sign-off each do what they do best.",
-  ],
-  [
-    "04 · Hybrid human–AI operations with clear accountability",
-    "The transition to autonomous execution happens workflow by workflow—proven with verifiable outcomes, controller discipline, and full respect for existing systems of record.",
-  ],
-] as const;
-
 export default function CompanyPage() {
   return (
-    <MarketingShell active="Company">
-      <section className="ek-band ek-band--hero" style={{ paddingBlock: "2.85rem 3.25rem" }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "start" }}>
-            <div className="ek-span-7">
-              <p className="ek-spec-label" style={{ margin: "0 0 0.75rem" }}>
-                THE AUTONOMOUS EXECUTION COMPANY
-              </p>
-              <h1>
-                Infrastructure for enterprises transitioning to intelligent hybrid human–AI delivery.
-              </h1>
-            </div>
-            <div className="ek-span-5" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1.15rem", paddingTop: "1.6rem" }}>
-              <p className="lead" style={{ margin: 0 }}>
-                The platform may coordinate capacity and execute within bounds.
-                Accountability remains anchored to people and verifiable evidence.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-                <Link className="button" href="/landing/contact?intent=demo">
-                  Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-                <Link className="button secondary" href="/landing/products">
-                  Explore products <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </div>
+    <EditorialPage active="Company">
+      <div className="ed-company-hero">
+        <EditorialHero
+          title="India built a delivery economy by scaling human expertise."
+          lead="The next opportunity is to scale that expertise through intelligence."
+        />
+      </div>
+
+      <figure
+        className="ed-wrap ed-company-flow"
+        aria-label="Enterprise expertise guides people, software and AI toward an accepted outcome"
+      >
+        <div className="ed-company-flow-node">
+          <span>Source</span>
+          <strong>Enterprise expertise</strong>
+          <p>Procedures, policy and judgment.</p>
+        </div>
+        <svg
+          className="ed-company-branch"
+          viewBox="0 0 100 180"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 90H35 C62 90 44 30 72 30H100 M0 90H100 M35 90 C62 90 44 150 72 150H100"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <ul className="ed-company-flow-lanes">
+          <li>People</li>
+          <li>Software</li>
+          <li>AI</li>
+        </ul>
+        <svg
+          className="ed-company-branch"
+          viewBox="0 0 100 180"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 30H28 C56 30 38 90 65 90H100 M0 90H100 M0 150H28 C56 150 38 90 65 90"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <div className="ed-company-flow-node">
+          <span>Result</span>
+          <strong>Accepted outcome</strong>
+          <p>Measured against the work promised.</p>
+        </div>
+      </figure>
+
+      <section className="ed-wrap ed-section ed-split">
+        <h2>
+          What changes when a team can deliver more with the same expertise?
+        </h2>
+        <div>
+          <p>
+            India’s delivery ecosystem already knows how to run precise,
+            high-volume operations across clients and markets. Managed services
+            teams, BPM providers, capability centres and shared services bring
+            the process knowledge, supervision and quality controls that make
+            the work reliable.
+          </p>
+          <p>
+            AI can add capacity to that system. The commercial result still
+            depends on the service commitment, the operating cost and what the
+            customer pays for. A cost reduction can improve contribution under
+            fixed fees and reduce it when revenue falls with billed staffing.
+          </p>
+          <Link className="ed-link" href="/landing/approach">
+            Explore the economics <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
-      <section className="ek-band ek-band--stone" style={{ paddingBlock: "3.25rem 4.25rem" }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "start" }}>
-            <div className="ek-span-4">
-              <h2>Why Ekarvo exists.</h2>
-              <p style={{ marginTop: "1rem" }}>
-                Enterprise service delivery does not suffer from a shortage of dashboards or chatbots.
-                It lacks a single connected system turning operating signals and domain expertise into controlled, verifiable execution.
-              </p>
-            </div>
-            <div className="ek-span-8">
-              <div style={{ borderTop: "1px solid var(--ek-rule)" }}>
-                {CONVICTIONS.map(([head, body]) => (
-                  <div
-                    key={head}
-                    style={{
-                      paddingBlock: "1.1rem",
-                      borderBottom: "1px solid var(--ek-rule)",
-                    }}
-                  >
-                    <h3 style={{ marginBottom: "0.4rem" }}>{head}</h3>
-                    <p style={{ margin: 0 }}>{body}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+      <section className="ed-wrap ed-section ed-rule ed-split">
+        <div>
+          <h2>The idea behind Ekarvo</h2>
+          <p>
+            Decide what delivery requires before choosing how to execute it.
+            Ekarvo is building intelligent delivery infrastructure that puts the
+            commitment, the way work gets done and the result in the same
+            operating picture.
+          </p>
         </div>
+        <dl className="ed-capability-list">
+          <div>
+            <dt>
+              <Link href={productPaths.pulse}>Pulse</Link>
+            </dt>
+            <dd>
+              Decide how to deliver using demand, qualified capacity, service,
+              quality and economics.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <Link href={productPaths.drive}>Drive</Link>
+            </dt>
+            <dd>
+              Apply reviewed expertise to approved work with the right mix of
+              people, software and AI. Drive is shown as a product concept.
+            </dd>
+          </div>
+          <div>
+            <dt>
+              <Link href="/landing/platform">Shared platform</Link>
+            </dt>
+            <dd>
+              Make expertise reusable and connect authority and evidence across
+              the work.
+            </dd>
+          </div>
+        </dl>
       </section>
 
-      <section className="ek-band ek-band--white" style={{ borderBottom: 0 }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "center" }}>
-            <div className="ek-span-7">
-              <h2 style={{ marginBottom: "0.75rem" }}>
-                Two products grounded in one operational thesis.
-              </h2>
-              <p style={{ margin: 0 }}>
-                Explore Ekarvo Pulse and Ekarvo Drive together, or schedule a private demonstration focused on one constrained delivery workflow.
-              </p>
-            </div>
-            <div className="ek-span-5" style={{ display: "flex", flexWrap: "wrap", gap: "0.85rem" }}>
-              <Link className="button" href="/landing/contact?intent=demo">
-                Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-              <Link className="button secondary" href="/landing/products">
-                Explore product overview <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
+      <section className="ed-wrap ed-section ed-rule ed-split">
+        <h2>Build a delivery model that improves with the work.</h2>
+        <div>
+          <p>
+            Start with a recurring commitment. Compare the options, agree who
+            can act and review what happened. Over time, each verified result
+            can inform the next commitment and sharpen the expertise that
+            supports it.
+          </p>
+          <a className="ed-link" href="/downloads/ekarvo-delivery-overview.txt" download>
+            Download the public overview{" "}
+            <Download size={16} aria-hidden="true" />
+          </a>
         </div>
       </section>
-    </MarketingShell>
+      <EditorialClose title="Discuss the next commitment you need to deliver." />
+    </EditorialPage>
   );
 }

@@ -1,0 +1,138 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: start;
+  gap: clamp(2rem, 7vw, 7rem);
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #cdd6cd;
+}
+
+.notes li {
+  border-bottom: 1px solid #cdd6cd;
+  padding-block: 1.2rem;
+  line-height: 1.48;
+}
+
+.notes strong {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.panel {
+  min-width: 0;
+  padding: clamp(1.25rem, 3.5vw, 3rem);
+  background: #fcfbf7;
+  color: #202824;
+  border: 1px solid #cdd6cd;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.15rem;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.fields label {
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.fields label span {
+  font-weight: 400;
+  color: #4d6257;
+}
+
+.fields input,
+.fields select,
+.fields textarea {
+  display: block;
+  font: inherit;
+}
+
+.panel .fields [aria-invalid="true"] {
+  border-color: #9b2c23;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.honeypot {
+  position: absolute;
+  inset-inline-start: -9999px;
+}
+
+.privacy {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.privacy a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.fieldError,
+.error {
+  color: #9b2c23;
+}
+
+.fieldError {
+  font-size: 0.83rem;
+  margin: 0.3rem 0 0;
+}
+
+.error,
+.success {
+  border-inline-start: 3px solid currentColor;
+  padding: 0.7rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.success {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-bottom: 0;
+  color: #124d43;
+}
+
+.success svg {
+  flex-shrink: 0;
+}
+
+.error p,
+.success p {
+  margin: 0;
+}
+
+.panel :is(input, select, textarea, button, a, [tabindex="-1"]):focus-visible {
+  outline: 2px solid #176b61;
+  outline-offset: 3px;
+}
+
+.fields button:disabled {
+  opacity: 0.64;
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 1.6rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}

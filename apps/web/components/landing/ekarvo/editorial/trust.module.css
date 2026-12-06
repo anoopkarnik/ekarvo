@@ -1,0 +1,223 @@
+.spectrum {
+  color: #f1f5ef;
+  background: #102f29;
+}
+
+.spectrum h2,
+.control h2 {
+  margin-block: 0 0.85rem;
+}
+
+.spectrum .spectrumTitle {
+  color: #f1f5ef;
+}
+
+.spectrum .intro {
+  max-width: 57ch;
+  color: #d0e0d5;
+}
+
+.levels {
+  margin: 2rem 0 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.levels legend {
+  padding: 0;
+  margin-bottom: 0.65rem;
+  color: #d0e0d5;
+  font-size: 0.88rem;
+}
+
+.levels > div {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.levels label {
+  position: relative;
+  cursor: pointer;
+  flex: 1 1 8.25rem;
+  scroll-margin-top: 96px;
+}
+
+.levels input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+  scroll-margin-top: 96px;
+}
+
+.levels span {
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  min-block-size: 46px;
+  padding: 0.6rem;
+  border: 1px solid #739487;
+  color: #f1f5ef;
+  border-radius: 3px;
+  font-weight: 620;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.levels label:hover span {
+  background: #204b41;
+}
+
+.levels input:checked + span {
+  color: #102f29;
+  background: #b9dcce;
+  border-color: #b9dcce;
+}
+
+.levels input:focus-visible + span {
+  outline: 2px solid #f3f1eb;
+  outline-offset: 3px;
+}
+
+.readout {
+  margin-top: 0.95rem;
+  padding: clamp(1rem, 3.7vw, 2.65rem);
+  border: 1px solid #739487;
+  background: #173c34;
+}
+
+.signal {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-bottom: 0.9rem;
+  color: #d3eee4;
+  border-bottom: 1px solid #739487;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+
+.signal svg,
+.readout dt svg {
+  flex-shrink: 0;
+}
+
+.readout dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.9rem, 3vw, 2.5rem);
+  margin: 1.1rem 0 0;
+}
+
+.readout dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-weight: 650;
+}
+
+.readout dd {
+  margin: 0;
+  color: #d7e6db;
+}
+
+.control {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: clamp(1.8rem, 7vw, 7rem);
+}
+
+.control > div:first-child p {
+  max-width: 34ch;
+}
+
+.control dl {
+  margin: 0;
+  border-block-start: 1px solid var(--ed-line, #cdd6cd);
+}
+
+.control dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 4fr) minmax(0, 8fr);
+  gap: 1rem;
+  padding-block: 1.1rem;
+  border-block-end: 1px solid var(--ed-line, #cdd6cd);
+}
+
+.control dt {
+  color: #102f29;
+  font-weight: 640;
+}
+
+.control dd {
+  margin: 0;
+}
+
+.recovery {
+  border-block-start: 1px solid var(--ed-line, #cdd6cd);
+}
+
+.recovery details {
+  border-block-end: 1px solid var(--ed-line, #cdd6cd);
+}
+
+.recovery summary {
+  padding-block: 1rem;
+  cursor: pointer;
+  font-weight: 640;
+  color: #102f29;
+}
+
+.recovery details p {
+  margin: 0 0 1rem;
+  max-width: 60ch;
+}
+
+.implemented {
+  background: #dce9df;
+}
+
+.implemented h2 {
+  margin: 0 0 0.75rem;
+}
+
+.implemented p {
+  max-width: 70ch;
+  margin-block: 0 1rem;
+}
+
+.implemented a {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .control,
+  .readout dl {
+    grid-template-columns: 1fr;
+  }
+  .readout dl > div + div {
+    padding-block-start: 0.8rem;
+    border-block-start: 1px solid #739487;
+  }
+}
+
+@media (max-width: 485px) {
+  .control dl > div {
+    grid-template-columns: 1fr;
+    gap: 0.28rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .levels span {
+    transition: none;
+  }
+}

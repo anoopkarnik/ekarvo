@@ -141,33 +141,48 @@ describe("Drive execution island", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
-  it("renders redesigned Drive hierarchy, skill pipeline, mechanisms table and metadata", () => {
+  it("explains Drive's proposed lifecycle and changes the mechanism by example", () => {
     render(<DrivePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Turn enterprise expertise into repeatable, governed execution.",
+      "Make your enterprise expertise executable.",
     );
-    for (const name of ["Products", "Approach", "Platform", "Trust", "Company"])
-      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Drive product concept")).toBeVisible();
+    for (const step of [
+      "Capture",
+      "Simplify",
+      "Compose",
+      "Execute",
+      "Assure",
+      "Improve",
+    ]) {
+      expect(
+        screen.getByRole("heading", { name: step }),
+      ).toBeVisible();
+    }
     expect(
-      screen.getByRole("heading", {
-        name: "From documented procedure to verified business completion.",
-      }),
+      screen.getByRole("heading", { name: "Deterministic rules" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Free-text response" }));
+    expect(
+      screen.getByRole("heading", { name: "AI-assisted preparation" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Policy exception" }));
+    expect(
+      screen.getByRole("heading", { name: "Human judgment" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("heading", {
-        name: "Execution governed from intent to close.",
-      }),
-    ).toBeVisible();
+      screen.getByRole("link", { name: "Run the report simulation" }),
+    ).toHaveAttribute("href", "/landing/demo#execution");
     expect(
-      screen.getByRole("link", { name: /Request a Drive walkthrough/ }),
-    ).toHaveAttribute(
-      "href",
-      "/landing/contact?product=autonomous-execution&intent=demo",
-    );
-    expect(metadata.title).toBe("Ekarvo Drive — Governed Execution");
-    expect(metadata.description).toBe(
-      "Turn enterprise expertise into repeatable, governed execution. Reuse organizational knowledge with deterministic rules, human oversight, and verified outcomes.",
-    );
+      screen
+        .getAllByRole("link", { name: "Request a private demo" })
+        .some(
+          (link) =>
+            link.getAttribute("href") ===
+            "/landing/contact?product=autonomous-execution",
+        ),
+    ).toBe(true);
+    expect(metadata.title).toMatch(/^Ekarvo Drive/);
     expect(metadata.alternates?.canonical).toContain(
       "/landing/products/autonomous-execution",
     );

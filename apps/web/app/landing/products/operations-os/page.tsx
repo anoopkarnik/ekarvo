@@ -1,240 +1,219 @@
-import React from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
 import {
-  PulseDecisionPreview,
-  PulseSuiteExplorer,
-} from "@/components/landing/ekarvo/products/PulseInteractiveExplorer";
+  ArrowDown,
+  ArrowUpRight,
+  CalendarClock,
+  ChartNoAxesCombined,
+  UsersRound,
+} from "lucide-react";
+import { createSeoMetadata } from "@/lib/seo";
+import {
+  DemoLink,
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { PulseExamples } from "@/components/landing/ekarvo/editorial/PulseExamples";
+import "../product-details.css";
 
-const title = "Ekarvo Pulse — Operating Intelligence";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Ekarvo Pulse",
   description:
-    "Anticipate operational risk, manage hybrid workforce capacity across seven connected suites, and link shift decisions directly to contract margin.",
+    "Plan demand against qualified capacity, compare operational responses, and see the impact on service and margin.",
   pathname: "/landing/products/operations-os",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
-
-const ROLE_PERSPECTIVES = [
+const objectives = [
   {
-    role: "Account & Practice Leadership",
-    decision:
-      "Detect SLA exposure weeks before invoice close and compare concession cost against cross-account buffer deployment.",
-    outcome: "Protected account margin and zero end-of-month penalty surprises.",
+    title: "Deliver reliably",
+    Icon: CalendarClock,
+    suites: [
+      ["Plan", "Forecast demand and account for the work already promised."],
+      ["Deliver", "Assign qualified people to the queues that need them."],
+      ["Perform", "Track completed work, backlog and service commitments."],
+      [
+        "Assure",
+        "Review quality and check outcomes against recorded evidence.",
+      ],
+    ],
   },
   {
-    role: "Operations Leaders",
-    decision:
-      "Balance accredited supply across queues with overlap-safe leave deductions and verified handover thresholds.",
-    outcome: "Reliable cutoff adherence without blanket emergency overtime.",
+    title: "Develop capacity",
+    Icon: UsersRound,
+    suites: [
+      ["Develop", "Identify readiness gaps and target coaching to the work."],
+      [
+        "Transform",
+        "Evaluate changes to how people and software share the work.",
+      ],
+    ],
   },
   {
-    role: "Senior Operators",
-    decision:
-      "Dispatch priority batches, isolate defect causes, and route targeted skill coaching where throughput diverges.",
-    outcome: "Higher first-pass yield and structured escalation ownership.",
-  },
-  {
-    role: "Operators",
-    decision:
-      "Operate with unambiguous queue assignments, visible quality standards, and transparent leave/shift scheduling.",
-    outcome: "Less queue churn and fairer workload distribution without intrusive surveillance.",
+    title: "Grow profitably",
+    Icon: ChartNoAxesCombined,
+    suites: [
+      [
+        "Economics",
+        "Compare staffing, rate and pricing choices against contract terms.",
+      ],
+    ],
   },
 ] as const;
 
-export default function PulseProductPage() {
+const roleDecisions = [
+  ["Leadership", "Should we accept the work on these terms?"],
+  [
+    "Operations lead",
+    "What can we move without putting the donor team at risk?",
+  ],
+  ["Senior operator", "Who is qualified and available for the next batch?"],
+  ["Operator", "What should I work next, and what needs escalation?"],
+] as const;
+
+export default function PulsePage() {
   return (
-    <MarketingShell active="Products">
-      {/* HERO — CURATED PORTFOLIO & CAPACITY INTERFACE EXCERPT */}
-      <section className="ek-band ek-band--hero">
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "center" }}>
-            <div className="ek-span-5">
-              <p className="ek-spec-label" style={{ margin: "0 0 0.9rem" }}>
-                EKARVO PULSE
-              </p>
-              <h1 style={{ marginBottom: "1.25rem" }}>
-                See service risk and unit economics before cutoffs slip.
-              </h1>
-              <p className="lead" style={{ marginBottom: "1.75rem" }}>
-                Pulse models hybrid workforce capacity, accredited skills,
-                leave collisions, quality leakage, and commercial exposure across
-                seven connected suites.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-                <Link className="button" href="/landing/contact?product=operations-os&intent=demo">
-                  Request a Pulse walkthrough <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-                <a className="button secondary" href="#seven-suites">
-                  Explore seven suites <ArrowRight size={16} aria-hidden="true" />
-                </a>
+    <EditorialPage active="Products">
+      <div className="ed-pulse-detail">
+        <EditorialHero
+          title="Know what you can deliver before you commit."
+          lead="Ekarvo Pulse connects demand, skilled capacity, service commitments and commercial terms. See what an operating choice changes before you approve it."
+        >
+          <div className="ed-detail-actions">
+            <DemoLink product="pulse" />
+            <a className="ed-link" href="#workflow-example">
+              Try a decision <ArrowDown size={17} aria-hidden="true" />
+            </a>
+          </div>
+        </EditorialHero>
+
+        <section
+          className="ed-wrap ed-pulse-composition"
+          aria-labelledby="pulse-exhibit-heading"
+        >
+          <div className="ed-pulse-evidence">
+            <h2 id="pulse-exhibit-heading">
+              The donor team still has work to do.
+            </h2>
+            <p>
+              A capacity move helps only if the receiving team can meet its
+              deadline and the donor team can still cover its own commitments.
+            </p>
+            <dl>
+              <div>
+                <dt>Receiving queue</dt>
+                <dd>476 more units of modeled capacity</dd>
               </div>
-            </div>
+              <div>
+                <dt>Donor team</dt>
+                <dd>909 units of capacity for 877 protected units</dd>
+              </div>
+              <div>
+                <dt>Cost to intervene</dt>
+                <dd>$3,344 of modeled incremental cost</dd>
+              </div>
+            </dl>
+          </div>
+          <figure className="ed-product-figure ed-pulse-screen">
+            <Image
+              src="/images/public-products/pulse-decision.webp"
+              alt="Pulse Decision Lab shows the projected capacity gap falling from 631 to 155 units, alongside modeled cost, margin and donor-team coverage."
+              width={1137}
+              height={978}
+              priority
+            />
+            <figcaption>Pulse Decision Lab · Synthetic data</figcaption>
+          </figure>
+        </section>
 
-            <div className="ek-span-7">
-              <div
-                className="ek-panel"
-                aria-label="Sanitized Pulse Portfolio Risk & Capacity Excerpt"
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    borderBottom: "1px solid var(--ek-rule)",
-                    paddingBottom: "0.85rem",
-                    marginBottom: "1rem",
-                  }}
-                >
-                  <div>
-                    <div className="ek-spec-label">PULSE · PORTFOLIO &amp; CAPACITY EXCERPT</div>
-                    <strong style={{ color: "#121619", fontSize: "0.96rem" }}>
-                      Multi-Center Practice · 16-Week Exposure Horizon
-                    </strong>
-                  </div>
-                  <span style={{ fontSize: "0.76rem", color: "#444c54" }}>Sanitized public view</span>
-                </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                    gap: "0.85rem",
-                    marginBottom: "1rem",
-                  }}
-                >
-                  {[
-                    ["Practices at Risk", "2 of 8", "14-day cutoff window"],
-                    ["Overlap-Safe Leave", "214 hrs", "+64h recovered vs unmerged leave"],
-                    ["Net Delivery Margin", "26.8%", "+140 bps post-rebalance"],
-                  ].map(([k, v, n]) => (
-                    <div
-                      key={k}
-                      style={{
-                        background: "#f7f6f2",
-                        border: "1px solid var(--ek-rule)",
-                        borderRadius: "6px",
-                        padding: "0.8rem",
-                      }}
-                    >
-                      <div style={{ fontSize: "0.74rem", color: "#444c54" }}>{k}</div>
-                      <div className="ek-tabular" style={{ fontSize: "1.2rem", fontWeight: 600, color: "#121619" }}>
-                        {v}
-                      </div>
-                      <div style={{ fontSize: "0.74rem", color: "#0f5c57" }}>{n}</div>
+        <section className="ed-wrap ed-section" id="capabilities">
+          <div className="ed-detail-section-intro">
+            <h2>Run today’s operation. Build tomorrow’s capacity.</h2>
+            <p>
+              Connect the choices that affect delivery, from the staffing plan
+              through the work, quality review and account economics.
+            </p>
+          </div>
+          <div className="ed-pulse-objectives">
+            {objectives.map(({ title, Icon, suites }) => (
+              <article key={title}>
+                <h3>
+                  <Icon size={24} strokeWidth={1.55} aria-hidden="true" />{" "}
+                  {title}
+                </h3>
+                <dl>
+                  {suites.map(([suite, description]) => (
+                    <div key={suite}>
+                      <dt>{suite}</dt>
+                      <dd>{description}</dd>
                     </div>
                   ))}
-                </div>
-
-                {[
-                  ["Telecom Billing Dispute Desk", "Demand 14,620 · Supply 1,180h", "-142h gap"],
-                  ["Benefit Appeals · Tier 2", "Demand 8,340 · Supply 796h", "+44h buffer"],
-                  ["F&A Month-End Close", "Demand 6,950 · Supply 640h", "99.3% SLA"],
-                ].map(([q, metrics, badge]) => (
-                  <div className="ek-ledger-row" key={q}>
-                    <div>
-                      <div style={{ fontWeight: 600, color: "#121619", fontSize: "0.92rem" }}>{q}</div>
-                      <div className="ek-tabular" style={{ fontSize: "0.82rem", color: "#444c54" }}>{metrics}</div>
-                    </div>
-                    <span className="ek-tabular" style={{ fontWeight: 600, fontSize: "0.86rem", color: "#121619" }}>
-                      {badge}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SEVEN CONNECTED SUITES */}
-      <section className="ek-band ek-band--stone" id="seven-suites">
-        <div className="container">
-          <div style={{ maxWidth: "46rem", marginBottom: "2.25rem" }}>
-            <h2 style={{ marginBottom: "0.75rem" }}>
-              Seven capability suites linked across one shared operating truth.
-            </h2>
-            <p style={{ margin: 0 }}>
-              Every capacity edit immediately updates staffing feasibility, quality
-              readiness, and contract economics—replacing manual reconciliation across spreadsheets.
-            </p>
-          </div>
-          <PulseSuiteExplorer />
-        </div>
-      </section>
-
-      {/* ROLE-BASED VALUE */}
-      <section className="ek-band">
-        <div className="container">
-          <div style={{ maxWidth: "44rem", marginBottom: "2.25rem" }}>
-            <h2 style={{ marginBottom: "0.75rem" }}>
-              One operating intelligence, scoped to the decisions each role owns.
-            </h2>
-            <p style={{ margin: 0 }}>
-              Financial close authority and independent outcome verification remain
-              separated by role grant inside Pulse workspaces.
-            </p>
-          </div>
-
-          <div style={{ borderTop: "1px solid var(--ek-rule)" }}>
-            {ROLE_PERSPECTIVES.map((item) => (
-              <div
-                key={item.role}
-                className="ek-grid-12"
-                style={{
-                  paddingBlock: "1.5rem",
-                  borderBottom: "1px solid var(--ek-rule)",
-                  alignItems: "start",
-                  gap: "1.5rem",
-                }}
-              >
-                <div className="ek-span-4">
-                  <h3 style={{ fontSize: "1.12rem" }}>{item.role}</h3>
-                </div>
-                <div className="ek-span-5">
-                  <p style={{ margin: 0, fontSize: "0.95rem" }}>{item.decision}</p>
-                </div>
-                <div className="ek-span-4" style={{ gridColumn: "span 3" }}>
-                  <p style={{ margin: 0, fontSize: "0.9rem", color: "#0f5c57", fontWeight: 500 }}>
-                    {item.outcome}
-                  </p>
-                </div>
-              </div>
+                </dl>
+              </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* SIGNATURE DECISION PREVIEW */}
-      <section className="ek-band ek-band--obsidian" style={{ borderBottom: 0 }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ marginBottom: "2rem", alignItems: "end" }}>
-            <div className="ek-span-8">
-              <h2 style={{ marginBottom: "0.65rem" }}>
-                Walk through an operational decision from signal to independent verification.
-              </h2>
-              <p style={{ margin: 0 }}>
-                Sanitized public excerpt. Interactive multi-account scenarios and
-                controller close ledgers are demonstrated in private Experience Studio sessions.
+        <section className="ed-pulse-examples-band" id="workflow-example">
+          <div className="ed-wrap ed-section">
+            <div className="ed-detail-section-intro">
+              <h2>Make three decisions before the work starts.</h2>
+              <p>
+                These illustrative examples run in this browser. Each comparison
+                uses synthetic inputs.
               </p>
             </div>
-            <div className="ek-span-4" style={{ display: "flex", justifyContent: "flex-start" }}>
-              <Link className="button" href="/landing/contact?product=operations-os&intent=demo">
-                Book a private session <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
+            <PulseExamples />
           </div>
-          <PulseDecisionPreview />
-        </div>
-      </section>
-    </MarketingShell>
+        </section>
+
+        <section className="ed-wrap ed-section ed-split ed-pulse-commercial">
+          <div>
+            <h2>See what a price concession costs.</h2>
+            <p>
+              Pulse uses the engagement’s terms to compare proposed revenue,
+              cost and contribution. The proposal and posted close stay visible
+              as separate records.
+            </p>
+          </div>
+          <figure className="ed-product-figure">
+            <Image
+              src="/images/public-products/pulse-commercial.webp"
+              alt="Pulse commercial planning shows the revenue and contribution of a proposed 5 percent concession using synthetic inputs."
+              width={1137}
+              height={677}
+            />
+            <figcaption>Pulse commercial planning · Synthetic data</figcaption>
+          </figure>
+        </section>
+
+        <section
+          className="ed-wrap ed-section ed-rule ed-split ed-pulse-roles"
+          id="how-it-connects"
+        >
+          <div>
+            <h2>How each role uses the same plan.</h2>
+            <p>Each team sees the work it owns and what others need from it.</p>
+            <Link className="ed-link" href="/landing/products#scenario">
+              Follow the handoff to Drive{" "}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <dl className="ed-capability-list">
+            {roleDecisions.map(([role, decision]) => (
+              <div key={role}>
+                <dt>{role}</dt>
+                <dd>{decision}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <EditorialClose
+          product="pulse"
+          title="Bring a staffing or margin decision to the demo."
+        />
+      </div>
+    </EditorialPage>
   );
 }

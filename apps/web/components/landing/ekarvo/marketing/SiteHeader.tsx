@@ -10,14 +10,21 @@ import { MARKETING_NAV, marketingHref } from "./navigation";
 export interface SiteHeaderProps {
   active?: string;
   cinematic?: boolean;
+  editorial?: boolean;
 }
+
+const EDITORIAL_NAV = [
+  ...MARKETING_NAV.slice(0, 3),
+  ["Industries", marketingHref("/industries")],
+  ...MARKETING_NAV.slice(3),
+] as const;
 
 /** The footer shares the header's existing sign-in omission rule. */
 export function MarketingLogin({ className }: { className?: string }) {
   return usePathname() === "/sign-in" ? null : <Link className={className} href="/sign-in">Log in</Link>;
 }
 
-export function SiteHeader({ active, cinematic = false }: SiteHeaderProps) {
+export function SiteHeader({ active, cinematic = false, editorial = false }: SiteHeaderProps) {
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   const closeMenu = () => menu.current?.removeAttribute("open");
@@ -33,23 +40,19 @@ export function SiteHeader({ active, cinematic = false }: SiteHeaderProps) {
   const current = (label: string, href: string) => (
     active ? active === label || active === href : pathname === href || pathname?.startsWith(`${href}/`)
   ) ? "page" as const : undefined;
+  const links = editorial ? EDITORIAL_NAV : MARKETING_NAV;
+  const cta = editorial ? "Request a private demo" : "Discuss a workflow";
 
   return (
     <header className={`site-header${cinematic ? " site-header--cinematic" : ""}`}>
       <div className="container header-inner">
         <Link href={marketingHref("/")} className="wordmark" aria-label="Ekarvo home">EKARVO</Link>
         <nav className="desktop-nav" aria-label="Main navigation">
-          {MARKETING_NAV.map(([label, href]) => <Link key={href} href={href} aria-current={current(label, href)}>{label}</Link>)}
+          {links.map(([label, href]) => <Link key={href} href={href} aria-current={current(label, href)}>{label}</Link>)}
         </nav>
         <div className="header-actions">
           <MarketingLogin className="header-login" />
-          <Link
-            className="button header-cta"
-            href={cinematic ? marketingHref("/contact") : marketingHref("/contact?intent=demo")}
-          >
-            {cinematic ? "Discuss a workflow" : "Request walkthrough"}{" "}
-            <Icon icon={ArrowUpRight} />
-          </Link>
+          <Link className="button header-cta" href={marketingHref("/contact")}>{cta} <Icon icon={ArrowUpRight} /></Link>
         </div>
         <details
           className="mobile-menu"
@@ -57,12 +60,15 @@ export function SiteHeader({ active, cinematic = false }: SiteHeaderProps) {
         >
           <summary>Menu <Icon icon={Menu} /></summary>
           <nav aria-label="Mobile navigation" onClick={(event) => { if ((event.target as Element).closest("a")) closeMenu(); }}>
-            {MARKETING_NAV.map(([label, href]) => <Link key={href} href={href} aria-current={current(label, href)}>{label}</Link>)}
+            {links.map(([label, href]) => <Link key={href} href={href} aria-current={current(label, href)}>{label}</Link>)}
+            {editorial && (
+              <>
+                <Link href={marketingHref("/products/operations-os")}>Ekarvo Pulse</Link>
+                <Link href={marketingHref("/products/autonomous-execution")}>Ekarvo Drive</Link>
+              </>
+            )}
             <MarketingLogin />
-            <Link href={cinematic ? marketingHref("/contact") : marketingHref("/contact?intent=demo")}>
-              {cinematic ? "Discuss a workflow" : "Request walkthrough"}{" "}
-              <Icon icon={ArrowUpRight} />
-            </Link>
+            <Link href={marketingHref("/contact")}>{cta} <Icon icon={ArrowUpRight} /></Link>
           </nav>
         </details>
       </div>

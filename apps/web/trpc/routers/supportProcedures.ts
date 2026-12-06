@@ -1,10 +1,18 @@
 import { createTRPCRouter, baseProcedure } from "@/trpc/init";
+import { createHash } from "node:crypto";
 import { sendEmail } from "@workspace/email/jobs";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { auth } from "@workspace/auth/better-auth/auth";
 import { headers } from "next/headers";
 import { ratelimit, chatRateLimit } from "@/server/ratelimit";
+import { privateDemoRequestSchema } from "@/lib/marketing/request-schema";
+
+const interests = {
+  "operations-os": "Ekarvo Pulse",
+  "autonomous-execution": "Ekarvo Drive",
+  "not-sure": "Help me choose",
+} as const;
 
 async function getRateLimitIdentifier() {
   const head = await headers();
@@ -19,6 +27,52 @@ async function getRateLimitIdentifier() {
 }
 
 export const supportRouter = createTRPCRouter({
+  requestPrivateDemo: baseProcedure
+    .input(privateDemoRequestSchema)
+    .mutation(async ({ input }) => {
+      const identifier = await getRateLimitIdentifier();
+      const { success } = await ratelimit.limit(`private-demo:${identifier}`);
+      if (!success) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: "Too many requests. Wait a minute and try again.",
+        });
+      }
+      if (
+        process.env.NEXT_PUBLIC_EMAIL_CLIENT !== "resend" ||
+        !process.env.RESEND_API_KEY?.trim() ||
+        !process.env.NEXT_PUBLIC_SUPPORT_MAIL?.trim()
+      ) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "The demo request service is temporarily unavailable.",
+        });
+      }
+
+      const { name, email, organization, role, product, workflow, criteria } = input;
+      const interest = interests[product];
+      const body = [
+        `Name: ${name}`,
+        `Business email: ${email}`,
+        `Organization: ${organization}`,
+        `Role: ${role}`,
+        `Area of interest: ${interest}`,
+        "",
+        "Operational problem:",
+        workflow,
+        ...(criteria ? ["", "Additional details:", criteria] : []),
+      ].join("\n");
+      const digest = createHash("sha256")
+        .update(JSON.stringify(input))
+        .digest("hex");
+      await sendEmail({
+        template: "support",
+        subject: "Ekarvo private demo request",
+        body,
+        idempotencyKey: `private-demo-${digest}`,
+      });
+      return { accepted: true };
+    }),
     sendSupportMessage: baseProcedure
     .input(
       z.object({

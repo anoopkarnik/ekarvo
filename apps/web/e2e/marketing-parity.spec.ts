@@ -9,6 +9,7 @@ export const MARKETING_ROUTES: readonly string[] = [
   "/landing/products/autonomous-execution",
   "/landing/approach",
   "/landing/platform",
+  "/landing/industries",
   "/landing/trust",
   "/landing/company",
   "/landing/contact",
@@ -181,15 +182,20 @@ test("complete deduplicated internal graph metadata hashes queries and downloads
   expect(failed).toEqual([]);
 });
 
-for (const width of [1440, 768, 375])
+for (const width of [1440, 1280, 768, 390])
   test(`full document accessibility reflow and targets at ${width}`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     test.setTimeout(240000);
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const route of PUBLIC_ROUTES) {
       await page.goto(route);
       await page.getByRole("heading", { level: 1 }).waitFor();
+      if (await page.locator(".ed-site").count()) {
+        const name = route.slice("/landing/".length).replaceAll("/", "-");
+        await page.screenshot({ path: testInfo.outputPath(`${name}-${width}-hero.png`), animations: "disabled" });
+        await page.screenshot({ path: testInfo.outputPath(`${name}-${width}-full.png`), animations: "disabled", fullPage: true });
+      }
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -257,10 +263,9 @@ test("forced graphics failure leaves complete static story and source artwork", 
   ])
     await expect(page.locator(`#${id} h1,#${id} h2`)).toBeVisible();
   await page.goto("/landing/products/operations-os");
+  await expect(page.locator('main img[src*="/images/public-products/"]').first()).toBeVisible();
   await expect(
-    page.getByRole("heading", {
-      name: "See service risk and unit economics before cutoffs slip.",
-    }),
+    page.getByRole("heading", { name: "Know what you can deliver before you commit." }),
   ).toBeVisible();
 });
 
