@@ -250,12 +250,13 @@ describe("Products overview route", () => {
     expect(metadata.alternates?.canonical).toMatch(/\/landing\/products$/);
   });
 
-  it("moves the same scenario to its next stage and keeps the verification distinct", () => {
+  it("renders open-canvas Pulse, Drive, Conversation and Outcome chapters on Products", () => {
     render(<ProductsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
-    expect(screen.getByRole("button", { name: /^Plan$/ })).toHaveAttribute("aria-current", "step");
-    fireEvent.click(screen.getByRole("button", { name: /^Verify$/ }));
-    expect(screen.getByRole("heading", { name: "Check the outcome against the commitment." })).toBeInTheDocument();
-    expect(screen.getByText("Evidence", { exact: true })).toHaveAttribute("data-current", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "Ekarvo Drive" }));
+    expect(screen.getByText("Put enterprise expertise to work.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reconcile an invoice" }));
+    expect(screen.getAllByText(/INV-912/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Stage proposal" }));
+    expect(screen.getByRole("button", { name: "Staged for approval" })).toBeVisible();
   });
 });

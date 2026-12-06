@@ -1,158 +1,164 @@
 import Link from "next/link";
-import {
-  ArrowDown,
-  ArrowRight,
-  Check,
-  CircleAlert,
-  Download,
-  FileCheck2,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Download } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import {
-  EditorialClose,
   EditorialHero,
   EditorialPage,
 } from "@/components/landing/ekarvo/editorial/Editorial";
 import { ContractEconomics } from "@/components/landing/ekarvo/editorial/ContractEconomics";
+import {
+  ApproachReuseVisual,
+  ApproachSystemFlowComparison,
+} from "@/components/landing/ekarvo/kinetic/ApproachComparisons";
+import "@/components/landing/ekarvo/kinetic/kinetic.css";
 
 export const metadata = createSeoMetadata({
   title: "Our approach",
   description:
-    "See why the same automation investment can produce different results under different delivery contracts.",
+    "More automation does not necessarily create a better operation. Compare system flow, commercial contract structure and reusable expertise.",
   pathname: "/landing/approach",
 });
-
-const lifecycle = [
-  [
-    "Define the outcome",
-    "Agree on scope, acceptance, cost and the service deadline.",
-  ],
-  [
-    "Remove unnecessary work",
-    "Eliminate duplicate checks and handoffs before changing how the work runs.",
-  ],
-  [
-    "Apply expertise and context",
-    "Use the current procedure, case facts and client terms.",
-  ],
-  [
-    "Choose the simplest feasible method",
-    "Use human judgment, software rules or AI where each fits.",
-  ],
-  [
-    "Enforce authority",
-    "Keep approvals, write permissions and exceptions within agreed limits.",
-  ],
-  [
-    "Verify completion",
-    "Collect evidence against the original acceptance criteria.",
-  ],
-  [
-    "Improve from reviewed evidence",
-    "Use verified findings to revise the next plan or procedure.",
-  ],
-] as const;
 
 export default function ApproachPage() {
   return (
     <EditorialPage active="Approach">
+      {/* P4.1 — Hero */}
       <EditorialHero
         title="More automation does not necessarily create a better operation."
-        lead="A step can get faster while the queue waits longer or the engagement earns less. Start with what the operation has to deliver."
+        lead="Improving the speed of individual tasks is useful. Improving the way the entire operation delivers work is more valuable."
       >
         <a className="ed-link" href="#contract-example">
           Compare contract outcomes <ArrowDown size={16} aria-hidden="true" />
         </a>
       </EditorialHero>
-      <section className="ed-wrap" aria-labelledby="delivery-system">
-        <h2 id="delivery-system" className="sr-only">
-          From a faster task to a better delivery system
-        </h2>
-        <div className="ed-comparison">
+
+      {/* P4.2 — Stacked Operating-System Comparison on Forest */}
+      <section className="ek-band-forest" aria-labelledby="delivery-system">
+        <div className="ed-wrap">
+          <h2 id="delivery-system" className="sr-only">
+            Optimize individual tasks versus optimize the operation
+          </h2>
+          <ApproachSystemFlowComparison />
+        </div>
+      </section>
+
+      {/* P4.3 — Commercial Economics (Left 350px | Right 840px) */}
+      <section className="ed-wrap ed-section" id="contract-example">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(260px, 350px) minmax(0, 1fr)",
+            gap: "clamp(1.75rem, 4vw, 3.5rem)",
+            alignItems: "center",
+          }}
+          className="ek-split-exhibit"
+        >
           <div>
-            <p>A local improvement</p>
-            <h3>One step runs faster.</h3>
-            <ol>
-              <li>
-                <Check aria-hidden="true" /> Prepare the claim
-              </li>
-              <li>
-                <CircleAlert aria-hidden="true" /> Quality review becomes the
-                bottleneck
-              </li>
-              <li>
-                <CircleAlert aria-hidden="true" /> Deadline and margin still
-                exposed
-              </li>
-            </ol>
+            <h2>Same cost reduction. Different business outcome.</h2>
+            <p>
+              In an example engagement with 100 revenue units and 75 operating cost units (25 contribution), lowering operating cost to 65 delivers different commercial outcomes depending on contract structure.
+            </p>
+            <div style={{ display: "grid", gap: "0.45rem", marginTop: "1rem" }}>
+              <a
+                id="outcome-contract"
+                className="ed-link"
+                href="/downloads/outcome-contract.txt"
+                download
+              >
+                Download the example contract <Download size={16} aria-hidden="true" />
+              </a>
+              <Link className="ed-link" href="/landing/trust">
+                Explore control boundaries <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-          <ArrowRight aria-hidden="true" className="ed-compare-arrow" />
-          <div>
-            <p>A delivery improvement</p>
-            <h3>The commitment guides the work.</h3>
-            <ol>
-              <li>
-                <Check aria-hidden="true" /> Plan the cutoff and review capacity
-                together
-              </li>
-              <li>
-                <Check aria-hidden="true" /> Route each step to the right method
-              </li>
-              <li>
-                <FileCheck2 aria-hidden="true" /> Compare accepted work and
-                contribution
-              </li>
-            </ol>
+          <ContractEconomics />
+        </div>
+      </section>
+
+      {/* P4.4 — Reusable Expertise Economics */}
+      <section className="ek-band-sage" aria-labelledby="reuse-heading">
+        <div className="ed-wrap" style={{ display: "grid", gap: "2rem" }}>
+          <div style={{ maxWidth: "42rem" }}>
+            <h2 id="reuse-heading">Stop rebuilding the same business knowledge.</h2>
+            <p style={{ margin: 0, color: "#52645A" }}>
+              Replace duplicated procedure rules across separate SOP documents with a single reusable source connected cleanly to every active workflow.
+            </p>
+          </div>
+          <ApproachReuseVisual />
+        </div>
+      </section>
+
+      {/* P4.5 — Closing Sequence with Shared Business Record Progressing Through Three States */}
+      <section className="ek-band-ivory" aria-labelledby="closing-sequence-heading">
+        <div className="ed-wrap" style={{ display: "grid", gap: "2rem" }}>
+          <h2 id="closing-sequence-heading" style={{ maxWidth: "26ch", margin: 0 }}>
+            Define the outcome. Choose the right method. Verify the result.
+          </h2>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr auto 1fr auto 1fr",
+              gap: "1rem",
+              alignItems: "center",
+            }}
+            className="ek-split-2"
+          >
+            {[
+              {
+                step: "1 · Define the outcome",
+                record: "REC-408 · Scope set",
+                detail: "Confirm cutoff deadline, capacity floor & tolerance rules.",
+              },
+              {
+                step: "2 · Choose the right method",
+                record: "REC-408 · Method assigned",
+                detail: "Route PO comparison to software rules; hold freight variances for lead review.",
+              },
+              {
+                step: "3 · Verify the result",
+                record: "REC-408 · Receipt verified",
+                detail: "Close work only after destination confirmation matches criteria.",
+              },
+            ].flatMap((item, idx) => {
+              const card = (
+                <div
+                  key={item.step}
+                  style={{
+                    padding: "1.15rem",
+                    borderRadius: 9,
+                    background: idx === 2 ? "#0D2622" : "#FFFFFF",
+                    color: idx === 2 ? "#FFFFFF" : "#102F29",
+                    border: "1px solid #CFD9D3",
+                    display: "grid",
+                    gap: "0.45rem",
+                  }}
+                >
+                  <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: idx === 2 ? "#B9DCCE" : "#176B61" }}>
+                    {item.record}
+                  </span>
+                  <strong style={{ fontSize: "1.0625rem" }}>{item.step}</strong>
+                  <p style={{ margin: 0, fontSize: "0.875rem", color: idx === 2 ? "#CBE0D6" : "#52645A" }}>
+                    {item.detail}
+                  </p>
+                </div>
+              );
+              return idx < 2
+                ? [card, <ArrowRight key={`arr-${idx}`} size={20} color="#176B61" aria-hidden="true" className="ed-compare-arrow" />]
+                : [card];
+            })}
           </div>
         </div>
       </section>
-      <section className="ed-wrap ed-section ed-split" id="contract-example">
-        <div>
-          <h2>Same cost reduction. Different contribution.</h2>
-          <p>
-            Reducing operating cost from 75 to 65 improves contribution when
-            revenue holds. If the customer pays for staffing and billable
-            capacity falls, revenue can fall by more than the cost savings.
-          </p>
+
+      <section className="ed-close">
+        <div className="ed-wrap">
+          <h2>Ready to test this model on an operational commitment?</h2>
+          <Link className="ed-btn" href="/landing/contact">
+            Discuss your operation <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
         </div>
-        <ContractEconomics />
       </section>
-      <section
-        className="ed-wrap ed-section ed-split ed-rule"
-        id="outcome-contract"
-      >
-        <div>
-          <h2>Define what counts as done before the work starts.</h2>
-          <p>
-            Agree on the inputs, permitted actions, approval limits and required
-            evidence. Assign someone to own exceptions when the result cannot be
-            verified.
-          </p>
-          <div className="ed-approach-links">
-            <a
-              className="ed-link"
-              href="/downloads/outcome-contract.txt"
-              download
-            >
-              Download the example contract{" "}
-              <Download size={16} aria-hidden="true" />
-            </a>
-            <Link className="ed-link" href="/landing/trust">
-              Explore authority and oversight{" "}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-        <ol className="ed-list ed-lifecycle">
-          {lifecycle.map(([title, body]) => (
-            <li key={title}>
-              <strong>{title}</strong>
-              <p className="ed-muted">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <EditorialClose title="Test the approach on one commitment." />
     </EditorialPage>
   );
 }

@@ -162,14 +162,16 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
                 aria-describedby={description("product")}
                 required
               >
-                <option value="not-sure">Help me choose</option>
-                <option value="operations-os">Ekarvo Pulse</option>
-                <option value="autonomous-execution">Ekarvo Drive</option>
+                <option value="operations-os">Pulse</option>
+                <option value="autonomous-execution">Drive</option>
+                <option value="platform">The Ekarvo platform</option>
+                <option value="partnership">Enterprise partnership</option>
+                <option value="not-sure">Other</option>
               </select>
               {fieldError("product")}
             </div>
             <div className={styles.full}>
-              <label htmlFor="demo-workflow">Operational problem</label>
+              <label htmlFor="demo-workflow">Operational challenge</label>
               <textarea
                 id="demo-workflow"
                 name="workflow"

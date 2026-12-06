@@ -37,7 +37,7 @@ it("keeps the request on a failed submission and confirms only a successful retr
     ["Business email", "alex@example.test"],
     ["Organization", "Example Operations"],
     ["Role", "Delivery lead"],
-    ["Operational problem", "Plan a new service commitment."],
+    ["Operational challenge", "Plan a new service commitment."],
   ] as const) {
     fireEvent.change(screen.getByLabelText(label, { exact: true }), {
       target: { value },

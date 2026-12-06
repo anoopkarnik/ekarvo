@@ -31,9 +31,9 @@ afterEach(() => {
 
 const pages = [
   [Approach, "Approach", "More automation does not necessarily create a better operation.", approachMetadata],
-  [Platform, "Platform", "One intelligence environment for the enterprise.", platformMetadata],
-  [Trust, "Trust", "Make authority explicit.", trustMetadata],
-  [Company, "Company", "India built a delivery economy by scaling human expertise.", companyMetadata],
+  [Platform, "Platform", "Intelligence that works with your enterprise.", platformMetadata],
+  [Trust, "Trust", "Intelligence with enterprise control.", trustMetadata],
+  [Company, "Company", "India built a global delivery economy. Its next chapter is intelligent delivery.", companyMetadata],
 ] as const;
 
 describe("editorial routes", () => {
@@ -42,7 +42,13 @@ describe("editorial routes", () => {
     const main = within(screen.getByRole("main"));
     expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(title);
-    expect(main.getAllByRole("link", { name: "Request a private demo" }).at(-1)).toHaveAttribute("href", "/landing/contact");
+    expect(
+      main
+        .getAllByRole("link", {
+          name: /Request a private demo|Discuss your operation|Discuss your delivery environment/,
+        })
+        .at(-1),
+    ).toHaveAttribute("href", "/landing/contact");
     expect(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
     expect(meta.alternates?.canonical).toMatch(new RegExp(`/landing/${name.toLowerCase()}$`));
   });

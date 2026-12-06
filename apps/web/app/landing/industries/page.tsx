@@ -1,195 +1,199 @@
-import {
-  Activity,
-  CalendarClock,
-  ClipboardCheck,
-  Network,
-  UsersRound,
-  Workflow,
-} from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import {
-  EditorialClose,
   EditorialHero,
   EditorialPage,
 } from "@/components/landing/ekarvo/editorial/Editorial";
+import { IndustryLandscape } from "@/components/landing/ekarvo/kinetic/IndustryLandscape";
+import "@/components/landing/ekarvo/kinetic/kinetic.css";
 import styles from "./industries.module.css";
 
 export const metadata = createSeoMetadata({
   title: "Industries — Ekarvo",
   description:
-    "Intelligent delivery infrastructure for managed services, healthcare revenue cycle, global capability centres and shared services.",
+    "Built for India's delivery economy. Organizations managing complex work, specialized expertise and demanding service commitments.",
   pathname: "/landing/industries",
 });
 
-const sectors = [
+const ORGANIZATION_ROWS = [
   {
     title: "Managed Services and BPM",
-    icon: Workflow,
     challenge:
-      "New client commitments compete for people with existing service and margin obligations.",
-    capability:
-      "Use Pulse to compare demand, staffed capacity, QA time and contract assumptions before taking on additional work.",
-    value:
-      "Price and staff the expansion with a clearer view of donor-team risk.",
-    prerequisites:
-      "Client and queue hierarchy, expected volumes, rate cards and named capacity owners.",
+      "Manage overlapping client commitments, shared delivery talent pools and tight SLA cutoffs without letting one surge degrade sibling accounts.",
+    visualTitle: "Multi-Client SLA Queues",
+    visualItems: ["Account A · 17:00 Cutoff · 103.6%", "Account B · Protected donor floor", "Account C · Fixed-retainer margin tracked"],
   },
   {
     title: "Global Capability Centres",
-    icon: Network,
     challenge:
-      "Work shifts across functions and locations while local expertise stays concentrated in a few people.",
-    capability:
-      "Model qualified coverage in Pulse. Evaluate how approved procedures could become reusable execution guides through Drive.",
-    value:
-      "Expand coverage across teams while keeping a clear definition of accepted work.",
-    prerequisites:
-      "Named process owners, common work definitions, skills data and reviewed operating procedures.",
+      "Turn specialized regional judgment into standardized capabilities shared across finance, technology and operations hubs without re-authoring procedures repeatedly.",
+    visualTitle: "Shared Cross-Hub Capabilities",
+    visualItems: ["Three-Way Reconciliation v2.4", "Payer Denial SOP v2.3", "KYC Registry Standard v3.0"],
   },
   {
-    title: "Shared Services",
-    icon: UsersRound,
+    title: "Enterprise Shared Services",
     challenge:
-      "Demand peaks collide with close dates, and standard cases compete with exceptions for the same team’s time.",
-    capability:
-      "Use Pulse to plan against peak demand. Evaluate a bounded Drive workflow for approved repetitive steps and human exceptions.",
-    value: "Protect service dates and compare the cost per accepted work item.",
-    prerequisites:
-      "Reliable arrival history, queue cutoffs, clear exception routing and approved boundaries for system access.",
+      "Coordinate peak closing windows, billing adjustments and document exceptions across core ERP, CRM and specialist review teams with clear audit evidence.",
+    visualTitle: "Unified Service Environment",
+    visualItems: ["ERP Ledger -> Verified Match", "Exception variance -> Controller Gate", "Completion receipt archived"],
   },
 ] as const;
 
-const caseSteps = [
-  {
-    icon: CalendarClock,
-    label: "Spot the commitment at risk",
-    signal: "Denial follow-up due before cutoff",
-    detail: "Read arrivals and aged work against the queue’s service deadline.",
-  },
-  {
-    icon: UsersRound,
-    label: "Compare two ways to cover it",
-    signal: "Move qualified time or add overtime",
-    detail:
-      "Compare available hours, qualifications, donor exposure and the incremental delivery cost.",
-  },
-  {
-    icon: ClipboardCheck,
-    label: "Check the result",
-    signal: "Accepted work and remaining backlog",
-    detail:
-      "Compare completed units, timely delivery, QA findings and the cost of the action.",
-  },
+const HEALTHCARE_RCM_STEPS = [
+  { step: "1 · Work queue", detail: "476 denied payer claims entering before 17:00 filing cutoff" },
+  { step: "2 · Pulse assessment", detail: "+2 certified staff allocated · Claims South stays at 103.6%" },
+  { step: "3 · Drive procedure", detail: "Payer Denial SOP v2.3 supplies timely-filing and CARC checks" },
+  { step: "4 · Authorized retrieval", detail: "Payer status feed returns EOB eligibility and addendum slot" },
+  { step: "5 · Reviewed result", detail: "Standard claims close; 2 ambiguous CARC items pause for lead" },
+  { step: "6 · Updated plan", detail: "Completed receipts update next-shift capacity forecast automatically" },
 ] as const;
 
 export default function IndustriesPage() {
   return (
     <EditorialPage active="Industries">
+      {/* P6.1 — Hero */}
       <EditorialHero
-        title="Built for India’s delivery teams."
-        lead="Start where volume, specialised expertise and service deadlines meet. Ekarvo’s initial focus is managed delivery and transaction-intensive operations."
+        title="Built for India’s delivery economy."
+        lead="For organizations managing complex work, specialized expertise and demanding service commitments."
       />
 
-      <section className={styles.case}>
-        <div className="ed-wrap ed-section ed-grid">
-          <div className={styles.caseBrief}>
-            <p className={styles.caseType}>
-              <Activity size={19} aria-hidden="true" /> Healthcare RCM
-            </p>
-            <h2>Cover the queue before the filing deadline.</h2>
-            <p>
-              A denial follow-up queue is short on qualified hours. The
-              operations lead needs to recover capacity before the cutoff while
-              protecting another queue’s commitments.
-            </p>
-            <p>
-              Use Pulse to compare a time-bound move with overtime. A supervisor
-              validates skills, assigns eligible work and protects QA time. The
-              next review compares actual output and service against the
-              decision’s assumptions.
+      {/* P6.2 — Three Wide Editorial Rows (NOT three identical cards) */}
+      <section className={styles.sectors} aria-labelledby="org-types-heading">
+        <div className="ed-wrap ed-section" style={{ display: "grid", gap: "2rem" }}>
+          <div style={{ maxWidth: "44rem" }}>
+            <h2 id="org-types-heading" style={{ marginBottom: "0.5rem" }}>
+              Delivery organization operating models.
+            </h2>
+            <p style={{ margin: 0, color: "#52645A" }}>
+              Built for the SLA commitments, shared staffing structures and governance expectations of enterprise operations.
             </p>
           </div>
-          <figure className={styles.decisionSheet}>
-            <figcaption>Illustrative denial follow-up workflow</figcaption>
-            <ol>
-              {caseSteps.map(({ icon: Icon, label, signal, detail }) => (
-                <li key={label}>
-                  <span className={styles.rail}>
-                    <Icon size={20} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p>{label}</p>
-                    <h3>{signal}</h3>
-                    <p>{detail}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </figure>
-          <dl className={styles.caseSummary}>
-            <div>
-              <dt>What to measure</dt>
-              <dd>
-                Compare work due and accepted before cutoff, repeat defects and
-                the incremental cost of recovery.
-              </dd>
-            </div>
-            <div>
-              <dt>What a pilot needs</dt>
-              <dd>
-                Access-approved queue, due date and disposition extracts, named
-                skill and shift records, service rules and a reviewer. Use
-                de-identified or synthetic records for evaluation.
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
 
-      <section
-        className="ed-wrap ed-section"
-        aria-labelledby="delivery-sectors"
-      >
-        <h2 id="delivery-sectors">Where else the model fits.</h2>
-        <div className={styles.sectors}>
-          {sectors.map(
-            ({
-              title,
-              icon: Icon,
-              challenge,
-              capability,
-              value,
-              prerequisites,
-            }) => (
-              <article key={title} className={styles.sector}>
-                <h3>
-                  <Icon size={22} aria-hidden="true" /> {title}
-                </h3>
-                <dl>
-                  <div>
-                    <dt>Challenge</dt>
-                    <dd>{challenge}</dd>
+          <div style={{ display: "grid", gap: "1.25rem" }}>
+            {ORGANIZATION_ROWS.map((row) => (
+              <article
+                key={row.title}
+                className="ek-ind-row"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 0.95fr)",
+                  gap: "1.5rem 2.5rem",
+                  padding: "1.65rem 0",
+                  borderTop: "1px solid #C9D5CE",
+                  alignItems: "center",
+                }}
+              >
+                <div>
+                  <h3 style={{ fontSize: "1.35rem", color: "#102F29", margin: "0 0 0.45rem" }}>{row.title}</h3>
+                  <p style={{ margin: 0, color: "#52645A", fontSize: "1rem" }}>{row.challenge}</p>
+                </div>
+
+                {/* Right: Coded Graphical Representation */}
+                <div
+                  style={{
+                    background: "#FFFFFF",
+                    border: "1px solid #CFD9D3",
+                    borderRadius: 9,
+                    padding: "1rem 1.1rem",
+                    display: "grid",
+                    gap: "0.5rem",
+                  }}
+                >
+                  <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#176B61" }}>
+                    {row.visualTitle}
                   </div>
-                  <div>
-                    <dt>Capability</dt>
-                    <dd>{capability}</dd>
+                  <div style={{ display: "grid", gap: "0.35rem" }}>
+                    {row.visualItems.map((it) => (
+                      <div
+                        key={it}
+                        style={{
+                          padding: "0.42rem 0.65rem",
+                          borderRadius: 5,
+                          background: "#F6F8F7",
+                          border: "1px solid #E1E9E3",
+                          fontSize: "0.8125rem",
+                          fontWeight: 600,
+                          color: "#102F29",
+                        }}
+                      >
+                        {it}
+                      </div>
+                    ))}
                   </div>
-                  <div>
-                    <dt>Intended value</dt>
-                    <dd>{value}</dd>
-                  </div>
-                  <div>
-                    <dt>Pilot prerequisites</dt>
-                    <dd>{prerequisites}</dd>
-                  </div>
-                </dl>
+                </div>
               </article>
-            ),
-          )}
+            ))}
+          </div>
         </div>
       </section>
 
-      <EditorialClose title="Bring one workflow to the conversation." />
+      {/* P6.3 — Functional Domain Explorer */}
+      <section className="ek-band-forest" aria-labelledby="industries-explorer-heading">
+        <div className="ed-wrap">
+          <h2 id="industries-explorer-heading" className="sr-only">
+            Functional domain explorer
+          </h2>
+          <IndustryLandscape />
+        </div>
+      </section>
+
+      {/* P6.4 — End-to-End Healthcare RCM Operational Example */}
+      <section className="ek-band-ivory" aria-labelledby="rcm-sequence-heading">
+        <div className="ed-wrap" style={{ display: "grid", gap: "2rem" }}>
+          <div style={{ maxWidth: "42rem" }}>
+            <h2 id="rcm-sequence-heading" style={{ marginBottom: "0.6rem" }}>
+              Designed for work where expertise,
+              <br />
+              quality and deadlines matter.
+            </h2>
+            <p style={{ margin: 0, color: "#52645A" }}>
+              Follow one representative healthcare claims recovery cycle from incoming work queue through verified completion.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
+              gap: "0.85rem",
+              alignItems: "stretch",
+            }}
+          >
+            {HEALTHCARE_RCM_STEPS.map((s, idx) => (
+              <div
+                key={s.step}
+                style={{
+                  background: idx === 1 || idx === 2 ? "#EAF4EF" : "#FFFFFF",
+                  border: `1px solid ${idx === 1 || idx === 2 ? "#176B61" : "#CFD9D3"}`,
+                  borderRadius: 9,
+                  padding: "1rem",
+                  display: "grid",
+                  gap: "0.45rem",
+                  alignContent: "start",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ fontSize: "0.875rem", color: "#176B61" }}>{s.step}</strong>
+                  {idx < 5 && <ArrowRight size={14} color="#52645A" aria-hidden="true" />}
+                </div>
+                <p style={{ margin: 0, fontSize: "0.8125rem", color: "#102F29", lineHeight: 1.45 }}>
+                  {s.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="ed-close">
+        <div className="ed-wrap">
+          <h2>Bring a commitment from your delivery operation.</h2>
+          <Link className="ed-btn" href="/landing/contact">
+            Discuss your delivery environment <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
     </EditorialPage>
   );
 }

@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExecutionDemo } from "./ExecutionDemo";
@@ -141,23 +142,14 @@ describe("Drive execution island", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
-  it("explains Drive's proposed lifecycle and changes the mechanism by example", () => {
+  it("explains Drive's proposed workspace and changes the mechanism by example", () => {
     render(<DrivePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Make your enterprise expertise executable.",
+      /Your enterprise knows how to work/,
     );
-    expect(screen.getByText("Drive product concept")).toBeVisible();
-    for (const step of [
-      "Capture",
-      "Simplify",
-      "Compose",
-      "Execute",
-      "Assure",
-      "Improve",
-    ]) {
-      expect(
-        screen.getByRole("heading", { name: step }),
-      ).toBeVisible();
+    expect(screen.getAllByText(/Invoice matching/).length).toBeGreaterThan(0);
+    for (const nav of ["Overview", "Knowledge", "Expertise", "Workflows", "Execution", "Evaluations", "Connections"]) {
+      expect(screen.getByRole("button", { name: nav })).toBeVisible();
     }
     expect(
       screen.getByRole("heading", { name: "Deterministic rules" }),

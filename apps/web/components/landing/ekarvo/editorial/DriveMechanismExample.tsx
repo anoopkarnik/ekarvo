@@ -49,7 +49,7 @@ export function DriveMechanismExample() {
   const selected = routes[index]!;
 
   return (
-    <div className="ed-drive-route" aria-label="Illustrative processing routes">
+    <div className="ed-drive-route" aria-label="Example processing routes">
       <div className="ed-choice" role="group" aria-label="Choose an example">
         {routes.map(({ title }, option) => (
           <button

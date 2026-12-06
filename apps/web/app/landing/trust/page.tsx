@@ -7,62 +7,69 @@ import {
 } from "@/components/landing/ekarvo/editorial/Editorial";
 import { AutonomySpectrum } from "@/components/landing/ekarvo/editorial/AutonomySpectrum";
 import { Disclosure } from "@/components/landing/ekarvo/marketing/Disclosure";
+import "@/components/landing/ekarvo/kinetic/kinetic.css";
 import styles from "@/components/landing/ekarvo/editorial/trust.module.css";
 
 export const metadata = createSeoMetadata({
   title: "Trust and control — Ekarvo",
   description:
-    "Set the limits of delegated work and establish the evidence needed to verify a result.",
+    "Intelligence with enterprise control. Define what technology can access, what it can do and when people must remain involved.",
   pathname: "/landing/trust",
 });
 
-const review = [
+const considerations = [
   [
     "Data protection",
-    "Identify the minimum data each workflow needs and agree where it can be processed, who can see it and how long it is retained.",
+    "Limit workflow inputs to the minimum records required and agree where processing occurs and how long outputs are kept.",
   ],
   [
-    "Identity and scope",
-    "Map access to account, team and job responsibilities. Review which people can act and which can see sensitive evidence.",
+    "Identity and access",
+    "Enforce tenant workspace, user identity and role boundaries so operational data stays compartmentalized.",
   ],
   [
-    "Execution authority",
-    "Name the approver and fix the permitted actions, systems, time window and budget before work begins.",
+    "Execution permissions",
+    "Name the approver and fix permitted applications, write limits and time windows before actions proceed.",
   ],
   [
-    "Evaluation and evidence",
-    "Define acceptance criteria in advance. Inspect sample results, verify against the source and keep uncertain results open.",
+    "Human oversight",
+    "Assign accountable owners for exception queues, stop conditions and discretionary financial adjustments.",
   ],
   [
-    "Oversight and exceptions",
-    "Assign an owner for stop conditions, ambiguous cases and approvals outside the agreed limits.",
+    "Evaluations",
+    "Verify behavior against agreed business rules and sample audits prior to expanding workflow scope.",
   ],
   [
-    "Recovery and resilience",
-    "Decide when to retry, when to reconcile with the underlying system and when an operator must step in.",
+    "Exception management",
+    "Hold conflicting fields or missing receipts open visibly for specialist review rather than silently closing items.",
+  ],
+  [
+    "Recovery",
+    "Pause queued execution cleanly, inspect submitted steps and reconcile open items without corrupting downstream ledgers.",
   ],
 ] as const;
 
 export default function TrustPage() {
   return (
     <EditorialPage active="Trust">
+      {/* P7.1 — Hero */}
       <EditorialHero
-        title="Make authority explicit."
-        lead="Agree who can act, where their authority ends and what proves the work is complete. The control model starts with the workflow and its consequences."
+        title="Intelligence with enterprise control."
+        lead="Define what technology can access, what it can do and when people must remain involved."
       />
 
+      {/* P7.2 & P7.3 — Authority Boundary & Assurance */}
       <AutonomySpectrum />
 
-      <section className={`ed-wrap ed-section ${styles.control}`}>
+      {/* P7.4 — Enterprise Considerations (7 compact sections) */}
+      <section className={`ed-wrap ed-section ed-rule ${styles.control}`}>
         <div>
-          <h2>What to review before a pilot.</h2>
+          <h2>Enterprise governance considerations.</h2>
           <p>
-            Give the operating owner, technology team and reviewer the same
-            criteria for a safe trial.
+            Give the operating owner, technology team and reviewer one explicit record of permitted access and oversight.
           </p>
         </div>
         <dl>
-          {review.map(([title, detail]) => (
+          {considerations.map(([title, detail]) => (
             <div key={title}>
               <dt>{title}</dt>
               <dd>{detail}</dd>
@@ -75,8 +82,7 @@ export default function TrustPage() {
         <div>
           <h2>When the outcome is uncertain.</h2>
           <p>
-            Agree how to investigate and recover before giving a workflow
-            authority to act.
+            Agree how to investigate and recover before giving any workflow permission to act.
           </p>
         </div>
         <div className={styles.recovery}>
@@ -85,10 +91,7 @@ export default function TrustPage() {
             question="What happens when evidence is missing?"
           >
             <p>
-              Completion cannot be established. For example, if a system sends a
-              request and receives no receipt, keep the work open. The owner
-              checks the receiving system for the expected state before deciding
-              whether another attempt is safe.
+              Completion cannot be established. For example, if a request receives no confirmation receipt, the work item remains open until the receiving system is checked.
             </p>
           </Disclosure>
           <Disclosure
@@ -96,8 +99,7 @@ export default function TrustPage() {
             question="Can an action always be stopped?"
           >
             <p>
-              Pausing prevents new dispatches. Check whether any work already in
-              progress took effect and record what still needs to be resolved.
+              Pausing immediately halts new dispatches while recording any work already submitted for operator reconciliation.
             </p>
           </Disclosure>
           <Disclosure
@@ -105,8 +107,7 @@ export default function TrustPage() {
             question="What happens when the scope changes?"
           >
             <p>
-              Confirm the new target, limits and expected result with the
-              decision owner. Material changes require fresh approval.
+              Material updates to targets, thresholds or permitted actions require explicit sign-off from the decision owner.
             </p>
           </Disclosure>
         </div>
@@ -114,17 +115,12 @@ export default function TrustPage() {
 
       <section className={styles.implemented}>
         <div className="ed-wrap ed-section">
-          <h2>Controls you can inspect in Pulse.</h2>
+          <h2>Controls verified inside Pulse today.</h2>
           <p>
-            Pulse checks access by workspace, account and role. Selected
-            operating interventions record approvals and can be verified against
-            observations after the review window closes. A verification attempt
-            with insufficient observed records remains open.
+            Pulse enforces tenant workspace, account and role authorization across every session, logs intervention approvals and leaves unverified attempts open rather than assuming success.
           </p>
           <p>
-            The autonomy spectrum illustrates the proposed controls for broader
-            execution. Confirm availability and permitted scope for the workflow
-            you want to evaluate.
+            Broader workflow delegation for Ekarvo Drive is designed around the same explicit perimeter, owner sign-off and verified receipt model.
           </p>
           <Link href="/landing/legal/privacy-policy">
             Read the website privacy notice

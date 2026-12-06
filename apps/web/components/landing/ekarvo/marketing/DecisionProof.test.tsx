@@ -63,7 +63,7 @@ describe("Pulse product flow", () => {
   it("renders the public Pulse exhibit and independently compares three decisions", () => {
     render(<PulsePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Know what you can deliver before you commit.",
+      "Run the operation with the whole picture.",
     );
     expect(
       screen.getByRole("navigation", { name: "Main navigation" }),
@@ -73,8 +73,8 @@ describe("Pulse product flow", () => {
       screen.getByRole("img", { name: /^Pulse Decision Lab/ }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Try a decision" }),
-    ).toHaveAttribute("href", "#workflow-example");
+      screen.getByRole("link", { name: "Explore capabilities" }),
+    ).toHaveAttribute("href", "#capabilities-carousel");
     expect(
       screen
         .getAllByRole("link", { name: "Request a private demo" })
@@ -84,12 +84,16 @@ describe("Pulse product flow", () => {
             "/landing/contact?product=operations-os",
         ),
     ).toBe(true);
-    for (const objective of [
-      "Deliver reliably",
-      "Develop capacity",
-      "Grow profitably",
+    for (const tab of [
+      "Plan",
+      "Deliver",
+      "Perform",
+      "Assure",
+      "Develop",
+      "Economics",
+      "Transform",
     ]) {
-      expect(screen.getByRole("heading", { name: objective })).toBeVisible();
+      expect(screen.getByRole("tab", { name: tab })).toBeVisible();
     }
     expect(screen.getByText("80 units uncovered")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Phase the start" }));

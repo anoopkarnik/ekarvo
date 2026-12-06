@@ -265,7 +265,7 @@ test("forced graphics failure leaves complete static story and source artwork", 
   await page.goto("/landing/products/operations-os");
   await expect(page.locator('main img[src*="/images/public-products/"]').first()).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Know what you can deliver before you commit." }),
+    page.getByRole("heading", { name: "Run the operation with the whole picture." }),
   ).toBeVisible();
 });
 

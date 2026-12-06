@@ -40,7 +40,7 @@ export function EditorialPage({
       <main id="main-content" tabIndex={-1}>
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter editorial />
     </div>
   );
 }

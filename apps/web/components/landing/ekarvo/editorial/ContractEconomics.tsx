@@ -29,15 +29,30 @@ function ContributionBar({
   cost: number;
 }) {
   const contribution = revenue - cost;
+  const lostRevenue = Math.max(0, 100 - revenue);
   return (
     <div className="ed-econ-row">
       <strong>{title}</strong>
-      <div className="ed-econ-bar" aria-hidden="true">
-        <div style={{ width: `${cost}%` }}>{cost}</div>
-        <div style={{ width: `${contribution}%` }}>{contribution}</div>
+      <div className="ed-econ-bar" aria-hidden="true" style={{ width: "100%", height: 34 }}>
+        <div style={{ width: `${cost}%`, transition: "width 450ms ease" }}>{cost}</div>
+        <div style={{ width: `${contribution}%`, transition: "width 450ms ease" }}>{contribution}</div>
+        {lostRevenue > 0 && (
+          <div
+            style={{
+              width: `${lostRevenue}%`,
+              background: "#F5EDE0",
+              color: "#7B5624",
+              transition: "width 450ms ease",
+              borderLeft: "1px dashed #BD9254",
+            }}
+          >
+            −{lostRevenue}
+          </div>
+        )}
       </div>
       <small>
         {revenue} revenue · {cost} cost · {contribution} contribution
+        {lostRevenue > 0 ? ` · ${lostRevenue} lost revenue` : ""}
       </small>
     </div>
   );
@@ -50,10 +65,11 @@ export function ContractEconomics() {
   const contribution = contract.revenue - contract.cost;
   const change =
     ((contribution - startingContribution) / startingContribution) * 100;
+
   return (
-    <div className="ed-exhibit ed-econ">
+    <div className="ed-exhibit ed-econ" style={{ display: "grid", gap: "1rem" }}>
       <fieldset>
-        <legend>Compare contract terms</legend>
+        <legend>Compare contract terms on an example engagement</legend>
         <div className="ed-choice">
           {contracts.map(({ name }, i) => (
             <button
@@ -71,18 +87,18 @@ export function ContractEconomics() {
         <p className="ed-econ-key">
           <span>Operating cost</span>
           <span>Contribution</span>
+          <span>Lost revenue</span>
         </p>
         <ContributionBar title="Current operation" {...baseline} />
-        <ContributionBar title="After the same cost reduction" {...contract} />
+        <ContributionBar title="After transformation (cost reduced 75 -> 65)" {...contract} />
         <p className="ed-econ-change">
-          <strong>
+          <strong style={{ fontSize: "2.35rem", letterSpacing: "-0.04em", color: "#102F29" }}>
             {change > 0 ? "+" : "−"}
             {Math.abs(change)}%
           </strong>{" "}
           contribution <span>{contract.assumption}</span>
         </p>
       </div>
-      <p className="ed-caption">Illustrative example in normalized units.</p>
       <noscript>
         <p>
           Under fixed revenue, contribution rises from 25 to 35, a 40% increase.

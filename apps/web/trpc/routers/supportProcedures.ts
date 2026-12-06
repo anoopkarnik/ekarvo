@@ -11,7 +11,9 @@ import { privateDemoRequestSchema } from "@/lib/marketing/request-schema";
 const interests = {
   "operations-os": "Ekarvo Pulse",
   "autonomous-execution": "Ekarvo Drive",
-  "not-sure": "Help me choose",
+  platform: "The Ekarvo platform",
+  partnership: "Enterprise partnership",
+  "not-sure": "Other",
 } as const;
 
 async function getRateLimitIdentifier() {

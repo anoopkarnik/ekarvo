@@ -40,21 +40,26 @@ test("Required asset failures follow the configured origin on another port", asy
   expect(failedAssets).toEqual([`${origin}/required.png`]);
 });
 
-test("Products exposes both product destinations and carries the same commitment through six stages", async ({ page }) => {
+test("Products exposes both product destinations and interactive Pulse, Drive, conversation and outcome chapters", async ({ page }) => {
   await page.goto("/landing/products");
-  const hero = page.locator(".ed-relay");
+  const hero = page.locator(".ek-hero-stage");
   await expect(hero.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute("href", "/landing/products/operations-os");
   await expect(hero.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
   await expect(page.locator("main").getByRole("link", { name: "Request a private demo" }).first()).toBeVisible();
-  const story = page.locator(".ed-story");
-  await expect(story.getByRole("button", { name: "Previous" })).toBeDisabled();
-  await story.getByRole("button", { name: "Next" }).press("Enter");
-  await expect(story.getByRole("button", { name: "Plan", exact: true })).toHaveAttribute("aria-current", "step");
-  await expect(story.getByRole("heading", { name: "Find capacity that can take the work." })).toBeVisible();
-  await story.getByRole("button", { name: "Verify", exact: true }).press("Space");
-  await expect(story.getByText("Evidence", { exact: true })).toHaveAttribute("data-current", "true");
-  await story.getByRole("button", { name: "Next" }).click();
-  await expect(story.getByRole("button", { name: "Next" })).toBeDisabled();
+
+  // P1.2: Controlled two-product exhibition switching
+  await page.getByRole("tab", { name: "Ekarvo Drive" }).click();
+  await expect(page.getByText("Put enterprise expertise to work.")).toBeVisible();
+  await page.getByRole("tab", { name: "Ekarvo Pulse" }).click();
+  await expect(page.getByText("See the whole operation.")).toBeVisible();
+
+  // P1.3: Execution breadth scenario selector
+  await page.getByRole("button", { name: "Reconcile an invoice" }).click();
+  await expect(page.getByText("Voucher #INV-912")).toBeVisible();
+
+  // P1.4: Conversation workspace proposal staging
+  await page.getByRole("button", { name: "Stage proposal" }).click();
+  await expect(page.getByRole("button", { name: "Staged for approval" })).toBeVisible();
 });
 
 test("Products has both paths without JavaScript at mobile width", async ({ browser, baseURL }) => {
@@ -62,10 +67,10 @@ test("Products has both paths without JavaScript at mobile width", async ({ brow
   try {
     const page = await context.newPage();
     await page.goto("/landing/products");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scale delivery, not just headcount.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Scale delivery/);
     await expect(page.getByRole("link", { name: "Explore Ekarvo Pulse" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Explore Ekarvo Drive" })).toBeVisible();
-    await expect(page.getByText("Check the outcome against the commitment.")).toBeVisible();
+    await expect(page.getByText("Two products. One connected operation.")).toBeVisible();
   } finally { await context.close(); }
 });
 
@@ -78,14 +83,14 @@ test("Approach models two outcomes from the same cost reduction", async ({ page 
   await expect(exhibit.getByText("100 revenue · 65 cost · 35 contribution")).toBeVisible();
 });
 
-test("Platform switches emphasis within the same six-layer map", async ({ page }) => {
+test("Platform switches emphasis across Operations, Execution and Governance modes", async ({ page }) => {
   await page.goto("/landing/platform");
-  const modes = page.getByRole("group", { name: "Explore the architecture" });
-  for (const mode of ["Business", "Technology", "Governance"]) {
+  const modes = page.getByRole("group", { name: "Explore platform mode" });
+  for (const [mode, count] of [["Operations", 6], ["Execution", 11], ["Governance", 8]] as const) {
     const button = modes.getByRole("button", { name: mode });
     await button.click();
     await expect(button).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator('[data-highlight="true"]')).toHaveCount(6);
+    await expect(page.locator('[data-highlight="true"]')).toHaveCount(count);
   }
 });
 
@@ -329,7 +334,7 @@ test("private demo validates entries, retries safely and confirms accepted reque
   await page.getByLabel("Business email").fill("demo@example.test");
   await page.getByLabel("Organization").fill("Example Operations");
   await page.getByLabel("Role", { exact: true }).fill("Delivery lead");
-  await page.getByLabel("Operational problem").fill("Plan an illustrative delivery change.");
+  await page.getByLabel("Operational challenge").fill("Plan an illustrative delivery change.");
 
   const rpc = /\/api\/trpc\/support\.requestPrivateDemo(?:\?|$)/;
   let firstId: string;
@@ -369,11 +374,12 @@ test("Pulse previews a capacity response and keeps the private demo scoped to Pu
 
 test("Drive illustrates the mechanism choice and links to the report simulation", async ({ page }) => {
   await page.goto("/landing/products/autonomous-execution#capabilities");
-  await page.getByRole("button", { name: "Free-text response" }).press("Enter");
-  await expect(page.getByText("AI-assisted preparation", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Policy exception" }).click();
-  await expect(page.getByText("Human judgment", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Run the report simulation" })).toHaveAttribute("href", "/landing/demo#execution");
+  const capabilities = page.locator("#capabilities");
+  await capabilities.getByRole("button", { name: "Free-text response" }).press("Enter");
+  await expect(capabilities.getByText("AI-assisted preparation", { exact: true })).toBeVisible();
+  await capabilities.getByRole("button", { name: "Policy exception" }).click();
+  await expect(capabilities.getByText("Human judgment", { exact: true })).toBeVisible();
+  await expect(capabilities.getByRole("link", { name: "Run the report simulation" })).toHaveAttribute("href", "/landing/demo#execution");
 });
 
 test("Trust explains the authorized boundary and retains recovery links", async ({ page }) => {
