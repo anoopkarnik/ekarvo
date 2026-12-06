@@ -1,62 +1,56 @@
-import React, { Suspense } from "react";
-import { ArrowDown } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
 import {
-  ContactWorkflowEntry,
-  ContactWorkflowForm,
-} from "@/components/landing/ekarvo/marketing/ContactWorkflowForm";
-const title = "Discuss a workflow — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+  EditorialHero,
+  EditorialPage,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { PrivateDemoForm } from "@/components/landing/ekarvo/editorial/PrivateDemoForm";
+import styles from "@/components/landing/ekarvo/editorial/private-demo.module.css";
+
+export const metadata = createSeoMetadata({
+  title: "Request a Private Demo — Ekarvo",
   description:
-    "Ekarvo connects operational insight to accountable outcomes through Ekarvo Pulse and Ekarvo Drive.",
+    "Walk through one delivery decision with the Ekarvo team, from operating constraints to the evidence you need to act.",
   pathname: "/landing/contact",
 });
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
-export default function ContactPage() {
+
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ product?: string | string[] }>;
+}) {
+  const { product } = await searchParams;
+  const interest =
+    product === "operations-os" || product === "autonomous-execution"
+      ? product
+      : "not-sure";
   return (
-    <MarketingShell>
-      <section className="container form-layout contact-landing">
-        <div className="contact-introduction">
-          <p className="product-category">START WITH THE WORK</p>
-          <h1>
-            What would you <br />
-            like to change?
-          </h1>
-          <p className="lead">
-            Describe the work you want to complete and what would count as a
-            successful result.
-          </p>
-          <ul className="check-list">
-            <li>Identify the workflow and its owner.</li>
-            <li>Describe the current constraint.</li>
-            <li>Define a measurable result.</li>
-          </ul>
-          <p className="small-copy muted contact-reassurance">
-            Your brief stays on this computer. Save it here or download a copy
-            to use in your next conversation.
-          </p>
-          <a
-            className="text-link micro-press"
-            href="/downloads/workflow-brief.txt"
-            download
-          >
-            Download a blank brief <Icon icon={ArrowDown} />
-          </a>
-        </div>
-        <div>
-          <Suspense fallback={<ContactWorkflowForm />}>
-            <ContactWorkflowEntry />
-          </Suspense>
+    <EditorialPage>
+      <EditorialHero
+        title="Request a private demo."
+        lead="Bring a delivery decision you’re facing. We’ll use synthetic data to walk through the options, the trade-offs and the evidence you’d need to act."
+      />
+      <section className="ed-wrap ed-section" aria-label="Demo request details">
+        <div className={styles.layout}>
+          <div>
+            <h2>Start with one workflow.</h2>
+            <ul className={styles.notes}>
+              <li>
+                <strong>Assess a commitment</strong>See whether the team can
+                take on new work within its capacity and service obligations.
+              </li>
+              <li>
+                <strong>Respond to a shortfall</strong>Compare a staffing move
+                and overtime before deciding which teams absorb the change.
+              </li>
+              <li>
+                <strong>Evaluate an execution step</strong>Discuss what could be
+                assisted or automated and what evidence would prove completion.
+              </li>
+            </ul>
+          </div>
+          <PrivateDemoForm interest={interest} />
         </div>
       </section>
-    </MarketingShell>
+    </EditorialPage>
   );
 }

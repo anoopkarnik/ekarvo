@@ -1,170 +1,155 @@
-import React from "react";
+import Link from "next/link";
+import { ArrowUpRight, Download } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { marketingHref } from "@/components/landing/ekarvo/marketing/navigation";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
-import { ArrowUpRight } from "lucide-react";
+import {
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+  productPaths,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import "../platform-company.css";
 
-const title = "Our vision — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Company — Ekarvo",
   description:
-    "Ekarvo’s vision: enterprises define outcomes and intelligent systems deliver them. Meet the thinking behind accountable autonomous operations.",
+    "The Autonomous Execution Company. Ekarvo is building intelligent delivery infrastructure starting with India’s enterprise delivery ecosystem.",
   pathname: "/landing/company",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
-
 export default function CompanyPage() {
   return (
-    <MarketingShell active="Company">
-      <section className="company-editorial-hero">
-        <div className="container">
-          <p className="product-category">THE AUTONOMOUS EXECUTION COMPANY</p>
-          <h1>
-            Responsibility <br />
-            <span>belongs to people.</span>
-          </h1>
-          <div className="company-judgment">
-            <p>
-              We believe enterprises should define the result and retain
-              authority over consequential decisions.
-            </p>
-            <blockquote>
-              “The system may coordinate the work. <br />A person stays
-              accountable for the result.”
-            </blockquote>
-            <p className="judgment-label">THE PRINCIPLE BEHIND EKARVO</p>
-          </div>
-          <div className="outcome-rule" aria-hidden="true"></div>
+    <EditorialPage active="Company">
+      <div className="ed-company-hero">
+        <EditorialHero
+          title="India built a delivery economy by scaling human expertise."
+          lead="The next opportunity is to scale that expertise through intelligence."
+        />
+      </div>
+
+      <figure
+        className="ed-wrap ed-company-flow"
+        aria-label="Enterprise expertise guides people, software and AI toward an accepted outcome"
+      >
+        <div className="ed-company-flow-node">
+          <span>Source</span>
+          <strong>Enterprise expertise</strong>
+          <p>Procedures, policy and judgment.</p>
+        </div>
+        <svg
+          className="ed-company-branch"
+          viewBox="0 0 100 180"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 90H35 C62 90 44 30 72 30H100 M0 90H100 M35 90 C62 90 44 150 72 150H100"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <ul className="ed-company-flow-lanes">
+          <li>People</li>
+          <li>Software</li>
+          <li>AI</li>
+        </ul>
+        <svg
+          className="ed-company-branch"
+          viewBox="0 0 100 180"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 30H28 C56 30 38 90 65 90H100 M0 90H100 M0 150H28 C56 150 38 90 65 90"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <div className="ed-company-flow-node">
+          <span>Result</span>
+          <strong>Accepted outcome</strong>
+          <p>Measured against the work promised.</p>
+        </div>
+      </figure>
+
+      <section className="ed-wrap ed-section ed-split">
+        <h2>
+          What changes when a team can deliver more with the same expertise?
+        </h2>
+        <div>
+          <p>
+            India’s delivery ecosystem already knows how to run precise,
+            high-volume operations across clients and markets. Managed services
+            teams, BPM providers, capability centres and shared services bring
+            the process knowledge, supervision and quality controls that make
+            the work reliable.
+          </p>
+          <p>
+            AI can add capacity to that system. The commercial result still
+            depends on the service commitment, the operating cost and what the
+            customer pays for. A cost reduction can improve contribution under
+            fixed fees and reduce it when revenue falls with billed staffing.
+          </p>
+          <Link className="ed-link" href="/landing/approach">
+            Explore the economics <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       </section>
-      <section className="company-human-chapter">
-        <figure className="company-photograph">
-          <picture>
-            <source
-              media="(max-width:650px)"
-              srcSet="/images/company/human-judgment-small.webp"
-            />
-            <img
-              src="/images/company/human-judgment.webp"
-              width="1800"
-              height="1200"
-              loading="lazy"
-              decoding="async"
-              alt="A person climbs a quiet stairway toward daylight, framed by concrete walls."
-            />
-          </picture>
-          <figcaption className="container">
-            <p className="company-statement">
-              Work moves across people, systems and decisions.{" "}
-              <em>Responsibility should move with it.</em>
-            </p>
-            <a
-              className="photo-credit"
-              href="https://unsplash.com/photos/3tOdzLcyVww"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Photograph by MAK / Unsplash <Icon icon={ArrowUpRight} />
-            </a>
-          </figcaption>
-        </figure>
-      </section>
-      <section className="marketing-section quiet-section">
-        <div className="container marketing-copy-columns">
+
+      <section className="ed-wrap ed-section ed-rule ed-split">
+        <div>
+          <h2>The idea behind Ekarvo</h2>
+          <p>
+            Decide what delivery requires before choosing how to execute it.
+            Ekarvo is building intelligent delivery infrastructure that puts the
+            commitment, the way work gets done and the result in the same
+            operating picture.
+          </p>
+        </div>
+        <dl className="ed-capability-list">
           <div>
-            <p className="product-category">OUR PURPOSE</p>
-            <h2>
-              Close the gap
-              <br />
-              between intent
-              <br />
-              and outcome.
-            </h2>
+            <dt>
+              <Link href={productPaths.pulse}>Pulse</Link>
+            </dt>
+            <dd>
+              Decide how to deliver using demand, qualified capacity, service,
+              quality and economics.
+            </dd>
           </div>
           <div>
-            <p>
-              Enterprise operations hold extraordinary knowledge. Too often,
-              that knowledge is divided across tools, teams and handoffs.
-            </p>
-            <p>
-              Ekarvo’s direction brings operational context, controlled
-              execution and evidence together. The ambition is a world where
-              enterprises define outcomes and intelligent systems deliver them.
-            </p>
+            <dt>
+              <Link href={productPaths.drive}>Drive</Link>
+            </dt>
+            <dd>
+              Apply reviewed expertise to approved work with the right mix of
+              people, software and AI. Drive is shown as a product concept.
+            </dd>
           </div>
+          <div>
+            <dt>
+              <Link href="/landing/platform">Shared platform</Link>
+            </dt>
+            <dd>
+              Make expertise reusable and connect authority and evidence across
+              the work.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="ed-wrap ed-section ed-rule ed-split">
+        <h2>Build a delivery model that improves with the work.</h2>
+        <div>
+          <p>
+            Start with a recurring commitment. Compare the options, agree who
+            can act and review what happened. Over time, each verified result
+            can inform the next commitment and sharpen the expertise that
+            supports it.
+          </p>
+          <a className="ed-link" href="/downloads/ekarvo-delivery-overview.txt" download>
+            Download the public overview{" "}
+            <Download size={16} aria-hidden="true" />
+          </a>
         </div>
       </section>
-      <section className="marketing-section container">
-        <div className="marketing-heading">
-          <h2>Start with operating intelligence and build toward autonomy.</h2>
-          <p>Two distinct products serve a connected long-term vision.</p>
-        </div>
-        <div className="marketing-copy-columns">
-          <article>
-            <h3>Ekarvo Pulse</h3>
-            <p>
-              Our initial focus is enterprise operations: the connection between
-              commitments, capacity, work, quality and economics.
-            </p>
-            <a
-              className="product-link"
-              href={marketingHref("/products/operations-os")}
-            >
-              Explore Ekarvo Pulse <Icon icon={ArrowUpRight} />
-            </a>
-          </article>
-          <article>
-            <h3>Ekarvo Drive</h3>
-            <p>
-              The next direction brings bounded enterprise workflows under a
-              clear outcome, explicit authority and evidence of completion.
-            </p>
-            <a
-              className="product-link"
-              href={marketingHref("/products/autonomous-execution")}
-            >
-              Explore Ekarvo Drive <Icon icon={ArrowUpRight} />
-            </a>
-          </article>
-        </div>
-      </section>
-      <section className="marketing-section quiet-section">
-        <div className="container marketing-copy-columns">
-          <h2>Our way of building.</h2>
-          <ol className="marketing-steps-list">
-            <li>
-              Start with a problem that matters to the person who owns it.
-            </li>
-            <li>Make the work simpler before making it autonomous.</li>
-            <li>Keep human authority and accountability explicit.</li>
-            <li>Measure the result. Learn from the evidence.</li>
-          </ol>
-        </div>
-      </section>
-      <MarketingCTA
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-        title="Build the next chapter of operations."
-        body="Start a conversation about the work you want to change."
-      />
-    </MarketingShell>
+      <EditorialClose title="Discuss the next commitment you need to deliver." />
+    </EditorialPage>
   );
 }

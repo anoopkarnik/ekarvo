@@ -60,7 +60,7 @@ export const sendInvitationEmail = async (email: string, inviteUrl: string, comp
   });
 }
 
-export const sendSupportEmail = async (subject:string,body:string) => {
+export const sendSupportEmail = async (subject: string, body: string, idempotencyKey?: string) => {
   const resend = getResendClient()
   if (!resend) {
     warnEmailSkipped(subject, "support");
@@ -74,7 +74,7 @@ export const sendSupportEmail = async (subject:string,body:string) => {
       to: to,
       subject,
       text: body
-  });
+  }, idempotencyKey ? { idempotencyKey } : undefined);
   return response;
 };
 

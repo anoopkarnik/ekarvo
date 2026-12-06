@@ -1,131 +1,70 @@
-import React from "react";
-import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { marketingHref } from "@/components/landing/ekarvo/marketing/navigation";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { SpatialScene } from "@/components/landing/ekarvo/marketing/SpatialScene";
+import { createSeoMetadata } from "@/lib/seo";
+import {
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { PlatformMap } from "@/components/landing/ekarvo/editorial/PlatformMap";
+import "../platform-company.css";
 
-const title = "The platform — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Platform — Ekarvo",
   description:
-    "Intelligence, Execution and Assurance. The shared foundation behind Ekarvo Pulse and Ekarvo Drive.",
+    "Explore how the proposed Ekarvo platform connects enterprise work, reusable expertise, execution and assurance.",
   pathname: "/landing/platform",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
-
 export default function PlatformPage() {
   return (
-    <MarketingShell active="Platform">
-      <section className="platform-landing">
-        <header className="container platform-masthead">
-          <p className="product-category">THE SHARED FOUNDATION</p>
-          <h1>
-            A shared foundation. <br />
-            <span>Built to connect.</span>
-          </h1>
-          <p className="lead">
-            Intelligence, Execution and Assurance connect the products through a
-            consistent view of work, authority and evidence.
-          </p>
-        </header>
-        <div
-          className="container architecture-key"
-          aria-label="Architecture relationships"
-        >
-          <span>Source data</span>
-          <span>Models</span>
-          <span>Decisions</span>
-          <span>Controls</span>
-          <span>Interfaces</span>
-          <span>Evidence</span>
-        </div>
-        <figure className="platform-blueprint">
-          <SpatialScene
-            mode="platform"
-            eager
-            label="A connected signal links operating intelligence, controlled execution and assurance."
-          />
-          <figcaption className="container definition-row platform-layer-notes">
-            <article>
-              <h2>Intelligence</h2>
-              <p>
-                Understand the objective, operating context and constraints.
-                Connect recommendations to source evidence.
-              </p>
-            </article>
-            <article>
-              <h2>Execution</h2>
-              <p>
-                Coordinate permitted actions, human approvals and the handoffs
-                between systems.
-              </p>
-            </article>
-            <article>
-              <h2>Assurance</h2>
-              <p>
-                Govern authority, preserve the evidence and evaluate completion
-                across the lifecycle.
-              </p>
-            </article>
-          </figcaption>
-        </figure>
-      </section>
-      <section className="marketing-section quiet-section platform-manifesto">
-        <div className="container editorial-feature">
-          <div>
-            <p className="product-category">A FOUNDATION FOR BOTH PRODUCTS</p>
-            <h2>Connected by design.</h2>
-            <p>
-              Ekarvo Pulse brings the operating picture together. Ekarvo Drive
-              organizes a defined path to completion. The same principles
-              connect both: consistent definitions, explicit authority and
-              traceable evidence.
-            </p>
-            <a className="product-link" href={marketingHref("/products")}>
-              Meet the products <Icon icon={ArrowUpRight} />
-            </a>
-          </div>
-        </div>
-      </section>
-      <section className="marketing-section container">
-        <div className="marketing-copy-columns">
-          <div>
-            <p className="product-category">THE INTEGRATION APPROACH</p>
-            <h2>Your systems in a shared operating context.</h2>
-          </div>
-          <ol className="marketing-steps-list">
-            <li>Preserve the source of truth and its definitions.</li>
-            <li>Validate data quality before recommending an action.</li>
-            <li>Separate permission to read from permission to change.</li>
-            <li>
-              Agree the supported scope and integration path for each workflow.
-            </li>
-          </ol>
-        </div>
-      </section>
-      <MarketingCTA
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
+    <EditorialPage active="Platform">
+      <EditorialHero
+        title="One intelligence environment for the enterprise."
+        lead="Pulse and Drive share a model of the work, the expertise it needs, the authority to act and the evidence that shows what happened."
       />
-    </MarketingShell>
+      <div className="ed-wrap">
+        <h2 className="sr-only">Explore the platform architecture</h2>
+        <PlatformMap />
+      </div>
+      <section className="ed-wrap ed-section ed-split">
+        <div>
+          <h2>Keep control where it belongs.</h2>
+          <p>
+            Start with the systems and operating teams that already own the
+            work. Agree which records are authoritative, which actions are
+            allowed and who handles exceptions.
+          </p>
+          <Link className="ed-link" href="/landing/trust">
+            Explore trust and controls{" "}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+        <dl className="ed-capability-list">
+          <div>
+            <dt>System of record</dt>
+            <dd>
+              Preserve source definitions and identifiers so work and outcomes
+              can be reconciled.
+            </dd>
+          </div>
+          <div>
+            <dt>Access boundary</dt>
+            <dd>
+              Scope reading, recommendations and changes independently for each
+              workflow.
+            </dd>
+          </div>
+          <div>
+            <dt>Integration scope</dt>
+            <dd>
+              Validate data access, supported connections and evidence
+              requirements before execution.
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <EditorialClose title="Bring the systems behind your workflow." />
+    </EditorialPage>
   );
 }

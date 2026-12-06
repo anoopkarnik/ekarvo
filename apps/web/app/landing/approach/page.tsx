@@ -1,185 +1,158 @@
-import React from "react";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  CircleAlert,
+  Download,
+  FileCheck2,
+} from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { marketingHref } from "@/components/landing/ekarvo/marketing/navigation";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import { SpatialScene } from "@/components/landing/ekarvo/marketing/SpatialScene";
-import { StoryPlate } from "@/components/landing/ekarvo/marketing/StoryPlate";
+import {
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { ContractEconomics } from "@/components/landing/ekarvo/editorial/ContractEconomics";
 
-const title = "Our approach — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Our approach",
   description:
-    "Explore how Ekarvo defines an outcome, governs the work and verifies completion.",
+    "See why the same automation investment can produce different results under different delivery contracts.",
   pathname: "/landing/approach",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
-
-const anatomy = [
+const lifecycle = [
   [
-    "The result",
-    "What must be completed, for whom and within which boundaries.",
+    "Define the outcome",
+    "Agree on scope, acceptance, cost and the service deadline.",
   ],
   [
-    "The authority",
-    "Which actions are permitted, and which decisions need a person.",
+    "Remove unnecessary work",
+    "Eliminate duplicate checks and handoffs before changing how the work runs.",
   ],
   [
-    "The evidence",
-    "What proves completion and who owns an unresolved exception.",
+    "Apply expertise and context",
+    "Use the current procedure, case facts and client terms.",
   ],
-];
+  [
+    "Choose the simplest feasible method",
+    "Use human judgment, software rules or AI where each fits.",
+  ],
+  [
+    "Enforce authority",
+    "Keep approvals, write permissions and exceptions within agreed limits.",
+  ],
+  [
+    "Verify completion",
+    "Collect evidence against the original acceptance criteria.",
+  ],
+  [
+    "Improve from reviewed evidence",
+    "Use verified findings to revise the next plan or procedure.",
+  ],
+] as const;
 
 export default function ApproachPage() {
   return (
-    <MarketingShell active="Approach">
-      <section className="approach-landing">
-        <div className="container approach-masthead">
-          <p className="product-category">THE EKARVO APPROACH</p>
-          <h1>
-            Done is more <br />
-            than a status.
-          </h1>
+    <EditorialPage active="Approach">
+      <EditorialHero
+        title="More automation does not necessarily create a better operation."
+        lead="A step can get faster while the queue waits longer or the engagement earns less. Start with what the operation has to deliver."
+      >
+        <a className="ed-link" href="#contract-example">
+          Compare contract outcomes <ArrowDown size={16} aria-hidden="true" />
+        </a>
+      </EditorialHero>
+      <section className="ed-wrap" aria-labelledby="delivery-system">
+        <h2 id="delivery-system" className="sr-only">
+          From a faster task to a better delivery system
+        </h2>
+        <div className="ed-comparison">
           <div>
-            <p className="lead">
-              A completed outcome has a defined result, clear boundaries and
-              evidence that supports the claim.
-            </p>
-            <a className="product-link" href="#outcome-contract">
-              Inside an Outcome Contract <Icon icon={ArrowDown} />
-            </a>
+            <p>A local improvement</p>
+            <h3>One step runs faster.</h3>
+            <ol>
+              <li>
+                <Check aria-hidden="true" /> Prepare the claim
+              </li>
+              <li>
+                <CircleAlert aria-hidden="true" /> Quality review becomes the
+                bottleneck
+              </li>
+              <li>
+                <CircleAlert aria-hidden="true" /> Deadline and margin still
+                exposed
+              </li>
+            </ol>
+          </div>
+          <ArrowRight aria-hidden="true" className="ed-compare-arrow" />
+          <div>
+            <p>A delivery improvement</p>
+            <h3>The commitment guides the work.</h3>
+            <ol>
+              <li>
+                <Check aria-hidden="true" /> Plan the cutoff and review capacity
+                together
+              </li>
+              <li>
+                <Check aria-hidden="true" /> Route each step to the right method
+              </li>
+              <li>
+                <FileCheck2 aria-hidden="true" /> Compare accepted work and
+                contribution
+              </li>
+            </ol>
           </div>
         </div>
-        <div className="approach-record">
-          <SpatialScene
-            mode="evidence"
-            eager
-            label="A connected signal reaches the verification stage only after context, decision and action."
-          />
-        </div>
       </section>
-      <StoryPlate
-        eyebrow="THE RESULT COMES FIRST"
-        title="Give every decision a clear destination."
-        body="Define the outcome before work starts, so each action has a boundary and completion has a test."
-        stages={[
-          "Defined result",
-          "Permitted action",
-          "Evidence of completion",
-        ]}
-      />
-      <section className="marketing-section container">
-        <div className="outcome-steps">
-          <article className="outcome-step">
-            <h3>Define the result</h3>
-            <p>
-              Start with the outcome. Agree the scope, acceptance criteria and
-              accountable owner.
-            </p>
-          </article>
-          <article className="outcome-step">
-            <h3>Coordinate the work</h3>
-            <p>
-              Coordinate the work across approved systems and human decisions.
-              Keep exceptions in view.
-            </p>
-          </article>
-          <article className="outcome-step">
-            <h3>Verify completion</h3>
-            <p>
-              Evaluate the evidence against the criteria. Keep incomplete work
-              and uncertain results visible.
-            </p>
-          </article>
+      <section className="ed-wrap ed-section ed-split" id="contract-example">
+        <div>
+          <h2>Same cost reduction. Different contribution.</h2>
+          <p>
+            Reducing operating cost from 75 to 65 improves contribution when
+            revenue holds. If the customer pays for staffing and billable
+            capacity falls, revenue can fall by more than the cost savings.
+          </p>
         </div>
+        <ContractEconomics />
       </section>
       <section
-        className="marketing-section quiet-section"
+        className="ed-wrap ed-section ed-split ed-rule"
         id="outcome-contract"
       >
-        <div className="container">
-          <div className="marketing-heading">
-            <div>
-              <p className="product-category">THE OUTCOME CONTRACT</p>
-              <h2>
-                Clarity before
-                <br />
-                the first action.
-              </h2>
-            </div>
-            <p>
-              A shared definition of what must happen,
-              <br />
-              what may happen and what proves it happened.
-            </p>
-          </div>
-          <div className="principles-grid">
-            {anatomy.map(([title, body]) => (
-              <article key={title}>
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </article>
-            ))}
-          </div>
-          <a
-            className="product-link"
-            href="/downloads/outcome-contract.txt"
-            download
-          >
-            Download an example contract <Icon icon={ArrowDown} />
-          </a>
-        </div>
-      </section>
-      <section className="marketing-section container">
-        <div className="marketing-copy-columns">
-          <div>
-            <h2>
-              Make the distinction
-              <br />
-              that matters.
-            </h2>
-            <p className="lead">
-              An approved plan is not a measured improvement. A sent message is
-              not a resolved issue.
-            </p>
-          </div>
-          <div>
-            <p>
-              The outcome determines the work and the test for completion. That
-              is how the conversation moves from activity to accountability.
-            </p>
-            <p>
-              An Outcome Contract is a product specification for the workflow.
-              Commercial scope and commitments are agreed separately.
-            </p>
-            <a className="product-link" href={marketingHref("/trust")}>
-              Our control principles <Icon icon={ArrowUpRight} />
+        <div>
+          <h2>Define what counts as done before the work starts.</h2>
+          <p>
+            Agree on the inputs, permitted actions, approval limits and required
+            evidence. Assign someone to own exceptions when the result cannot be
+            verified.
+          </p>
+          <div className="ed-approach-links">
+            <a
+              className="ed-link"
+              href="/downloads/outcome-contract.txt"
+              download
+            >
+              Download the example contract{" "}
+              <Download size={16} aria-hidden="true" />
             </a>
+            <Link className="ed-link" href="/landing/trust">
+              Explore authority and oversight{" "}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </div>
+        <ol className="ed-list ed-lifecycle">
+          {lifecycle.map(([title, body]) => (
+            <li key={title}>
+              <strong>{title}</strong>
+              <p className="ed-muted">{body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
-      <MarketingCTA
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-      />
-    </MarketingShell>
+      <EditorialClose title="Test the approach on one commitment." />
+    </EditorialPage>
   );
 }

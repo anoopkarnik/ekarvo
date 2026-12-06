@@ -1,300 +1,230 @@
-import React from "react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ClipboardList,
+  FileCheck2,
+  Scale,
+  UsersRound,
+} from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { Disclosure } from "@/components/landing/ekarvo/marketing/Disclosure";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { SpatialScene } from "@/components/landing/ekarvo/marketing/SpatialScene";
-import { CapabilityAtlas } from "@/components/landing/ekarvo/marketing/CapabilityAtlas";
-import { ExecutionDemo } from "@/components/landing/ekarvo/marketing/ExecutionDemo";
-import "../../marketing-interactions.css";
-const title = "Ekarvo Drive — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+import {
+  DemoLink,
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { DriveMechanismExample } from "@/components/landing/ekarvo/editorial/DriveMechanismExample";
+import "../product-details.css";
+
+export const metadata = createSeoMetadata({
+  title: "Ekarvo Drive",
   description:
-    "Ekarvo Drive. Define an outcome, set the authority, and connect completion to evidence.",
+    "Explore how Drive is designed to turn reviewed business procedures into reusable expertise for governed execution.",
   pathname: "/landing/products/autonomous-execution",
 });
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
+
+const sources = [
+  { Icon: BookOpen, title: "Procedure", text: "How to review a claim packet" },
+  { Icon: Scale, title: "Policy", text: "When the action needs approval" },
+  {
+    Icon: UsersRound,
+    title: "Team judgment",
+    text: "Which exceptions need a specialist",
+  },
+];
+
+const applications = [
+  "Train a new hire",
+  "Guide an operator",
+  "Run repeatable checks",
+  "Prepare an AI-assisted summary",
+  "Run an explicitly authorized action",
+  "Evaluate a completed case",
+];
+
+const lifecycle = [
+  [
+    "Capture",
+    "Collect documented procedures and the judgment experienced staff use.",
+  ],
+  [
+    "Simplify",
+    "Remove unnecessary steps and make rules and exceptions explicit.",
+  ],
+  [
+    "Compose",
+    "Define the required result, eligibility and where a person must decide.",
+  ],
+  [
+    "Execute",
+    "Use a human, a dependable rule or an approved AI-assisted step.",
+  ],
+  [
+    "Assure",
+    "Review receipts and service or quality criteria before closing work.",
+  ],
+  [
+    "Improve",
+    "Review outcomes and revise the procedure before releasing a new version.",
+  ],
+] as const;
+
 export default function DrivePage() {
   return (
-    <MarketingShell active="Products">
-      <section className="execution-landing">
-        <div className="container execution-title">
-          <p className="product-category">
-            EKARVO DRIVE · AUTONOMOUS EXECUTION
-          </p>
-          <h1>
-            Set the result. <br />
-            Control the work.
-          </h1>
-          <p>
-            Specify what counts as done, which actions are permitted, and what
-            evidence will confirm completion.
-          </p>
-          <div className="actions">
-            <a
-              className="button"
-              href="/landing/contact?product=autonomous-execution"
-            >
-              Discuss a workflow <Icon icon={ArrowUpRight} />
-            </a>
-            <a className="product-link" href="#journey">
-              Discover the approach <Icon icon={ArrowDown} />
+    <EditorialPage active="Products">
+      <div className="ed-drive-detail">
+        <EditorialHero
+          title="Make your enterprise expertise executable."
+          lead="Ekarvo Drive is designed to turn reviewed procedures into reusable expertise for people, software and AI. Give every step a clear purpose, authority and evidence requirement."
+        >
+          <div className="ed-detail-actions">
+            <DemoLink product="drive" />
+            <a className="ed-link" href="#journey">
+              Explore the lifecycle <ArrowDown size={17} aria-hidden="true" />
             </a>
           </div>
-        </div>
-        <SpatialScene
-          mode="execution"
-          eager
-          label="A blue signal advances through defined work, authority, action and verification on a connected path."
-        />
-      </section>
-      <section className="marketing-section container reveal-up">
-        <p className="company-statement reveal-up">
-          The next chapter of enterprise operations starts with a better
-          question. <em>What needs to be done?</em>
-        </p>
-      </section>
-      <section className="example-section" id="workflow-example">
-        <div className="container example-layout reveal-stagger">
-          <div className="example-copy reveal-up">
-            <p className="product-category reveal-fade">ONE BOUNDED WORKFLOW</p>
-            <h2 className="reveal-up">
-              Move a request from intent to proven completion.
+        </EditorialHero>
+
+        <section
+          className="ed-wrap ed-drive-composition"
+          id="workflow-example"
+          aria-labelledby="drive-exhibit-heading"
+        >
+          <div className="ed-drive-exhibit-head">
+            <h2 id="drive-exhibit-heading">
+              One reviewed procedure, six applications.
             </h2>
-            <p className="reveal-up">
-              A request crosses teams and systems. Define its owner, due time,
-              permitted actions and acceptance checks. Route the work, pause for
-              approval where needed and assign exceptions to a person.
-            </p>
-            <p className="reveal-up">
-              A request is complete only when its agreed result is confirmed by
-              the right source and the required evidence is present.
-            </p>
-            <a
-              className="product-link micro-press reveal-up"
-              href="/landing/approach#outcome-contract"
-            >
-              See how the outcome is defined <Icon icon={ArrowUpRight} />
-            </a>
+            <span>Drive product concept</span>
           </div>
-          <div
-            className="example-panel example-panel-dark glass glass-3 reveal-up"
-            aria-label="Request execution workflow"
-          >
-            <p className="example-kicker reveal-fade">
-              ONE REQUEST · CLEAR ACCOUNTABILITY
-            </p>
-            <ol className="example-flow reveal-stagger">
-              <li className="reveal-up">
-                <span>DEFINE</span>
-                <strong>A clear result and a named owner.</strong>
-                <p>
-                  Set the scope, limits, permissions and test for completion.
-                </p>
-              </li>
-              <li className="reveal-up">
-                <span>EXECUTE</span>
-                <strong>Coordinated work within those limits.</strong>
-                <p>
-                  Seek approval for consequential actions. Send exceptions to
-                  the owner.
-                </p>
-              </li>
-              <li className="reveal-up">
-                <span>VERIFY</span>
-                <strong>Evidence against the agreed result.</strong>
-                <p>
-                  Confirm the outcome from the source. Missing evidence keeps
-                  the request open.
-                </p>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </section>
-      <section
-        className="marketing-section quiet-section reveal-stagger"
-        id="journey"
-      >
-        <div className="container reveal-stagger">
-          <div className="marketing-heading reveal-up">
-            <h2 className="reveal-up">
-              A defined result, with proof behind it.
-            </h2>
-            <p className="reveal-up">
-              Set the authority before work starts, then test completion against
-              the evidence that matters.
-            </p>
-          </div>
-          <div className="outcome-steps reveal-stagger">
-            <article className="outcome-step glass glass-2 micro-lift reveal-up">
-              <h3>Define the result.</h3>
-              <p>
-                Agree what done means. Specify the inputs, acceptance criteria,
-                owner and limits.
-              </p>
-            </article>
-            <article className="outcome-step glass glass-2 micro-lift reveal-up">
-              <h3>Coordinate the work.</h3>
-              <p>
-                Connect permitted actions and human decisions. Make exceptions
-                visible when the path changes.
-              </p>
-            </article>
-            <article className="outcome-step glass glass-2 micro-lift reveal-up">
-              <h3>Verify completion.</h3>
-              <p>
-                Check the result against its criteria. Preserve the evidence and
-                make uncertainty explicit.
-              </p>
-            </article>
-          </div>
-          <a
-            className="product-link micro-press reveal-up"
-            href="/landing/approach#outcome-contract"
-          >
-            Inside an Outcome Contract <Icon icon={ArrowUpRight} />
-          </a>
-        </div>
-      </section>
-      <section className="marketing-section container" id="capabilities">
-        <div className="marketing-heading">
-          <div>
-            <p className="product-category">EKARVO DRIVE CAPABILITIES</p>
-            <h2>From defined work to verified result.</h2>
-          </div>
-          <p>
-            Explore the proposed capabilities for design, execution,
-            orchestration, assurance and deployment.
-          </p>
-        </div>
-        <CapabilityAtlas initialSelection={{ product: "drive" }} />
-        <noscript>
-          <div className="example-panel">
-            <h3>Design. Execute. Orchestrate. Assure. Deploy.</h3>
-            <p>
-              Drive is designed to keep each step inside a defined scope, with
-              human decisions and evidence connected.
-            </p>
-            <a
-              className="product-link"
-              href="/landing/contact?product=autonomous-execution"
-            >
-              Discuss a workflow <Icon icon={ArrowUpRight} />
-            </a>
-          </div>
-        </noscript>
-      </section>
-      <section
-        className="marketing-section quiet-section"
-        id="execution"
-        aria-labelledby="execution-heading"
-      >
-        <div className="container">
-          <div className="marketing-heading">
-            <div>
-              <p className="product-category">Ekarvo Drive</p>
-              <h2 id="execution-heading">
-                From defined work
-                <br />
-                to verified completion.
-              </h2>
+          <div className="ed-drive-diagram">
+            <div className="ed-drive-sources">
+              <h3>Sources of expertise</h3>
+              <ul>
+                {sources.map(({ Icon, title, text }) => (
+                  <li key={title}>
+                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                    <div>
+                      <strong>{title}</strong>
+                      <span>{text}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <ArrowRight className="ed-drive-arrow" aria-hidden="true" />
             </div>
+            <div className="ed-drive-artifact">
+              <div>
+                <ClipboardList size={33} strokeWidth={1.4} aria-hidden="true" />
+                <span>Reviewed procedure</span>
+                <h3>Check and route a claim packet.</h3>
+              </div>
+              <ol>
+                <li>
+                  <Check size={17} aria-hidden="true" /> Check required
+                  information.
+                </li>
+                <li>
+                  <Check size={17} aria-hidden="true" /> Route exceptions to a
+                  reviewer.
+                </li>
+                <li>
+                  <Check size={17} aria-hidden="true" /> Record evidence before
+                  close.
+                </li>
+              </ol>
+              <ArrowRight className="ed-drive-arrow" aria-hidden="true" />
+            </div>
+            <div className="ed-drive-applications">
+              <h3>Apply the procedure</h3>
+              <ul>
+                {applications.map((application) => (
+                  <li key={application}>{application}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="ed-wrap ed-section ed-drive-lifecycle" id="journey">
+          <div className="ed-detail-section-intro">
+            <h2>How a procedure gets used and improved.</h2>
             <p>
-              Inspect the contract, run the simulation, decide whether to
-              approve report creation and test what happens when evidence is
-              missing.
+              The procedure defines the result, the decisions a person owns and
+              what a reviewer needs to see. Evidence from completed work informs
+              the next version.
             </p>
           </div>
-          <ExecutionDemo />
-        </div>
-      </section>
-      <section className="marketing-section container reveal-stagger">
-        <div className="marketing-heading reveal-up">
-          <h2 className="reveal-up">
-            Autonomy with
-            <br />a clear boundary.
-          </h2>
-        </div>
-        <div className="principles-grid reveal-stagger">
-          <article className="glass glass-2 micro-lift reveal-up">
-            <h3>Purpose before action.</h3>
+          <ol>
+            {lifecycle.map(([stage, detail], index) => (
+              <li key={stage}>
+                <span className="ed-drive-step" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3>{stage}</h3>
+                <p>{detail}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="ed-drive-route-band" id="capabilities">
+          <div className="ed-wrap ed-section">
+            <div className="ed-detail-section-intro">
+              <h2>Choose a method that fits the case.</h2>
+              <p>
+                A repeatable check has a different path from a free-text
+                response or a policy exception. Explore three proposed routes
+                for the same procedure.
+              </p>
+            </div>
+            <DriveMechanismExample />
+          </div>
+        </section>
+
+        <section
+          className="ed-wrap ed-section ed-split ed-drive-proof"
+          id="execution"
+        >
+          <div>
+            <h2>Evidence decides when work can close.</h2>
             <p>
-              A defined workflow, an accountable owner and a measurable unit of
-              completion.
+              Try the current browser simulation. Approve a reconciled exception
+              report, then see how a missing receipt affects completion.
             </p>
-          </article>
-          <article className="glass glass-2 micro-lift reveal-up">
-            <h3>Authority before execution.</h3>
-            <p>
-              Explicit permissions and human approval for consequential
-              decisions.
-            </p>
-          </article>
-          <article className="glass glass-2 micro-lift reveal-up">
-            <h3>Evidence before certainty.</h3>
-            <p>
-              Completion established by criteria, rather than an attempted
-              action or a confident answer.
-            </p>
-          </article>
-        </div>
-        <a className="product-link micro-press reveal-up" href="/landing/trust">
-          Explore trust and control <Icon icon={ArrowUpRight} />
-        </a>
-      </section>
-      <section
-        className="marketing-section container faq"
-        aria-labelledby="authority-heading"
-      >
-        <div className="marketing-heading">
-          <h2 id="authority-heading">Authority and approval</h2>
-        </div>
-        <Disclosure question="Objective and owner">
-          <p>
-            Prepare a report for 20 synthetic records. Owner: demo process
-            owner.
-          </p>
-        </Disclosure>
-        <Disclosure question="Acceptance and evidence">
-          <p>
-            Classify all 20 records, document exception reasons and verify a
-            receipt in the synthetic report destination. Unmatched records are
-            valid report contents.
-          </p>
-        </Disclosure>
-        <Disclosure question="Limits and escalation">
-          <p>
-            20 records, zero financial spend, this browser session only. Missing
-            evidence blocks completion and returns the issue to the demo process
-            owner.
-          </p>
-        </Disclosure>
-      </section>
-      <MarketingCTA
-        title="Start with an outcome worth defining."
-        body="Bring one workflow, its constraints and a clear definition of success."
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-      />
-    </MarketingShell>
+            <Link className="ed-link" href="/landing/demo#execution">
+              Run the report simulation{" "}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="ed-exhibit">
+            <FileCheck2 size={35} strokeWidth={1.4} aria-hidden="true" />
+            <h3>Exception report</h3>
+            <dl className="ed-capability-list">
+              <div>
+                <dt>Requested outcome</dt>
+                <dd>Classify the records and document the exceptions.</dd>
+              </div>
+              <div>
+                <dt>Approval point</dt>
+                <dd>Confirm the right to create the example report.</dd>
+              </div>
+              <div>
+                <dt>Evidence required</dt>
+                <dd>Reconcile record counts and confirm the receipt.</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <EditorialClose
+          product="drive"
+          title="Bring a procedure you want to make repeatable."
+        />
+      </div>
+    </EditorialPage>
   );
 }

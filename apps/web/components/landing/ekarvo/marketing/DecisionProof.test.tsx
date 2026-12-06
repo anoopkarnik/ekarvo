@@ -60,36 +60,50 @@ describe("Pulse product flow", () => {
       "Compare two possible responses.",
     );
   });
-  it("renders the source hierarchy, metadata and exact public route links", () => {
+  it("renders the public Pulse exhibit and independently compares three decisions", () => {
     render(<PulsePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "See the whole operation.",
+      "Know what you can deliver before you commit.",
     );
-    expect(screen.getByRole("banner")).toBeVisible();
+    expect(
+      screen.getByRole("navigation", { name: "Main navigation" }),
+    ).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();
-    for (const name of ["Products", "Approach", "Platform", "Trust", "Company"])
-      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("navigation", { name: "Ekarvo Pulse page sections" }),
+      screen.getByRole("img", { name: /^Pulse Decision Lab/ }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: /Discuss an operating decision/ }),
-    ).toHaveAttribute("href", "/landing/contact?product=operations-os");
+      screen.getByRole("link", { name: "Try a decision" }),
+    ).toHaveAttribute("href", "#workflow-example");
     expect(
-      screen.getByRole("link", { name: /Explore the shared platform/ }),
-    ).toHaveAttribute("href", "/landing/platform");
-    expect(
-      screen.getByRole("heading", {
-        name: "Capacity is short. Which response holds the commitment?",
-      }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("heading", { name: "See the work in context." }),
-    ).toBeVisible();
-    expect(metadata.title).toBe("Ekarvo Pulse — Ekarvo");
-    expect(metadata.description).toBe(
-      "Ekarvo Pulse. A connected operating picture for enterprise operations, from demand and capacity to quality and economics.",
+      screen
+        .getAllByRole("link", { name: "Request a private demo" })
+        .some(
+          (link) =>
+            link.getAttribute("href") ===
+            "/landing/contact?product=operations-os",
+        ),
+    ).toBe(true);
+    for (const objective of [
+      "Deliver reliably",
+      "Develop capacity",
+      "Grow profitably",
+    ]) {
+      expect(screen.getByRole("heading", { name: objective })).toBeVisible();
+    }
+    expect(screen.getByText("80 units uncovered")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Phase the start" }));
+    expect(screen.getByText("All 960 units covered")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use six hours of overtime" }),
     );
+    expect(screen.getByText("60 units still uncovered")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Test a hybrid plan" }));
+    expect(screen.getByText("₹42,000 modeled contribution")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Phase the start" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(metadata.title).toMatch(/^Ekarvo Pulse/);
     expect(metadata.alternates?.canonical).toContain(
       "/landing/products/operations-os",
     );

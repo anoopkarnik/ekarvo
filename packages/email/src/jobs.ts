@@ -11,7 +11,12 @@ const message = z.discriminatedUnion("template", [
   z.object({ template: z.literal("verification"), email: z.string(), url: z.string(), locale }),
   z.object({ template: z.literal("reset"), email: z.string(), url: z.string(), locale }),
   z.object({ template: z.literal("invitation"), email: z.string(), url: z.string(), company: z.string(), locale }),
-  z.object({ template: z.literal("support"), subject: z.string(), body: z.string() }),
+  z.object({
+    template: z.literal("support"),
+    subject: z.string(),
+    body: z.string(),
+    idempotencyKey: z.string().max(256).optional(),
+  }),
   z.object({
     template: z.literal("organization-invitation"),
     email: z.string(),
@@ -34,7 +39,9 @@ async function deliver(input: EmailMessage) {
     case "invitation":
       return sendInvitationEmail(input.email, input.url, input.company, input.locale);
     case "support":
-      return sendSupportEmail(input.subject, input.body);
+      return input.idempotencyKey
+        ? sendSupportEmail(input.subject, input.body, input.idempotencyKey)
+        : sendSupportEmail(input.subject, input.body);
     case "organization-invitation": {
       const { email, organizationName, inviterName, role, inviteUrl, locale } = input;
       return sendOrganizationInvitationEmail({ email, organizationName, inviterName, role, inviteUrl, locale });
@@ -53,5 +60,6 @@ export const emailJob = defineJob("email.send", message, async (input) => {
 
 /** Queues an email (or sends it right away when there is no job queue). */
 export function sendEmail(input: EmailMessage): Promise<void> {
-  return enqueue(emailJob, input);
+  const dedupeKey = input.template === "support" ? input.idempotencyKey : undefined;
+  return enqueue(emailJob, input, { dedupeKey });
 }

@@ -30,168 +30,35 @@ afterEach(() => {
 });
 
 const pages = [
-  {
-    Page: Approach,
-    name: "Approach",
-    title: "Done is more than a status.",
-    eyebrow: "THE EKARVO APPROACH",
-    scene: "evidence",
-    meta: approachMetadata,
-    seo: "Our approach — Ekarvo",
-    description:
-      "Explore how Ekarvo defines an outcome, governs the work and verifies completion.",
-    links: [
-      ["Inside an Outcome Contract", "#outcome-contract"],
-      ["Download an example contract", "/downloads/outcome-contract.txt"],
-      ["Our control principles", "/landing/trust"],
-    ],
-    headings: [
-      "Give every decision a clear destination.",
-      "Define the result",
-      "Coordinate the work",
-      "Verify completion",
-      "Clarity before the first action.",
-      "The result",
-      "The authority",
-      "The evidence",
-      "Make the distinction that matters.",
-    ],
-  },
-  {
-    Page: Platform,
-    name: "Platform",
-    title: "A shared foundation. Built to connect.",
-    eyebrow: "THE SHARED FOUNDATION",
-    scene: "platform",
-    meta: platformMetadata,
-    seo: "The platform — Ekarvo",
-    description:
-      "Intelligence, Execution and Assurance. The shared foundation behind Ekarvo Pulse and Ekarvo Drive.",
-    links: [["Meet the products", "/landing/products"]],
-    headings: [
-      "Intelligence",
-      "Execution",
-      "Assurance",
-      "Connected by design.",
-      "Your systems in a shared operating context.",
-    ],
-  },
-  {
-    Page: Trust,
-    name: "Trust",
-    title: "More autonomy needs clearer accountability.",
-    eyebrow: "CONFIDENCE, BY DESIGN",
-    scene: "trust",
-    meta: trustMetadata,
-    seo: "Trust and control — Ekarvo",
-    description:
-      "Ekarvo’s design principles for accountable execution: explicit authority, human oversight, clear evidence and bounded autonomy.",
-    links: [["Discuss your requirements", "/landing/contact"]],
-    headings: [
-      "Explicit permission.",
-      "An accountable decision.",
-      "A traceable result.",
-      "Authority follows the work.",
-      "Permission grows with definition.",
-      "Read within scope",
-      "Recommend a next step",
-      "Act after approval",
-      "Act within agreed limits",
-      "Coordinate a bounded workflow",
-      "Confidence comes from the details.",
-    ],
-  },
-  {
-    Page: Company,
-    name: "Company",
-    title: "Responsibility belongs to people.",
-    eyebrow: "THE AUTONOMOUS EXECUTION COMPANY",
-    scene: null,
-    meta: companyMetadata,
-    seo: "Our vision — Ekarvo",
-    description:
-      "Ekarvo’s vision: enterprises define outcomes and intelligent systems deliver them. Meet the thinking behind accountable autonomous operations.",
-    links: [
-      ["Explore Ekarvo Pulse", "/landing/products/operations-os"],
-      ["Explore Ekarvo Drive", "/landing/products/autonomous-execution"],
-    ],
-    headings: [
-      "Close the gap between intent and outcome.",
-      "Start with operating intelligence and build toward autonomy.",
-      "Ekarvo Pulse",
-      "Ekarvo Drive",
-      "Our way of building.",
-    ],
-  },
-];
+  [Approach, "Approach", "More automation does not necessarily create a better operation.", approachMetadata],
+  [Platform, "Platform", "One intelligence environment for the enterprise.", platformMetadata],
+  [Trust, "Trust", "Make authority explicit.", trustMetadata],
+  [Company, "Company", "India built a delivery economy by scaling human expertise.", companyMetadata],
+] as const;
 
-describe("source editorial routes", () => {
-  it.each(pages)(
-    "renders $name hierarchy, artwork, destinations and active navigation",
-    ({ Page, name, title, eyebrow, scene, links, headings }) => {
-      const { container } = render(<Page />);
-      const main = within(screen.getByRole("main"));
-      expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(title);
-      expect(main.getByText(eyebrow)).toBeInTheDocument();
-      for (const heading of headings)
-        expect(
-          main.getByRole("heading", { name: heading }),
-        ).toBeInTheDocument();
-      if (scene)
-        expect(
-          container.querySelector(`[data-world-mode="${scene}"]`),
-        ).toBeInTheDocument();
-      else
-        expect(
-          main.getByRole("img", {
-            name: "A person climbs a quiet stairway toward daylight, framed by concrete walls.",
-          }),
-        ).toHaveAttribute("src", "/images/company/human-judgment.webp");
-      for (const [label, href] of links)
-        expect(main.getByRole("link", { name: label })).toHaveAttribute(
-          "href",
-          href,
-        );
-      expect(
-        main.getByRole("link", { name: "Discuss a workflow" }),
-      ).toHaveAttribute("href", "/landing/contact");
-      expect(container.querySelector(".film-closing-art img")).toHaveAttribute(
-        "src",
-        "/images/cinematic/study-evidence-dark.webp",
-      );
-      expect(
-        within(
-          screen.getByRole("navigation", { name: "Main navigation" }),
-        ).getByRole("link", { name }),
-      ).toHaveAttribute("aria-current", "page");
-      for (const link of main.getAllByRole("link")) {
-        const href = link.getAttribute("href")!;
-        expect(
-          href.startsWith("#") ||
-            href.startsWith("/landing/") ||
-            href.startsWith("/downloads/") ||
-            href.startsWith("https://"),
-        ).toBe(true);
-      }
-    },
-  );
+describe("editorial routes", () => {
+  it.each(pages)("renders the %s route with a clear heading and active navigation", (Page, name, title, meta) => {
+    render(<Page />);
+    const main = within(screen.getByRole("main"));
+    expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(title);
+    expect(main.getAllByRole("link", { name: "Request a private demo" }).at(-1)).toHaveAttribute("href", "/landing/contact");
+    expect(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+    expect(meta.alternates?.canonical).toMatch(new RegExp(`/landing/${name.toLowerCase()}$`));
+  });
 
-  it.each(pages)(
-    "sets $name source metadata and its mapped canonical",
-    ({ name, meta, seo, description }) => {
-      expect(meta.title).toBe(seo);
-      expect(meta.description).toBe(description);
-      expect(meta.alternates?.canonical).toMatch(
-        new RegExp(`/landing/${name.toLowerCase()}$`),
-      );
-    },
-  );
+  it("changes contribution under fixed revenue with the same operating cost", () => {
+    render(<Approach />);
+    expect(screen.getByText("−40%", { exact: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fixed revenue" }));
+    expect(screen.getByText("+40%", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("100 revenue · 65 cost · 35 contribution")).toBeInTheDocument();
+  });
 
-  it("retains static contract anchor and download", () => {
+  it("retains the direct link to the outcome contract", () => {
     const markup = renderToStaticMarkup(<Approach />);
     expect(markup).toContain('id="outcome-contract"');
-    expect(markup).toContain('href="/downloads/outcome-contract.txt" download');
+    expect(markup).toContain('href="/downloads/outcome-contract.txt"');
   });
 });
 

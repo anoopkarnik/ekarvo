@@ -50,6 +50,7 @@ export const API_REGISTRY: ApiGroup[] = [
     label: "Support",
     calls: [
       { name: "sendSupportMessage", type: "mutation", access: "public" },
+      { name: "requestPrivateDemo", type: "mutation", access: "public" },
       { name: "subscribeToNewsletter", type: "mutation", access: "public" },
       { name: "chatWithSaaSAssistant", type: "mutation", access: "public" },
     ],

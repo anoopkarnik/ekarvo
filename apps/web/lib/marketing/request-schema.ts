@@ -34,6 +34,13 @@ export const workflowValuesSchema = z.object({
 export const contactRequestSchema = workflowValuesSchema.extend({
   requestId: requestIdSchema,
 });
+export const privateDemoRequestSchema = workflowValuesSchema.extend({
+  role: field(120, true),
+  product: z.enum(["operations-os", "autonomous-execution", "not-sure"]),
+  criteria: field(1000).optional().default(""),
+  requestId: z.uuidv4(),
+  website: field(0).optional().default(""),
+});
 export const deleteRequestSchema = z.object({
   id: requestIdSchema,
   token: requestIdSchema,

@@ -237,45 +237,25 @@ describe("Products carousel", () => {
 });
 
 describe("Products overview route", () => {
-  it("renders source masthead, map, principles, CTA, active Products navigation and mapped links", () => {
-    const { container } = render(<ProductsPage />);
+  it("places both products and the private demo action in the opening composition", () => {
+    render(<ProductsPage />);
     const main = within(screen.getByRole("main"));
-    expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "See the work.Carry it forward.",
-    );
-    expect(main.getByText("THE EKARVO PRODUCT FAMILY")).toBeInTheDocument();
-    expect(
-      main.getByRole("region", { name: "Connected product capabilities" }),
-    ).toBeInTheDocument();
-    for (const heading of [
-      "Connect the operation.",
-      "Coordinate execution.",
-      "Find the first step.",
-      "Which workflow should change first?",
-    ])
-      expect(main.getByRole("heading", { name: heading })).toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("navigation", { name: "Main navigation" }),
-      ).getByRole("link", { name: "Products" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(
-      main.getByRole("link", { name: "Explore the approach" }),
-    ).toHaveAttribute("href", "/landing/products/autonomous-execution");
-    expect(
-      main.getByRole("link", { name: "Discuss a workflow" }),
-    ).toHaveAttribute("href", "/landing/contact");
-    expect(container.querySelector(".film-closing-art img")).toHaveAttribute(
-      "src",
-      "/images/cinematic/study-evidence-dark.webp",
-    );
-  });
-  it("sets the source title, description and mapped canonical", () => {
-    expect(metadata.title).toBe("Products — Ekarvo");
-    expect(metadata.description).toBe(
-      "Meet Ekarvo Pulse and Ekarvo Drive. Two connected product directions for better enterprise operations.",
-    );
+    expect(main.getByRole("heading", { level: 1 })).toHaveTextContent("Scale delivery, not just headcount.");
+    expect(main.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute("href", "/landing/products/operations-os");
+    expect(main.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
+    expect(main.getAllByRole("link", { name: "Request a private demo" })[0]).toHaveAttribute("href", "/landing/contact");
+    const navigation = within(screen.getByRole("navigation", { name: "Main navigation" }));
+    expect(navigation.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
+    expect(navigation.getByRole("link", { name: "Industries" })).toHaveAttribute("href", "/landing/industries");
     expect(metadata.alternates?.canonical).toMatch(/\/landing\/products$/);
+  });
+
+  it("moves the same scenario to its next stage and keeps the verification distinct", () => {
+    render(<ProductsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
+    expect(screen.getByRole("button", { name: /^Plan$/ })).toHaveAttribute("aria-current", "step");
+    fireEvent.click(screen.getByRole("button", { name: /^Verify$/ }));
+    expect(screen.getByRole("heading", { name: "Check the outcome against the commitment." })).toBeInTheDocument();
+    expect(screen.getByText("Evidence", { exact: true })).toHaveAttribute("data-current", "true");
   });
 });

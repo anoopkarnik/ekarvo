@@ -141,43 +141,48 @@ describe("Drive execution island", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
-  it("renders source Drive hierarchy, mapped links, metadata and full banner", () => {
+  it("explains Drive's proposed lifecycle and changes the mechanism by example", () => {
     render(<DrivePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Set the result. Control the work.",
+      "Make your enterprise expertise executable.",
     );
-    for (const name of ["Products", "Approach", "Platform", "Trust", "Company"])
-      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Drive product concept")).toBeVisible();
+    for (const step of [
+      "Capture",
+      "Simplify",
+      "Compose",
+      "Execute",
+      "Assure",
+      "Improve",
+    ]) {
+      expect(
+        screen.getByRole("heading", { name: step }),
+      ).toBeVisible();
+    }
     expect(
-      screen.getByRole("heading", {
-        name: "A defined result, with proof behind it.",
-      }),
+      screen.getByRole("heading", { name: "Deterministic rules" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Free-text response" }));
+    expect(
+      screen.getByRole("heading", { name: "AI-assisted preparation" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Policy exception" }));
+    expect(
+      screen.getByRole("heading", { name: "Human judgment" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("heading", {
-        name: "From defined work to verified result.",
-      }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Inside an Outcome Contract" }),
-    ).toHaveAttribute("href", "/landing/approach#outcome-contract");
+      screen.getByRole("link", { name: "Run the report simulation" }),
+    ).toHaveAttribute("href", "/landing/demo#execution");
     expect(
       screen
-        .getAllByRole("link", { name: "Discuss a workflow" })
+        .getAllByRole("link", { name: "Request a private demo" })
         .some(
           (link) =>
             link.getAttribute("href") ===
             "/landing/contact?product=autonomous-execution",
         ),
     ).toBe(true);
-    expect(document.querySelector(".film-closing-art img")).toHaveAttribute(
-      "src",
-      "/images/cinematic/study-evidence-dark.webp",
-    );
-    expect(metadata.title).toBe("Ekarvo Drive — Ekarvo");
-    expect(metadata.description).toBe(
-      "Ekarvo Drive. Define an outcome, set the authority, and connect completion to evidence.",
-    );
+    expect(metadata.title).toMatch(/^Ekarvo Drive/);
     expect(metadata.alternates?.canonical).toContain(
       "/landing/products/autonomous-execution",
     );
