@@ -256,7 +256,7 @@ describe("Products overview route", () => {
     expect(screen.getByText("Put enterprise expertise to work.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Reconcile an invoice" }));
     expect(screen.getAllByText(/INV-912/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Stage proposal" }));
-    expect(screen.getByRole("button", { name: "Staged for approval" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
+    expect(screen.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
   });
 });

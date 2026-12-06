@@ -1,22 +1,77 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, RotateCcw, ShieldAlert } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  Activity,
+  ArrowUpRight,
+  BarChart3,
+  Bell,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  Compass,
+  FileCheck2,
+  GraduationCap,
+  Home,
+  Layers,
+  RotateCcw,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
 import type { SceneStageSpec } from "./types";
 import { useSceneLifecycle } from "./useSceneLifecycle";
 
 const STAGES: readonly SceneStageSpec[] = [
-  { id: "plan", label: "Shortfall located", caption: "Pulse flags 24 unallocated invoices against Northstar AP close.", at: 0 },
-  { id: "handoff", label: "Allocation approved", caption: "Pulse transfers approved allocation (+24 capacity) to Drive.", at: 0.42 },
-  { id: "reconciled", label: "Batch reconciled", caption: "Drive matches 118 invoices cleanly and holds 2 freight variances.", at: 0.84 },
+  {
+    id: "plan",
+    label: "Allocation identified",
+    caption: "Pulse surfaces 24 at-risk close items and queues an allocation of 120 units.",
+    at: 0,
+  },
+  {
+    id: "handoff",
+    label: "Approved allocation transfers",
+    caption: "Approved allocation moves from Pulse into Drive for invoice reconciliation.",
+    at: 0.34,
+  },
+  {
+    id: "reconciled",
+    label: "PO comparison & hold",
+    caption: "Drive verifies supplier, qty and base amount on INV-4082 while flagging ₹500 freight.",
+    at: 0.72,
+  },
 ] as const;
 
-const CLOSE_INTERVALS = [
-  { label: "09:00", demand: 20, base: 18 },
-  { label: "11:00", demand: 24, base: 20 },
-  { label: "13:00", demand: 28, base: 20 },
-  { label: "15:00", demand: 26, base: 20 },
-  { label: "16:30", demand: 22, base: 18 },
+const PULSE_NAV = [
+  { label: "Overview", Icon: Home, active: true },
+  { label: "Plan", Icon: Calendar, active: false },
+  { label: "Deliver", Icon: ClipboardList, active: false },
+  { label: "Perform", Icon: BarChart3, active: false },
+  { label: "Assure", Icon: FileCheck2, active: false },
+  { label: "Develop", Icon: GraduationCap, active: false },
+  { label: "Economics", Icon: TrendingUp, active: false },
+  { label: "Transform", Icon: Sparkles, active: false },
+] as const;
+
+const CHART_WEEKS = [
+  { label: "Mar 3", demand: 5500, capacity: 5560, util: 6320 },
+  { label: "Mar 10", demand: 5820, capacity: 5760, util: 6600 },
+  { label: "Mar 17", demand: 6010, capacity: 5940, util: 6910 },
+  { label: "Mar 24", demand: 6520, capacity: 6260, util: 7160 },
+  { label: "Mar 31", demand: 6040, capacity: 5960, util: 6980 },
+  { label: "Apr 7", demand: 6420, capacity: 6460, util: 7300 },
+] as const;
+
+const WORK_QUEUES = [
+  { queue: "Invoice matching", items: "1,248", sla: "> 98%", status: "At risk", warn: true },
+  { queue: "Payment approval", items: "312", sla: "> 99%", status: "On track", warn: false },
+  { queue: "Vendor setup", items: "96", sla: "> 98%", status: "On track", warn: false },
+  { queue: "Exceptions (review)", items: "287", sla: "< 2%", status: "Monitor", warn: true },
 ] as const;
 
 export function ConnectedHeroScene({
@@ -26,6 +81,8 @@ export function ConnectedHeroScene({
   forcedReducedMotion?: boolean;
   forcedStage?: number;
 }) {
+  const [exceptionApproved, setExceptionApproved] = useState(false);
+
   const lifecycle = useSceneLifecycle({
     stages: STAGES,
     durationMs: 6000,
@@ -35,336 +92,559 @@ export function ConnectedHeroScene({
   });
 
   const p = lifecycle.reducedMotion ? 1 : lifecycle.progress;
-  const stage = lifecycle.stageIndex;
-  const allocated = p >= 0.42 || lifecycle.reducedMotion;
-  const reconciled = stage >= 2 || lifecycle.reducedMotion;
-  const conduitT = Math.max(0, Math.min(1, (p - 0.35) / 0.25));
+  const transferActive = p >= 0.32 || lifecycle.reducedMotion;
+  const settled = lifecycle.stageIndex >= 2 || lifecycle.reducedMotion;
 
   return (
     <div
       ref={lifecycle.containerRef}
       className="ek-hero-stage"
       style={{ position: "relative", display: "block", paddingBlock: 0 }}
-      aria-label="Ekarvo Pulse operations workspace connected to Drive invoice reconciliation"
+      aria-label="Ekarvo Pulse operations command center connected to Drive invoice reconciliation"
     >
-      {/* Desktop 1280 x 560 Stage: Pulse 1000x530 at (20,15) + Drive 560x350 at (710,180) */}
       <div className="ek-hero-canvas-1280">
-        {/* Pulse 1000 x 530 Window */}
+        {/* LEFT / BACKGROUND: Genuine Pulse Operations Command Center (930 x 540) */}
         <section
-          aria-label="Ekarvo Pulse operations workspace"
+          aria-label="Ekarvo Pulse Operations Command Center"
           className="ek-hero-pulse-abs"
         >
-          {/* Authentic Pulse Top Application Bar & Suite Nav */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "0.62rem 1.05rem",
-              background: "#F5F7F6",
-              borderBottom: "1px solid #DCE3E8",
-              fontSize: "0.8125rem",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-              <strong style={{ color: "#102F29", fontSize: "0.875rem" }}>Ekarvo Pulse</strong>
-              <span style={{ color: "#52645A" }}>Northstar Logistics · Month-End AP Close</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
-              <div style={{ display: "flex", gap: "0.55rem", color: "#52645A", fontWeight: 550 }}>
-                <span style={{ color: "#0E796E", fontWeight: 700, borderBottom: "2px solid #0E796E" }}>Plan</span>
-                <span>Deliver</span>
-                <span>Assure</span>
-                <span>Economics</span>
-              </div>
-              <Link
-                href="/landing/products/operations-os"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.2rem",
-                  fontSize: "0.8125rem",
-                  fontWeight: 650,
-                  color: "#176B61",
-                  textDecoration: "none",
-                }}
-              >
-                Explore Ekarvo Pulse <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          <div style={{ padding: "0.95rem 1.15rem", display: "grid", gap: "0.85rem" }}>
-            {/* Reconciled Batch Metrics (120 Planned = 96 Base + 24 Drive = 118 Verified + 2 Held) */}
-            <div className="ek-metric-4">
-              {[
-                { label: "Planned close batch", value: "120 inv.", note: "Due 17:00 ledger cutoff" },
-                { label: "Available capacity", value: allocated ? "120 inv." : "96 inv.", note: allocated ? "96 staff + 24 Drive" : "24-invoice deficit flagged" },
-                { label: "Accepted outcomes", value: reconciled ? "118 inv." : "96 inv.", note: reconciled ? "PO + tax verified" : "Pending Drive match" },
-                { label: "Exception hold", value: "2 inv.", note: "+2.8% freight variance" },
-              ].map((m, i) => (
-                <div
-                  key={m.label}
+          <div className="ek-hero-pulse-shell" style={{ display: "grid", gridTemplateColumns: "168px minmax(0, 1fr)", height: "100%" }}>
+            {/* Live Pulse Left Sidebar */}
+            <div
+              className="ek-hero-pulse-aside"
+              style={{
+                background: "#0D2622",
+                color: "#CBE0D6",
+                padding: "0.95rem 0.7rem",
+                display: "flex",
+                flexDirection: "column",
+                gap: "1rem",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", paddingInline: "0.35rem" }}>
+                <span
+                  aria-hidden="true"
                   style={{
-                    padding: "0.55rem 0.72rem",
+                    width: 26,
+                    height: 26,
                     borderRadius: 6,
-                    background: i === 1 && allocated ? "#EAF4EF" : "#F8FAF9",
-                    border: `1px solid ${i === 1 && allocated ? "#0E796E" : "#DCE3E8"}`,
+                    background: "rgba(185, 220, 206, 0.14)",
+                    border: "1px solid rgba(185, 220, 206, 0.32)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#B9DCCE",
                   }}
                 >
-                  <div style={{ fontSize: "0.75rem", color: "#52645A" }}>{m.label}</div>
-                  <strong style={{ fontSize: "1.15rem", color: "#102F29", fontVariantNumeric: "tabular-nums" }}>
-                    {m.value}
-                  </strong>
-                  <div style={{ fontSize: "0.75rem", color: i === 3 ? "#7B5624" : "#0E796E", fontWeight: 600 }}>
-                    {m.note}
-                  </div>
+                  <Activity size={14} />
+                </span>
+                <div style={{ lineHeight: 1.15 }}>
+                  <strong style={{ display: "block", color: "#FFFFFF", fontSize: "0.875rem" }}>Pulse</strong>
+                  <span style={{ fontSize: "0.6875rem", color: "#A9C8BC" }}>Operating Intelligence</span>
                 </div>
-              ))}
-            </div>
-
-            {/* Demand vs. Qualified Capacity Interval Chart + Left Table Columns (all kept left of x=710 Drive overlay) */}
-            <div style={{ maxWidth: 650, display: "grid", gridTemplateColumns: "1.28fr 0.96fr", gap: "0.75rem" }}>
-              <div style={{ border: "1px solid #DCE3E8", borderRadius: 7, padding: "0.62rem 0.72rem", background: "#FFFFFF" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem", fontSize: "0.78rem", gap: "0.4rem" }}>
-                  <strong style={{ color: "#102F29" }}>Close demand vs. qualified capacity</strong>
-                  <span style={{ color: allocated ? "#0E796E" : "#7B5624", fontWeight: 650, whiteSpace: "nowrap" }}>
-                    {allocated ? "120 / 120 covered" : "13:00–16:30 gap"}
-                  </span>
-                </div>
-                <svg viewBox="0 0 540 150" width="100%" role="img" aria-label="Demand versus qualified capacity across five month-end close intervals">
-                  {[0, 15, 30].map((tick) => {
-                    const y = 122 - (tick / 32) * 98;
-                    return (
-                      <g key={tick}>
-                        <line x1={32} x2={526} y1={y} y2={y} stroke="#E5EBE7" strokeWidth={1} />
-                        <text x={26} y={y + 4} textAnchor="end" fill="#52645A" fontSize={12}>{tick}</text>
-                      </g>
-                    );
-                  })}
-                  {CLOSE_INTERVALS.map((iv, idx) => {
-                    const gx = 54 + idx * 94;
-                    const demH = (iv.demand / 32) * 98;
-                    const baseH = (iv.base / 32) * 98;
-                    const addUnits = iv.demand - iv.base;
-                    const addH = allocated ? (addUnits / 32) * 98 : 0;
-                    return (
-                      <g key={iv.label}>
-                        <rect x={gx} y={122 - demH} width={22} height={demH} rx={3} fill="#4869BB" />
-                        <rect x={gx + 26} y={122 - baseH} width={22} height={baseH} rx={3} fill="#0E796E" />
-                        {addH > 0 && (
-                          <rect x={gx + 26} y={122 - baseH - addH} width={22} height={addH} rx={2} fill="#176B61" stroke="#B9DCCE" strokeWidth={1} />
-                        )}
-                        <text x={gx + 24} y={142} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={550}>
-                          {iv.label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
               </div>
 
-              {/* Left-hand Queue & Service-Risk Stack (strictly inside 650px so 0% clipped by Drive) */}
-              <div style={{ display: "grid", gap: "0.44rem", alignContent: "start" }}>
-                <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#102F29" }}>Operational queues</div>
-                {[
-                  { q: "PO Three-Way Match", s: "96 base + 24 Drive", r: "On cutoff" },
-                  { q: "Freight Variance Desk", s: "2 invoices > 2.0%", r: "Held" },
-                  { q: "Vendor Tax Schedule", s: "Donor capacity intact", r: "100% safe" },
-                ].map((row, idx) => (
+              <nav aria-label="Pulse workspace navigation" style={{ display: "grid", gap: "0.2rem" }}>
+                {PULSE_NAV.map(({ label, Icon, active }) => (
                   <div
-                    key={row.q}
+                    key={label}
                     style={{
-                      padding: "0.46rem 0.58rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.55rem",
+                      padding: "0.42rem 0.58rem",
                       borderRadius: 6,
-                      background: idx === 0 && allocated ? "#EAF4EF" : "#F7F9F8",
-                      border: `1px solid ${idx === 0 && allocated ? "#0E796E" : "#DCE3E8"}`,
+                      background: active ? "rgba(185, 220, 206, 0.16)" : "transparent",
+                      color: active ? "#FFFFFF" : "#B8D0C5",
                       fontSize: "0.78rem",
+                      fontWeight: active ? 650 : 500,
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "0.35rem" }}>
-                      <strong style={{ color: "#102F29" }}>{row.q}</strong>
-                      <span style={{ color: idx === 1 ? "#7B5624" : "#0E796E", fontWeight: 650, whiteSpace: "nowrap" }}>{row.r}</span>
-                    </div>
-                    <div style={{ color: "#52645A", marginTop: "0.1rem" }}>{row.s}</div>
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </nav>
+
+              <div style={{ marginTop: "auto", padding: "0.5rem 0.4rem", borderTop: "1px solid rgba(185,220,206,0.16)", fontSize: "0.72rem", color: "#9CC2B3" }}>
+                <span>Northstar · Finance AP</span>
+              </div>
+            </div>
+
+            {/* Pulse Main Canvas */}
+            <div style={{ background: "#F9FBFA", padding: "0.85rem 1.05rem", display: "grid", gap: "0.68rem", alignContent: "start" }}>
+              {/* Application Bar */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                <div>
+                  <strong style={{ display: "block", fontSize: "1.0625rem", color: "#102F29", letterSpacing: "-0.02em" }}>
+                    Operations Command Center
+                  </strong>
+                  <span style={{ fontSize: "0.75rem", color: "#52645A" }}>
+                    Finance Operations · AP Close · Next 6 weeks
+                  </span>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                  <Link
+                    href="/landing/products/operations-os"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.2rem",
+                      fontSize: "0.75rem",
+                      fontWeight: 650,
+                      color: "#176B61",
+                      textDecoration: "none",
+                      marginRight: "0.25rem",
+                    }}
+                  >
+                    Explore Ekarvo Pulse <ArrowUpRight size={12} aria-hidden="true" />
+                  </Link>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.35rem",
+                      padding: "0.28rem 0.55rem",
+                      borderRadius: 6,
+                      border: "1px solid #D5DFD9",
+                      background: "#FFFFFF",
+                      fontSize: "0.75rem",
+                      color: "#102F29",
+                      fontWeight: 550,
+                    }}
+                  >
+                    <Calendar size={12} aria-hidden="true" /> Mar 3 – Apr 13, 2025
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 6,
+                      border: "1px solid #D5DFD9",
+                      background: "#FFFFFF",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#52645A",
+                    }}
+                  >
+                    <Search size={12} />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 6,
+                      border: "1px solid #D5DFD9",
+                      background: "#FFFFFF",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#52645A",
+                    }}
+                  >
+                    <Bell size={12} />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 999,
+                      background: "#102F29",
+                      color: "#FFFFFF",
+                      fontSize: "0.6875rem",
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    AS
+                  </span>
+                </div>
+              </div>
+
+              {/* 5 Authentic KPI Cards */}
+              <div className="ek-hero-kpi-5" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "0.55rem" }}>
+                {[
+                  { label: "Forecast work", val: "6,840", sub: "▲ +12% vs. prior period", tone: "#0E796E", alert: false },
+                  { label: "Qualified capacity", val: transferActive ? "6,805" : "6,685", sub: transferActive ? "▲ +120 units added" : "▲ +10% vs. prior", tone: "#0E796E", alert: false },
+                  { label: "Utilization", val: "87.8%", sub: "✓ Within target", tone: "#0E796E", alert: false },
+                  { label: "Service commitments", val: "103.6%", sub: "vs. 98% target", tone: "#52645A", alert: false },
+                  { label: "At risk", val: "24", sub: settled ? "1 exception held" : "Requires action", tone: "#7B5624", alert: true },
+                ].map((k) => (
+                  <div
+                    key={k.label}
+                    style={{
+                      background: k.alert ? "#FDF8EE" : "#FFFFFF",
+                      border: `1px solid ${k.alert ? "#DEC496" : "#DAE3DD"}`,
+                      borderRadius: 7,
+                      padding: "0.48rem 0.6rem",
+                    }}
+                  >
+                    <div style={{ fontSize: "0.6875rem", color: "#52645A" }}>{k.label}</div>
+                    <strong style={{ display: "block", fontSize: "1.18rem", color: k.alert ? "#7B5624" : "#102F29", fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>
+                      {k.val}
+                    </strong>
+                    <div style={{ fontSize: "0.6875rem", color: k.tone, fontWeight: 600 }}>{k.sub}</div>
                   </div>
                 ))}
               </div>
-            </div>
 
-            {/* Bottom Pulse Intervention Bar (460px left-aligned so conduit sits in open corridor to Drive) */}
-            <div
-              style={{
-                maxWidth: 460,
-                padding: "0.52rem 0.75rem",
-                borderRadius: 6,
-                background: allocated ? "#EAF4EF" : "#F5EDE0",
-                border: `1px solid ${allocated ? "#0E796E" : "#BD9254"}`,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "0.5rem",
-                fontSize: "0.78rem",
-              }}
-            >
-              <strong style={{ color: "#102F29" }}>
-                {allocated ? "Approved: Route +24 invoices to Drive" : "Intervention queued: +24 invoices"}
-              </strong>
-              <span style={{ color: allocated ? "#0E796E" : "#7B5624", fontWeight: 700, whiteSpace: "nowrap" }}>
-                {reconciled ? "118 verified · 2 held" : "Closing 24-unit gap"}
-              </span>
+              {/* Middle Row: Demand vs. Qualified Capacity Combo Chart + Service Risk (safely left of Drive overlay) */}
+              <div className="ek-hero-mid-2" style={{ display: "grid", gridTemplateColumns: "1.55fr 0.72fr", gap: "0.65rem", maxWidth: 660 }}>
+                <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 7, padding: "0.55rem 0.72rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem", fontSize: "0.75rem" }}>
+                    <strong style={{ color: "#102F29" }}>Demand vs. qualified capacity</strong>
+                    <span style={{ color: "#0E796E", fontWeight: 650 }}>6-week outlook</span>
+                  </div>
+                  <svg viewBox="0 0 430 132" width="100%" role="img" aria-label="Demand versus qualified capacity and utilization trend across six weeks">
+                    {[3000, 5000, 7000].map((v) => {
+                      const y = 104 - ((v - 2500) / 5200) * 86;
+                      return (
+                        <g key={v}>
+                          <line x1={32} x2={422} y1={y} y2={y} stroke="#E8EEEA" strokeWidth={1} />
+                          <text x={27} y={y + 3.5} textAnchor="end" fill="#52645A" fontSize={9.5}>{v.toLocaleString()}</text>
+                        </g>
+                      );
+                    })}
+                    {CHART_WEEKS.map((w, idx) => {
+                      const gx = 46 + idx * 62;
+                      const demH = ((w.demand - 2500) / 5200) * 86;
+                      const capVal = idx === 3 && transferActive ? w.capacity + 120 : w.capacity;
+                      const capH = ((capVal - 2500) / 5200) * 86;
+                      return (
+                        <g key={w.label}>
+                          <rect x={gx} y={104 - demH} width={15} height={demH} rx={2.5} fill="#102F29" />
+                          <rect x={gx + 18} y={104 - capH} width={15} height={capH} rx={2.5} fill="#176B61" />
+                          <text x={gx + 16} y={118} textAnchor="middle" fill="#495B51" fontSize={9.5}>{w.label}</text>
+                        </g>
+                      );
+                    })}
+                    {/* Utilization Line */}
+                    <polyline
+                      fill="none"
+                      stroke="#4D8F7F"
+                      strokeWidth={1.8}
+                      points={CHART_WEEKS.map((w, idx) => {
+                        const x = 62 + idx * 62;
+                        const y = 104 - ((w.util - 2500) / 5200) * 86;
+                        return `${x},${y}`;
+                      }).join(" ")}
+                    />
+                    {CHART_WEEKS.map((w, idx) => {
+                      const x = 62 + idx * 62;
+                      const y = 104 - ((w.util - 2500) / 5200) * 86;
+                      return <circle key={w.label} cx={x} cy={y} r={3} fill="#FFFFFF" stroke="#176B61" strokeWidth={1.6} />;
+                    })}
+                  </svg>
+                </div>
+
+                {/* Service Risk List (strictly left of Drive overlap at x=560) */}
+                <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 7, padding: "0.55rem 0.65rem", display: "grid", gap: "0.35rem", alignContent: "start" }}>
+                  <strong style={{ fontSize: "0.75rem", color: "#102F29" }}>Service risk</strong>
+                  {[
+                    { name: "AP close – North", pill: settled ? "Covered" : "At risk", warn: !settled },
+                    { name: "Vendor queries", pill: "On track", warn: false },
+                    { name: "Payment posting", pill: "On track", warn: false },
+                  ].map((r) => (
+                    <div key={r.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.3rem", fontSize: "0.72rem", padding: "0.3rem 0.4rem", borderRadius: 5, background: "#F7FAF8" }}>
+                      <span style={{ color: "#102F29", fontWeight: 550 }}>{r.name}</span>
+                      <span style={{ padding: "0.1rem 0.38rem", borderRadius: 4, background: r.warn ? "#F5EDE0" : "#E3F2EC", color: r.warn ? "#7B5624" : "#0E796E", fontWeight: 700, fontSize: "0.68rem" }}>
+                        {r.pill}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Bottom Row (kept left so Drive sits cleanly in front on right) */}
+              <div className="ek-hero-bot-2" style={{ display: "grid", gridTemplateColumns: "1.12fr 0.88fr", gap: "0.55rem", maxWidth: 428 }}>
+                <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 7, padding: "0.48rem 0.58rem", display: "grid", gap: "0.24rem" }}>
+                  <strong style={{ fontSize: "0.72rem", color: "#102F29" }}>Operational work queues</strong>
+                  {WORK_QUEUES.map((q) => (
+                    <div key={q.queue} style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: "0.35rem", fontSize: "0.68rem", alignItems: "center", paddingBlock: "0.12rem", borderBottom: "1px solid #EEF3F0" }}>
+                      <span style={{ color: "#102F29", fontWeight: 550 }}>{q.queue}</span>
+                      <span style={{ color: "#52645A", fontVariantNumeric: "tabular-nums" }}>{q.items}</span>
+                      <span style={{ color: q.warn ? "#7B5624" : "#0E796E", fontWeight: 650 }}>{q.status}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Recommended Actions Origin Card */}
+                <div style={{ background: "#FFFFFF", border: `1px solid ${transferActive ? "#176B61" : "#DAE3DD"}`, borderRadius: 7, padding: "0.48rem 0.58rem", display: "grid", gap: "0.3rem", alignContent: "start" }}>
+                  <strong style={{ fontSize: "0.72rem", color: "#102F29" }}>Recommended actions</strong>
+                  <div style={{ padding: "0.34rem 0.45rem", borderRadius: 6, background: "#EAF4EF", border: "1px solid #B7D8C9", fontSize: "0.69rem" }}>
+                    <strong style={{ color: "#102F29", display: "block" }}>Allocate 120 units</strong>
+                    <span style={{ color: "#495B51" }}>Cover AP close peak</span>
+                  </div>
+                  <div style={{ padding: "0.3rem 0.45rem", borderRadius: 6, background: "#F7F9F8", fontSize: "0.68rem", color: "#52645A" }}>
+                    Rebalance · 80 auto
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Precision Connecting Path from Pulse Allocation Bar -> Drive Foreground Window */}
+        {/* Curved Connector Conduit between Pulse Approved Allocation & Drive Invoice */}
         <svg
-          viewBox="0 0 1280 560"
+          viewBox="0 0 1280 570"
           aria-hidden="true"
           className="ek-hero-conduit-svg"
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 4 }}
         >
-          <path
-            d="M 498 486 L 710 486"
+          <motion.path
+            d="M 548 395 C 584 395, 594 432, 622 432"
             fill="none"
             stroke="#176B61"
             strokeWidth={2.2}
             strokeLinecap="round"
+            initial={false}
+            animate={{ pathLength: transferActive ? 1 : 0.2 }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
           />
-          <circle
-            cx={498 + (710 - 498) * conduitT}
-            cy={486}
-            r={5.5}
+          <motion.circle
+            cx={622}
+            cy={432}
+            r={4.5}
             fill="#176B61"
+            initial={false}
+            animate={{ scale: settled ? 1 : 0.6, opacity: transferActive ? 1 : 0.4 }}
+            transition={{ duration: 0.35 }}
           />
         </svg>
 
+        {/* Single Shared-Element Animation: Approved Allocation moves from Pulse to Drive bridge */}
         <div
           className="ek-hero-bridge"
           style={{
             position: "absolute",
-            left: 604,
-            top: 466,
-            transform: "translate(-50%, 0)",
-            zIndex: 6,
-            pointerEvents: "none",
+            left: transferActive ? 452 : 395,
+            top: transferActive ? 344 : 418,
+            zIndex: 7,
+            transition: lifecycle.reducedMotion ? "none" : "left 700ms cubic-bezier(0.22, 1, 0.36, 1), top 700ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
-          <div
+          <motion.div
+            layoutId="approved-allocation-handoff"
             style={{
               background: "#102F29",
               color: "#FFFFFF",
-              border: "1.5px solid #176B61",
-              borderRadius: 6,
-              padding: "0.34rem 0.72rem",
+              border: "1.5px solid #2A7C6F",
+              borderRadius: 8,
+              padding: "0.42rem 0.78rem",
               fontSize: "0.8125rem",
               fontWeight: 650,
-              boxShadow: "0 10px 24px rgba(16, 47, 41, 0.2)",
+              boxShadow: "0 14px 32px rgba(13, 38, 34, 0.24)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.45rem",
               whiteSpace: "nowrap",
             }}
           >
-            Approved allocation · +24 inv.
-          </div>
+            <CheckCircle2 size={15} color="#8FE2C4" aria-hidden="true" />
+            <span>Approved allocation</span>
+            <span style={{ color: "#B9DCCE", fontWeight: 550 }}>· INV-4082</span>
+          </motion.div>
         </div>
 
-        {/* Drive 560 x 350 Foreground Window at (710, 180) */}
+        {/* RIGHT / FOREGROUND: Drive / Invoice reconciliation (615 x 380) */}
         <section
-          aria-label="Drive invoice reconciliation"
+          aria-label="Drive / Invoice reconciliation"
           className="ek-hero-drive-abs"
         >
+          {/* Dark Forest Window Titlebar */}
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              padding: "0.68rem 1rem",
+              padding: "0.55rem 0.9rem",
               background: "#0D2622",
               color: "#FFFFFF",
-              borderBottom: "1px solid #244A42",
+              fontSize: "0.8125rem",
             }}
           >
-            <strong style={{ fontSize: "0.875rem" }}>Drive / Invoice reconciliation</strong>
-            <Link
-              href="/landing/products/autonomous-execution"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.2rem",
-                fontSize: "0.8125rem",
-                fontWeight: 650,
-                color: "#B9DCCE",
-                textDecoration: "none",
-              }}
-            >
-              Explore Ekarvo Drive <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <Layers size={14} color="#8FE2C4" aria-hidden="true" />
+              <strong>Drive / Invoice reconciliation</strong>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+              <span
+                style={{
+                  padding: "0.14rem 0.5rem",
+                  borderRadius: 999,
+                  background: "rgba(185, 220, 206, 0.16)",
+                  border: "1px solid rgba(185, 220, 206, 0.34)",
+                  color: "#B9DCCE",
+                  fontSize: "0.72rem",
+                  fontWeight: 650,
+                }}
+              >
+                Execution
+              </span>
+              <Link
+                href="/landing/products/autonomous-execution"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.2rem",
+                  color: "#FFFFFF",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  textDecoration: "none",
+                }}
+              >
+                Explore Ekarvo Drive <ArrowUpRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
-          <div style={{ padding: "0.85rem", display: "grid", gap: "0.7rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 0.95fr", gap: "0.55rem" }} className="ek-drive-preview-grid">
-              {/* Document */}
-              <div style={{ padding: "0.58rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DCE3E8", fontSize: "0.8125rem", display: "grid", gap: "0.22rem" }}>
-                <strong style={{ color: "#102F29" }}>Invoice #INV-4082</strong>
-                <span style={{ color: "#52645A" }}>Apex Logistics · 120 u</span>
-                <span style={{ color: "#176B61", fontWeight: 650 }}>Base ₹1,42,500</span>
-                <span style={{ color: "#7B5624", fontWeight: 600 }}>Freight +2.8%</span>
+          <div style={{ padding: "0.72rem 0.85rem", display: "grid", gap: "0.65rem" }}>
+            {/* Three Interior Panes: Invoice | PO Comparison | Applied Expertise */}
+            <div className="ek-hero-drive-cols" style={{ display: "grid", gridTemplateColumns: "1.05fr 1.05fr 0.9fr", gap: "0.6rem" }}>
+              {/* Invoice Document */}
+              <div style={{ background: "#FFFFFF", border: "1px solid #D5DFD9", borderRadius: 7, padding: "0.55rem 0.65rem", fontSize: "0.72rem", display: "grid", gap: "0.32rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #E5ECE7", paddingBottom: "0.25rem", fontWeight: 650, color: "#176B61" }}>
+                  <span>Invoice</span>
+                  <span style={{ color: "#52645A" }}>Attachments (2)</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                  <strong style={{ fontSize: "0.875rem", color: "#102F29" }}>INVOICE</strong>
+                  <strong style={{ color: "#102F29" }}>INV-4082</strong>
+                </div>
+                <div style={{ color: "#52645A", fontSize: "0.6875rem" }}>
+                  Northstar Logistics Pvt. Ltd. · Mar 5, 2025 · PO-8841
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "0.24rem 0.35rem", background: "#F6F9F7", borderRadius: 4 }}>
+                  <span>Transportation (1)</span>
+                  <strong>₹48,000</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "0.24rem 0.35rem", background: "#F5EDE0", borderRadius: 4, color: "#7B5624", fontWeight: 650 }}>
+                  <span>Freight surcharge</span>
+                  <span>₹500</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #102F29", paddingTop: "0.25rem", fontSize: "0.78rem" }}>
+                  <strong>Total</strong>
+                  <strong>₹48,500</strong>
+                </div>
               </div>
-              {/* System Record */}
-              <div style={{ padding: "0.58rem", borderRadius: 6, background: "#EAF4EF", border: "1px solid #176B61", fontSize: "0.8125rem", display: "grid", gap: "0.22rem" }}>
-                <strong style={{ color: "#102F29" }}>ERP · PO #PO-8841</strong>
-                <span style={{ color: "#52645A" }}>GRN qty 120 = 120</span>
-                <span style={{ color: "#0E796E", fontWeight: 650 }}>118 matched cleanly</span>
-                <span style={{ color: "#7B5624", fontWeight: 600 }}>2 held &gt; 2% cap</span>
+
+              {/* Purchase Order Comparison */}
+              <div style={{ background: "#FFFFFF", border: "1px solid #D5DFD9", borderRadius: 7, padding: "0.55rem 0.65rem", fontSize: "0.71rem", display: "grid", gap: "0.3rem", alignContent: "start" }}>
+                <strong style={{ fontSize: "0.75rem", color: "#102F29" }}>Purchase order comparison</strong>
+                {[
+                  { field: "Supplier", inv: "Northstar", ok: true, res: "Match" },
+                  { field: "Quantity", inv: "1", ok: true, res: "Match" },
+                  { field: "Amount", inv: "₹48,000", ok: true, res: "Match" },
+                  { field: "Freight", inv: "₹500", ok: false, res: exceptionApproved ? "Approved" : "Exception" },
+                ].map((r) => (
+                  <div
+                    key={r.field}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr auto auto",
+                      gap: "0.35rem",
+                      alignItems: "center",
+                      padding: "0.24rem 0.35rem",
+                      borderRadius: 4,
+                      background: !r.ok && !exceptionApproved ? "#FDF6E9" : "#EAF4EF",
+                    }}
+                  >
+                    <span style={{ color: "#102F29", fontWeight: 550 }}>{r.field}</span>
+                    <span style={{ color: "#52645A" }}>{r.inv}</span>
+                    <span style={{ color: !r.ok && !exceptionApproved ? "#7B5624" : "#0E796E", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.15rem" }}>
+                      {(!r.ok && !exceptionApproved) ? null : <Check size={11} aria-hidden="true" />}
+                      {r.res}
+                    </span>
+                  </div>
+                ))}
               </div>
-              {/* Business Knowledge */}
-              <div style={{ padding: "0.58rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DCE3E8", fontSize: "0.8125rem", display: "grid", gap: "0.22rem" }}>
-                <strong style={{ color: "#102F29" }}>AP Policy v4.1</strong>
-                <span style={{ color: "#52645A" }}>Tolerance &plusmn;2.0%</span>
-                <span style={{ color: "#102F29", fontWeight: 600 }}>Ceiling ₹2,00,000</span>
-                <span style={{ color: "#7B5624", fontWeight: 600 }}>Controller gate</span>
+
+              {/* Applied Expertise Panel */}
+              <div style={{ background: "#F7FAF8", border: "1px solid #D5DFD9", borderRadius: 7, padding: "0.55rem 0.6rem", fontSize: "0.7rem", display: "grid", gap: "0.3rem", alignContent: "start" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.3rem", color: "#102F29", fontWeight: 700 }}>
+                  <Compass size={13} color="#176B61" aria-hidden="true" />
+                  <span>Applied expertise</span>
+                </div>
+                <span style={{ color: "#176B61", fontWeight: 650 }}>Invoice matching v3.2</span>
+                <div style={{ padding: "0.28rem 0.4rem", borderRadius: 5, background: "#FFFFFF", border: "1px solid #DAE3DD", display: "grid", gap: "0.18rem" }}>
+                  <strong style={{ color: "#102F29" }}>Approval requirements</strong>
+                  <span>☑ Match invoice &amp; PO</span>
+                  <span>☑ Variance ceiling ≤ 2%</span>
+                  <span style={{ color: exceptionApproved ? "#0E796E" : "#7B5624", fontWeight: 600 }}>
+                    {exceptionApproved ? "☑ Charge review signed" : "☐ Additional charge sign-off"}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Execution Result Strip */}
-            <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: "0.55rem" }} className="ek-drive-preview-grid">
-              <div style={{ padding: "0.55rem 0.7rem", borderRadius: 6, background: "#E3F2EC", color: "#102F29", fontSize: "0.8125rem", fontWeight: 650, display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                <CheckCircle2 size={15} color="#0E796E" aria-hidden="true" />
-                <span>118 invoices verified · Receipts stored</span>
+            {/* Bottom Exception Hold Alert & Action Button */}
+            <div
+              style={{
+                padding: "0.48rem 0.7rem",
+                borderRadius: 7,
+                background: exceptionApproved ? "#E3F2EC" : "#FDF6E9",
+                border: `1px solid ${exceptionApproved ? "#176B61" : "#D9B982"}`,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "0.65rem",
+                fontSize: "0.74rem",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: exceptionApproved ? "#102F29" : "#7B5624" }}>
+                {exceptionApproved ? <CheckCircle2 size={15} color="#0E796E" aria-hidden="true" /> : <ShieldAlert size={15} color="#7B5624" aria-hidden="true" />}
+                <span>
+                  <strong>{exceptionApproved ? "Exception reviewed: ₹500 freight cleared" : "Amount exception: ₹500 freight surcharge."}</strong>{" "}
+                  {exceptionApproved ? "Receipt logged for INV-4082." : "Not in purchase order. Review and approve."}
+                </span>
               </div>
-              <div style={{ padding: "0.55rem 0.7rem", borderRadius: 6, background: "#F5EDE0", color: "#7B5624", fontSize: "0.8125rem", fontWeight: 650, display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                <ShieldAlert size={15} color="#7B5624" aria-hidden="true" />
-                <span>2 held for Controller</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setExceptionApproved((v) => !v)}
+                style={{
+                  minHeight: 44,
+                  minWidth: 44,
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: 6,
+                  border: 0,
+                  background: "#102F29",
+                  color: "#FFFFFF",
+                  fontSize: "0.74rem",
+                  fontWeight: 650,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {exceptionApproved ? "Reset review" : "Review exception"}
+              </button>
             </div>
           </div>
         </section>
       </div>
 
-      {!lifecycle.reducedMotion && (
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
+      {/* Sequence Replay Strip */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", maxWidth: 1280, margin: "0.65rem auto 0", fontSize: "0.84rem", color: "#495B51" }}>
+        <span aria-live="polite">
+          {STAGES[lifecycle.stageIndex]?.caption}
+        </span>
+        {!lifecycle.reducedMotion && (
           <button
             type="button"
             onClick={lifecycle.replay}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.35rem",
-              minHeight: 44,
-              minWidth: 44,
-              padding: "0.45rem 0.85rem",
-              borderRadius: 999,
-              border: "1px solid #C7D1CA",
-              background: "transparent",
-              color: "#52645A",
-              fontSize: "0.8125rem",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            className="ek-seg-btn ek-seg-btn--light"
+            style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", minHeight: 44 }}
           >
-            <RotateCcw size={13} aria-hidden="true" /> Replay sequence
+            <RotateCcw size={14} aria-hidden="true" />
+            Replay sequence
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

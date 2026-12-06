@@ -1,0 +1,10 @@
+{
+  "status": "awaiting_gemini_tts_credentials",
+  "model": null,
+  "voices": {
+    "jordan": "Charon",
+    "ekarvo": "Aoede"
+  },
+  "generatedAt": null,
+  "turns": []
+}

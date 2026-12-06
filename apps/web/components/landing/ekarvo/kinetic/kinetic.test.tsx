@@ -4,7 +4,7 @@ import { ConnectedHeroScene } from "./ConnectedHeroScene";
 import { ProductExhibition } from "./ProductExhibition";
 import { ExpertiseAssembly } from "./ExpertiseAssembly";
 import { ExecutionFabric } from "./ExecutionFabric";
-import { MultimodalWorkspace } from "./MultimodalWorkspace";
+import { ConversationalIntelligence } from "./ConversationalIntelligence";
 import { OutcomeFeedback } from "./OutcomeFeedback";
 import { PulseWorkspaceChapters } from "./PulseWorkspaceChapters";
 import { DriveWorkspaceShowcase } from "./DriveWorkspaceShowcase";
@@ -43,22 +43,21 @@ describe("Ekarvo customer-facing product and platform visuals", () => {
     expect(screen.getAllByText(/INV-912/).length).toBeGreaterThan(0);
   });
 
-  it("supports question chips, voice playback toggle and proposal staging", () => {
-    render(<MultimodalWorkspace />);
-    expect(screen.getByText(/Can we accept additional work next week\?/i)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "What is affecting contribution?" }));
-    expect(screen.getByText(/Lowering operating cost from 75 to 65 units/i)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Compare terms" }));
-    expect(screen.getByRole("button", { name: "Staged for approval" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Play guided voice example" }));
-    expect(screen.getByRole("button", { name: "Stop example speech playback" })).toBeVisible();
+  it("drives Jordan & Ekarvo conversation timeline, playback controls and Review assumptions", () => {
+    render(<ConversationalIntelligence forcedReducedMotion />);
+    expect(screen.getByText(/Hey, can we take on another two hundred invoices/)).toBeVisible();
+    expect(screen.getAllByText(/1,000 \+ 120 \+ 80 = 1,200/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
+    expect(screen.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Play conversation" }));
+    expect(screen.getByRole("button", { name: "Pause conversation" })).toBeVisible();
   });
 
-  it("updates projected shift capacity on the 18-item horizontal operating timeline", () => {
+  it("updates reconciled outcome timeline between 1,198 accepted and pre-execution 1,120", () => {
     render(<OutcomeFeedback forcedReducedMotion />);
-    expect(screen.getAllByText(/512 u/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1,198 inv\./).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Updated operating plan" }));
-    expect(screen.getAllByText(/476 u/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1,120 inv\./).length).toBeGreaterThan(0);
   });
 
   it("switches all seven Pulse capability chapters and defaults Drive to Execution", () => {
@@ -75,10 +74,15 @@ describe("Ekarvo customer-facing product and platform visuals", () => {
     expect(screen.getByText(/CASE-03/)).toBeVisible();
   });
 
-  it("renders domain explorer and panoramic shift illustration", () => {
+  it("switches the illustrative industry scenario and renders the panoramic shift", () => {
     render(<IndustryLandscape />);
-    fireEvent.click(screen.getByRole("tab", { name: "Finance and accounting" }));
-    expect(screen.getByText(/Three-Way Match Ledger/)).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Healthcare RCM" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Enterprise Shared Services" }));
+    expect(screen.getByRole("heading", { name: "Protect the close window." })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Discuss this workflow" })).toHaveAttribute(
+      "href",
+      "/landing/contact?product=platform",
+    );
     cleanup();
     render(<DeliveryShiftVisual />);
     expect(screen.getByText(/Enterprise Teams · Domain Rigor/)).toBeInTheDocument();

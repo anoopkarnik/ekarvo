@@ -38,21 +38,21 @@
   color: #52645a;
 }
 
-/* Open overlapping hero composition on Products page (1280x560 exact desktop coordinates) */
+/* Open overlapping hero composition on Products page (1280x570 exact desktop coordinates) */
 .ek-hero-canvas-1280 {
   position: relative;
   width: 100%;
   max-width: 1280px;
-  height: 560px;
+  height: 575px;
   margin-inline: auto;
 }
 
 .ek-hero-pulse-abs {
   position: absolute;
-  left: 20px;
-  top: 15px;
-  width: 1000px;
-  height: 530px;
+  left: 16px;
+  top: 12px;
+  width: 930px;
+  height: 545px;
   z-index: 1;
   background: #ffffff;
   border: 1px solid #d2dcd6;
@@ -63,10 +63,10 @@
 
 .ek-hero-drive-abs {
   position: absolute;
-  left: 710px;
-  top: 180px;
-  width: 560px;
-  height: 350px;
+  left: 620px;
+  top: 175px;
+  width: 646px;
+  height: 382px;
   z-index: 5;
   background: #ffffff;
   color: #102f29;
@@ -82,11 +82,11 @@
 
 @media (max-width: 1320px) {
   .ek-hero-pulse-abs {
-    width: 78%;
+    width: 74%;
   }
   .ek-hero-drive-abs {
-    left: 52%;
-    width: 46%;
+    left: 48%;
+    width: 50%;
   }
 }
 
@@ -321,6 +321,22 @@
   .ek-hero-stage {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
+  }
+  .ek-hero-pulse-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .ek-hero-pulse-aside {
+    display: none !important;
+  }
+  .ek-hero-kpi-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .ek-hero-mid-2,
+  .ek-hero-bot-2,
+  .ek-hero-drive-cols,
+  .ek-convo-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-width: 100% !important;
   }
   .ek-hero-drive-win {
     margin-left: 0;

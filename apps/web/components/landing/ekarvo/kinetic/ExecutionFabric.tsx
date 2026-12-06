@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Cpu, FileText, Globe, Headphones, MessageSquare, Sparkles } from "lucide-react";
 import { SignalPath } from "./primitives";
 import type { SceneStageSpec } from "./types";
 import { useSceneLifecycle } from "./useSceneLifecycle";
@@ -9,8 +11,8 @@ type ScenarioId = "customer" | "invoice" | "claim";
 
 const STAGES: readonly SceneStageSpec[] = [
   { id: "record", label: "Work record", caption: "Central enterprise record initializes.", at: 0 },
-  { id: "route", label: "Connect", caption: "Information routes to active operating surfaces.", at: 0.45 },
-  { id: "return", label: "Update", caption: "Returned evidence updates the shared work record.", at: 0.85 },
+  { id: "route", label: "Connect", caption: "Information routes across active operating surfaces.", at: 0.45 },
+  { id: "return", label: "Update", caption: "Verified evidence updates the shared work record.", at: 0.85 },
 ] as const;
 
 const SCENARIOS: readonly {
@@ -20,16 +22,21 @@ const SCENARIOS: readonly {
   title: string;
   status: string;
   owner: string;
+  appName: string;
   appQuery: string;
   appReturn: string;
   docTitle: string;
+  docMeta: string;
   docLines: readonly [string, string, string];
   docExtract: string;
   convoSpeaker: string;
+  convoMeta: string;
   convoQuote: string;
+  apiEndpoint: string;
   apiRecord: string;
   apiStatus: string;
   apiAmount: string;
+  assistRule: string;
   assistQuestion: string;
   assistGuidance: string;
   activeObjects: readonly [boolean, boolean, boolean, boolean, boolean];
@@ -41,40 +48,50 @@ const SCENARIOS: readonly {
     title: "Billing dispute & adjustment request",
     status: "Verified · Ready for operator send",
     owner: "Customer Ops · Tier 2",
-    appQuery: "Search Account #AC-8824",
+    appName: "CRM · Customer Ledger",
+    appQuery: "Account C-44821",
     appReturn: "Contract Tier: Outcome Retainer · Active",
-    docTitle: "Statement #ST-09",
-    docLines: ["Sep Billing · ₹48,000", "Duplicate line · ₹4,200", "SLA adjustment · Active"],
+    docTitle: "SRF-7842.pdf",
+    docMeta: "2 pages · Extracted",
+    docLines: ["Sep Billing · ₹48,000", "Duplicate line · ₹4,200", "SLA credit rule · Active"],
     docExtract: "Duplicate entry confirmed",
-    convoSpeaker: "Customer Call · 02:14",
+    convoSpeaker: "Customer call · 02:14",
+    convoMeta: "Accent-adapted transcript",
     convoQuote: "Our September statement still carries two identical support charges.",
+    apiEndpoint: "POST /customer/resolve",
     apiRecord: "Account #AC-8824",
-    apiStatus: "Verified",
+    apiStatus: "200 OK · Verified",
     apiAmount: "₹4,200 credit eligible",
-    assistQuestion: "Is Tier-2 approval required before refunding?",
+    assistRule: "Credit Controls v3.1",
+    assistQuestion: "Suggested response ready",
     assistGuidance: "Up to ₹5,000 approved by SOP. Attach credit receipt before closing.",
-    activeObjects: [true, false, true, true, true],
+    activeObjects: [true, true, true, true, true],
   },
   {
     id: "invoice",
     label: "Reconcile an invoice",
     workId: "INV-912",
     title: "Three-way PO, GRN & tax schedule match",
-    status: "Exception paused at +2.8% freight",
+    status: "Exception paused at +₹500 freight",
     owner: "Finance Ops · AP Close",
-    appQuery: "Lookup PO #PO-8841",
+    appName: "SAP ERP · Purchase Ledger",
+    appQuery: "PO #PO-8841",
     appReturn: "Received: 120 / 120 units (GRN-408)",
     docTitle: "Invoice #INV-912",
-    docLines: ["120 units · ₹1,42,500", "Freight surcharge · +2.8%", "GST Schedule · 18%"],
+    docMeta: "PDF · Line items verified",
+    docLines: ["Transportation · ₹48,000", "Freight surcharge · +₹500", "GST Schedule · 18%"],
     docExtract: "Freight line > 2.0% ceiling",
-    convoSpeaker: "Vendor Note · Clarified",
-    convoQuote: "Expedited courier charge applied for coastal storm reroute.",
+    convoSpeaker: "Vendor call · Clarified",
+    convoMeta: "Regional dialect clarity",
+    convoQuote: "Expedited courier surcharge applied for coastal storm reroute.",
+    apiEndpoint: "POST /reconcile",
     apiRecord: "Voucher #INV-912",
-    apiStatus: "Hold for review",
-    apiAmount: "₹1,46,490",
-    assistQuestion: "Who approves a freight variance above 2%?",
-    assistGuidance: "Route variance memo directly to Financial Controller approval queue.",
-    activeObjects: [true, true, false, true, true],
+    apiStatus: "200 OK · Hold for review",
+    apiAmount: "₹48,500",
+    assistRule: "AP Controls v4.1",
+    assistQuestion: "Apply AP controls v4.1",
+    assistGuidance: "Route freight surcharge exception directly to Financial Controller queue.",
+    activeObjects: [true, true, true, true, true],
   },
   {
     id: "claim",
@@ -83,19 +100,24 @@ const SCENARIOS: readonly {
     title: "Payer denial adjudication & CARC audit",
     status: "Receipt attached · 448 batch complete",
     owner: "Healthcare Ops · Meridian",
-    appQuery: "Query Payer Claim #408",
+    appName: "EHR · Payer Claims Desk",
+    appQuery: "Payer Claim #408",
     appReturn: "Policy Active · Timely filing safe",
     docTitle: "EOB #EOB-408",
+    docMeta: "Adjudication · Addendum matched",
     docLines: ["CARC Code 16 · Missing info", "Billed · $1,240.00", "Filing Cutoff · 17:00"],
     docExtract: "Updated attachment matched",
-    convoSpeaker: "Payer Portal Follow-up",
+    convoSpeaker: "Payer portal · Follow-up",
+    convoMeta: "Live status verification",
     convoQuote: "Secondary EOB addendum confirmed and queued for adjudication.",
+    apiEndpoint: "POST /claims/adjudicate",
     apiRecord: "Claim #CLM-408",
-    apiStatus: "Verified receipt",
+    apiStatus: "200 OK · Verified receipt",
     apiAmount: "$1,240.00",
-    assistQuestion: "Does this denial code require clinical review?",
-    assistGuidance: "Submit missing EOB attachment via payer portal; retain receipt ID.",
-    activeObjects: [true, true, false, true, true],
+    assistRule: "Payer Denial v2.3",
+    assistQuestion: "Confirm EOB attachment",
+    assistGuidance: "Submit missing EOB attachment via payer portal and store receipt ID.",
+    activeObjects: [true, true, true, true, true],
   },
 ] as const;
 
@@ -108,6 +130,7 @@ export function ExecutionFabric({
   forcedReducedMotion?: boolean;
   forcedStage?: number;
 }) {
+  const prefersReduced = useReducedMotion();
   const [scenarioId, setScenarioId] = useState<ScenarioId>("customer");
   const sc = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0]!;
 
@@ -115,7 +138,7 @@ export function ExecutionFabric({
     stages: STAGES,
     durationMs: 4200,
     initialStage: 2,
-    forcedReducedMotion,
+    forcedReducedMotion: Boolean(forcedReducedMotion || prefersReduced),
     forcedStage,
   });
 
@@ -125,39 +148,22 @@ export function ExecutionFabric({
   };
 
   const p = lifecycle.reducedMotion ? 1 : lifecycle.progress;
-  const activeOp = (idx: number) => (sc.activeObjects[idx] ? 1 : 0.55);
 
   return (
-    <div ref={lifecycle.containerRef} style={{ display: "grid", gap: "1.75rem" }}>
-      {showHeader && (
-        <div style={{ display: "grid", gap: "1.25rem" }}>
-          <div style={{ maxWidth: "46rem" }}>
-            <h2 style={{ marginBottom: "0.65rem" }}>
+    <div ref={lifecycle.containerRef} style={{ display: "grid", gap: "1.85rem" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.25rem" }}>
+        {showHeader && (
+          <div style={{ maxWidth: "42rem" }}>
+            <h2 style={{ marginBottom: "0.6rem" }}>
               Work happens everywhere.
               <br />
               Intelligence should too.
             </h2>
             <p style={{ margin: 0, maxWidth: "46ch", color: "#CBE0D6" }}>
-              Across applications, documents, conversations and the people who keep your operation moving.
+              Across applications, APIs, documents, conversations and the people who keep your operation moving.
             </p>
           </div>
-          <div className="ek-seg-group" role="group" aria-label="Select business scenario">
-            {SCENARIOS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="ek-seg-btn"
-                aria-pressed={item.id === sc.id}
-                onClick={() => selectScenario(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!showHeader && (
+        )}
         <div className="ek-seg-group" role="group" aria-label="Select business scenario">
           {SCENARIOS.map((item) => (
             <button
@@ -171,215 +177,244 @@ export function ExecutionFabric({
             </button>
           ))}
         </div>
-      )}
+      </div>
 
-      {/* Desktop 1180 x 450 open forest surface directly on #0D2622 */}
+      {/* Desktop Asymmetric Open Forest Canvas (no outer bordered architecture table!) */}
       <div className="ek-k-viewport--desktop-only">
         <div
           style={{
             position: "relative",
             width: "100%",
-            maxWidth: 1180,
-            minHeight: 450,
+            maxWidth: 1220,
+            minHeight: 470,
             marginInline: "auto",
+            background:
+              "radial-gradient(circle at 50% 48%, rgba(23, 107, 97, 0.24) 0%, rgba(13, 38, 34, 0) 62%)",
           }}
         >
-          {/* Connecting pathways between central work record (610, 238) and 5 surrounding objects */}
+          {/* Ambient Topographic Contour Waves & Signal Pathways */}
           <svg
-            viewBox="0 0 1180 450"
+            viewBox="0 0 1220 470"
             width="100%"
-            height="450"
+            height="470"
+            preserveAspectRatio="none"
             aria-hidden="true"
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
           >
-            <SignalPath d="M 520 218 C 425 218, 395 142, 325 138" active={sc.activeObjects[0]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 578 175 C 578 135, 535 128, 490 128" active={sc.activeObjects[1]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 700 218 C 770 218, 800 135, 855 135" active={sc.activeObjects[2]} tone="teal" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 520 262 C 420 262, 390 335, 325 335" active={sc.activeObjects[3]} tone="teal" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 700 262 C 760 262, 785 335, 825 335" active={sc.activeObjects[4]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
+            <path d="M 0 385 Q 310 340 610 390 T 1220 355" fill="none" stroke="rgba(185,220,206,0.08)" strokeWidth={1.2} />
+            <path d="M 0 420 Q 340 375 640 425 T 1220 395" fill="none" stroke="rgba(185,220,206,0.06)" strokeWidth={1.2} />
+            <SignalPath d="M 495 235 C 395 235, 375 125, 305 125" active={sc.activeObjects[0]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
+            <SignalPath d="M 595 162 C 595 110, 560 95, 515 95" active={sc.activeObjects[1]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
+            <SignalPath d="M 725 235 C 790 235, 815 125, 895 125" active={sc.activeObjects[2]} tone="teal" strokeWidth={2} pulseOffset={p * 2.5} />
+            <SignalPath d="M 495 275 C 395 275, 375 355, 305 355" active={sc.activeObjects[3]} tone="teal" strokeWidth={2} pulseOffset={p * 2.5} />
+            <SignalPath d="M 725 275 C 790 275, 815 360, 895 360" active={sc.activeObjects[4]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
           </svg>
 
-          {/* Object 1 — Application window (x=45, y=50, 280x175) */}
+          {/* 1. UPPER LEFT: Enterprise Application */}
           <div
             style={{
               position: "absolute",
-              left: 45,
-              top: 50,
-              width: 280,
-              height: 175,
-              background: "#FFFFFF",
-              color: "#102F29",
-              borderRadius: 8,
-              border: `1.5px solid ${sc.activeObjects[0] ? "#B9DCCE" : "#355C53"}`,
-              opacity: activeOp(0),
+              left: "2%",
+              top: 32,
+              width: "24.5%",
+              minHeight: 162,
+              background: "#12342E",
+              color: "#FFFFFF",
+              borderRadius: 10,
+              border: "1.5px solid #4D8074",
+              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
               overflow: "hidden",
-              transition: "opacity 350ms ease, border-color 350ms ease",
             }}
           >
-            <div style={{ padding: "0.42rem 0.65rem", background: "#EEF4F0", borderBottom: "1px solid #D7E2DC", fontSize: "0.8125rem", fontWeight: 700 }}>
-              Enterprise Application
+            <div style={{ padding: "0.48rem 0.75rem", background: "#0A1E1B", borderBottom: "1px solid #264B43", fontSize: "0.78rem", fontWeight: 700, color: "#B9DCCE", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <Globe size={13} aria-hidden="true" /> {sc.appName}
             </div>
-            <div style={{ padding: "0.65rem", display: "grid", gap: "0.45rem", fontSize: "0.8125rem" }}>
-              <div style={{ padding: "0.3rem 0.5rem", borderRadius: 4, background: "#F5F8F6", border: "1px solid #DCE5DF", color: "#52645A" }}>
+            <div style={{ padding: "0.72rem", display: "grid", gap: "0.42rem", fontSize: "0.8125rem" }}>
+              <div style={{ padding: "0.32rem 0.5rem", borderRadius: 5, background: "#0D2622", border: "1px solid #2E5950", color: "#E6F0EC" }}>
                 {sc.appQuery}
               </div>
-              <div style={{ color: "#102F29", fontWeight: 650 }}>{sc.appReturn}</div>
-              <div style={{ color: "#176B61", fontSize: "0.8125rem" }}>Source record loaded</div>
+              <div style={{ color: "#FFFFFF", fontWeight: 650 }}>{sc.appReturn}</div>
+              <div style={{ color: "#8FE2C4", fontSize: "0.75rem", fontWeight: 600 }}>● Source record synchronized</div>
             </div>
           </div>
 
-          {/* Object 2 — Document with extracted fields (x=400, y=35, 180x240) */}
+          {/* 2. TOP CENTER: Extracted Business Document */}
           <div
             style={{
               position: "absolute",
-              left: 400,
-              top: 35,
-              width: 180,
-              height: 240,
+              left: "37.5%",
+              top: 16,
+              width: "22%",
+              minHeight: 148,
               background: "#FFFFFF",
               color: "#102F29",
-              borderRadius: 7,
-              border: `1.5px solid ${sc.activeObjects[1] ? "#B9DCCE" : "#355C53"}`,
-              opacity: activeOp(1),
-              padding: "0.68rem",
+              borderRadius: 9,
+              border: "1.5px solid #B9DCCE",
+              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.22)",
+              padding: "0.72rem 0.85rem",
               display: "grid",
-              gap: "0.42rem",
+              gap: "0.34rem",
               alignContent: "start",
-              transition: "opacity 350ms ease, border-color 350ms ease",
             }}
           >
-            <strong style={{ fontSize: "0.8125rem", borderBottom: "1px solid #E5ECE7", paddingBottom: "0.3rem" }}>
-              {sc.docTitle}
-            </strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E5ECE7", paddingBottom: "0.28rem" }}>
+              <strong style={{ fontSize: "0.8125rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                <FileText size={13} color="#176B61" aria-hidden="true" /> {sc.docTitle}
+              </strong>
+              <span style={{ fontSize: "0.72rem", color: "#495B51" }}>{sc.docMeta}</span>
+            </div>
             {sc.docLines.map((line, i) => (
               <div
                 key={line}
                 style={{
-                  fontSize: "0.8125rem",
+                  fontSize: "0.78rem",
                   lineHeight: 1.3,
-                  padding: "0.18rem 0.3rem",
-                  borderRadius: 3,
-                  background: i === 1 && sc.activeObjects[1] ? "#E6F4ED" : "#F7F9F8",
-                  borderLeft: i === 1 && sc.activeObjects[1] ? "2.5px solid #176B61" : "2.5px solid transparent",
+                  padding: "0.2rem 0.35rem",
+                  borderRadius: 4,
+                  background: i === 1 ? "#E6F4ED" : "#F7F9F8",
+                  borderLeft: i === 1 ? "2.5px solid #176B61" : "2.5px solid transparent",
                 }}
               >
                 {line}
               </div>
             ))}
-            <div style={{ marginTop: "auto", fontSize: "0.8125rem", fontWeight: 650, color: "#176B61" }}>
+            <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0B5E54" }}>
               {sc.docExtract}
             </div>
           </div>
 
-          {/* Object 3 — Conversation (x=855, y=50, 280x170) */}
+          {/* 3. UPPER RIGHT: Voice AI / Conversation Waveform */}
           <div
             style={{
               position: "absolute",
-              left: 855,
-              top: 50,
-              width: 280,
-              height: 170,
+              left: "72.5%",
+              top: 32,
+              width: "25.5%",
+              minHeight: 162,
               background: "#12342E",
               color: "#FFFFFF",
-              borderRadius: 8,
-              border: `1.5px solid ${sc.activeObjects[2] ? "#B9DCCE" : "#2D524A"}`,
-              opacity: activeOp(2),
-              padding: "0.7rem 0.85rem",
+              borderRadius: 10,
+              border: "1.5px solid #4D8074",
+              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
+              padding: "0.75rem 0.88rem",
               display: "grid",
               gap: "0.45rem",
-              transition: "opacity 350ms ease, border-color 350ms ease",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: "0.8125rem", color: "#B9DCCE" }}>{sc.convoSpeaker}</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
+              <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#8FE2C4", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                <Headphones size={13} aria-hidden="true" /> {sc.convoSpeaker}
+              </span>
               <svg viewBox="0 0 64 18" width="64" height="18" aria-hidden="true">
                 {[5, 11, 16, 8, 14, 17, 9, 13, 6].map((h, i) => (
-                  <rect key={i} x={i * 7} y={(18 - h) / 2} width={3.5} height={h} rx={1.5} fill={sc.activeObjects[2] ? "#B9DCCE" : "#4D8074"} />
+                  <rect key={i} x={i * 7} y={(18 - h) / 2} width={3.5} height={h} rx={1.5} fill="#B9DCCE" />
                 ))}
               </svg>
             </div>
-            <p style={{ margin: 0, fontSize: "0.8125rem", color: "#E6F0EC", lineHeight: 1.4 }}>
+            <span style={{ fontSize: "0.72rem", color: "#B9DCCE" }}>{sc.convoMeta}</span>
+            <p style={{ margin: 0, fontSize: "0.8125rem", color: "#F3F1EB", lineHeight: 1.4 }}>
               “{sc.convoQuote}”
             </p>
           </div>
 
-          {/* Central Object — Shared Enterprise Work Record (x=520, y=175, 180x125) */}
-          <div
+          {/* 4. CENTER FOCAL RECORD */}
+          <motion.div
+            key={sc.workId}
+            initial={lifecycle.reducedMotion ? false : { opacity: 0.7, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             style={{
               position: "absolute",
-              left: 520,
-              top: 175,
-              width: 180,
-              minHeight: 125,
-              background: "#102F29",
+              left: "39.5%",
+              top: 200,
+              width: "21%",
+              minHeight: 145,
+              background: "#0B201C",
               color: "#FFFFFF",
-              borderRadius: 9,
-              border: "1.5px solid #B9DCCE",
-              padding: "0.7rem 0.78rem",
+              borderRadius: 11,
+              border: "2px solid #8FE2C4",
+              padding: "0.85rem 0.95rem",
               display: "grid",
-              gap: "0.3rem",
-              boxShadow: "0 18px 42px rgba(0, 0, 0, 0.28)",
-              zIndex: 3,
+              gap: "0.35rem",
+              boxShadow: "0 24px 56px rgba(0, 0, 0, 0.38)",
+              zIndex: 4,
             }}
           >
-            <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#B9DCCE" }}>{sc.workId}</span>
-            <strong style={{ fontSize: "0.875rem", lineHeight: 1.25 }}>{sc.title}</strong>
-            <span style={{ fontSize: "0.8125rem", color: "#E9F5F0", marginTop: "0.2rem" }}>{sc.status}</span>
-          </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#8FE2C4" }}>Work record · {sc.workId}</span>
+              <Sparkles size={14} color="#8FE2C4" aria-hidden="true" />
+            </div>
+            <strong style={{ fontSize: "0.9rem", lineHeight: 1.25 }}>{sc.title}</strong>
+            <span style={{ fontSize: "0.78rem", color: "#D6ECE3", marginTop: "0.18rem" }}>{sc.status}</span>
+          </motion.div>
 
-          {/* Object 4 — API Exchange (x=55, y=280, 270x110) */}
+          {/* 5. LOWER LEFT: Structured API Connectivity */}
           <div
             style={{
               position: "absolute",
-              left: 55,
-              top: 280,
-              width: 270,
-              height: 110,
+              left: "3%",
+              top: 295,
+              width: "24%",
+              minHeight: 136,
               background: "#12342E",
               color: "#F3F1EB",
-              borderRadius: 8,
-              border: `1.5px solid ${sc.activeObjects[3] ? "#B9DCCE" : "#2D524A"}`,
-              opacity: activeOp(3),
-              padding: "0.65rem 0.85rem",
+              borderRadius: 10,
+              border: "1.5px solid #4D8074",
+              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
+              padding: "0.72rem 0.85rem",
               display: "grid",
-              gap: "0.3rem",
+              gap: "0.35rem",
               fontSize: "0.8125rem",
-              transition: "opacity 350ms ease, border-color 350ms ease",
             }}
           >
-            <strong style={{ color: "#B9DCCE" }}>Authorized API Exchange</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong style={{ color: "#8FE2C4", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                <Cpu size={13} aria-hidden="true" /> API Exchange
+              </strong>
+              <span style={{ fontSize: "0.72rem", padding: "0.12rem 0.45rem", borderRadius: 4, background: "#0B201C", color: "#8FE2C4", fontWeight: 700 }}>
+                {sc.apiEndpoint}
+              </span>
+            </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span style={{ color: "#CBE0D6" }}>Record</span>
               <strong>{sc.apiRecord}</strong>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ color: "#CBE0D6" }}>Status · Amount</span>
-              <strong>{sc.apiStatus} · {sc.apiAmount}</strong>
+              <span style={{ color: "#CBE0D6" }}>Status</span>
+              <strong style={{ color: "#8FE2C4" }}>{sc.apiStatus}</strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#CBE0D6" }}>Value</span>
+              <strong>{sc.apiAmount}</strong>
             </div>
           </div>
 
-          {/* Object 5 — Employee Assistance (x=825, y=270, 310x145) */}
+          {/* 6. LOWER RIGHT: Real-Time Employee Assistance + Reusable Expertise */}
           <div
             style={{
               position: "absolute",
-              left: 825,
-              top: 270,
-              width: 310,
-              height: 145,
+              left: "72%",
+              top: 285,
+              width: "26%",
+              minHeight: 150,
               background: "#FFFFFF",
               color: "#102F29",
-              borderRadius: 8,
-              border: `1.5px solid ${sc.activeObjects[4] ? "#B9DCCE" : "#355C53"}`,
-              opacity: activeOp(4),
-              padding: "0.7rem 0.85rem",
+              borderRadius: 10,
+              border: "1.5px solid #B9DCCE",
+              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
+              padding: "0.75rem 0.9rem",
               display: "grid",
               gap: "0.38rem",
-              transition: "opacity 350ms ease, border-color 350ms ease",
             }}
           >
-            <strong style={{ fontSize: "0.8125rem", color: "#176B61" }}>Employee Assistance · {sc.owner}</strong>
-            <div style={{ fontSize: "0.8125rem", fontWeight: 650 }}>{sc.assistQuestion}</div>
-            <div style={{ fontSize: "0.8125rem", color: "#52645A", lineHeight: 1.35 }}>{sc.assistGuidance}</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
+              <strong style={{ fontSize: "0.8125rem", color: "#0B5E54", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                <MessageSquare size={13} aria-hidden="true" /> Employee Assistance
+              </strong>
+              <span style={{ fontSize: "0.72rem", fontWeight: 650, color: "#176B61" }}>{sc.assistRule}</span>
+            </div>
+            <div style={{ fontSize: "0.8125rem", fontWeight: 700 }}>{sc.assistQuestion}</div>
+            <div style={{ fontSize: "0.78rem", color: "#495B51", lineHeight: 1.38 }}>{sc.assistGuidance}</div>
           </div>
         </div>
       </div>
@@ -392,7 +427,7 @@ export function ExecutionFabric({
             <span>{sc.status}</span>
           </div>
           <div className="ek-k-mobile-node">
-            <strong>Application &amp; API</strong>
+            <strong>{sc.appName} &amp; API ({sc.apiEndpoint})</strong>
             <span>{sc.appReturn} · {sc.apiStatus}</span>
           </div>
           <div className="ek-k-mobile-node">
@@ -400,7 +435,7 @@ export function ExecutionFabric({
             <span>{sc.docExtract}</span>
           </div>
           <div className="ek-k-mobile-node">
-            <strong>Employee assistance</strong>
+            <strong>Employee assistance · {sc.assistRule}</strong>
             <span>{sc.assistGuidance}</span>
           </div>
         </div>

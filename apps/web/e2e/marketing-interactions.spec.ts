@@ -40,42 +40,51 @@ test("Required asset failures follow the configured origin on another port", asy
   expect(failedAssets).toEqual([`${origin}/required.png`]);
 });
 
-test("Products exposes both product destinations and interactive Pulse, Drive, conversation and outcome chapters", async ({ page }) => {
+test("Products showcases Pulse & Drive hero, ProductExhibition tabs, Jordan & Ekarvo conversation and ExecutionFabric", async ({ page }) => {
   await page.goto("/landing/products");
   const hero = page.locator(".ek-hero-stage");
-  await expect(hero.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute("href", "/landing/products/operations-os");
+  await expect(hero.getByRole("link", { name: "Explore Ekarvo Pulse" }).first()).toHaveAttribute("href", "/landing/products/operations-os");
   await expect(hero.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
   await expect(page.locator("main").getByRole("link", { name: "Request a private demo" }).first()).toBeVisible();
+  await expect(hero.getByText("Operations Command Center")).toBeVisible();
+  await expect(hero.getByText("Drive / Invoice reconciliation")).toBeVisible();
 
-  // P1.2: Controlled two-product exhibition switching
   await page.getByRole("tab", { name: "Ekarvo Drive" }).click();
   await expect(page.getByText("Put enterprise expertise to work.")).toBeVisible();
   await page.getByRole("tab", { name: "Ekarvo Pulse" }).click();
   await expect(page.getByText("See the whole operation.")).toBeVisible();
 
-  // P1.3: Execution breadth scenario selector
+  const convo = page.getByRole("region", { name: "Conversational intelligence planning workspace" });
+  await expect(convo.getByText(/another two hundred invoices/)).toBeVisible();
+  await convo.getByRole("button", { name: "Play conversation" }).click();
+  await expect(convo.getByRole("button", { name: "Pause conversation" })).toBeVisible();
+  await convo.getByRole("button", { name: "Review assumptions" }).click();
+  await expect(convo.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
+
   await page.getByRole("button", { name: "Reconcile an invoice" }).click();
   await expect(page.getByText("Voucher #INV-912")).toBeVisible();
-
-  // P1.4: Conversation workspace proposal staging
-  await page.getByRole("button", { name: "Stage proposal" }).click();
-  await expect(page.getByRole("button", { name: "Staged for approval" })).toBeVisible();
 });
 
-test("Products has both paths without JavaScript at mobile width", async ({ browser, baseURL }) => {
+test("Products keeps hero copy, product links and conversation transcript readable without JavaScript at mobile width", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL });
   try {
     const page = await context.newPage();
     await page.goto("/landing/products");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Scale delivery/);
-    await expect(page.getByRole("link", { name: "Explore Ekarvo Pulse" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Explore Ekarvo Pulse" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Explore Ekarvo Drive" })).toBeVisible();
-    await expect(page.getByText("Two products. One connected operation.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ask your operation a question." })).toBeVisible();
   } finally { await context.close(); }
 });
 
 test("Approach models two outcomes from the same cost reduction", async ({ page }) => {
-  await page.goto("/landing/approach#contract-example");
+  await page.goto("/landing/approach");
+  const comparison = page.getByRole("figure", { name: "Compare two approaches to the same invoice batch" });
+  await expect(comparison.getByText("2 invoices on hold")).toBeVisible();
+  await comparison.getByRole("button", { name: "Redesign the handoff" }).press("Enter");
+  await expect(comparison.getByText("No unresolved invoices")).toBeVisible();
+  await comparison.getByRole("button", { name: "Speed up intake" }).click();
+  await expect(comparison.getByText("2 invoices on hold")).toBeVisible();
   const exhibit = page.locator(".ed-econ");
   await expect(exhibit.getByText("−40%", { exact: true })).toBeVisible();
   await exhibit.getByRole("button", { name: "Fixed revenue" }).press("Enter");
@@ -83,15 +92,79 @@ test("Approach models two outcomes from the same cost reduction", async ({ page 
   await expect(exhibit.getByText("100 revenue · 65 cost · 35 contribution")).toBeVisible();
 });
 
-test("Platform switches emphasis across Operations, Execution and Governance modes", async ({ page }) => {
-  await page.goto("/landing/platform");
-  const modes = page.getByRole("group", { name: "Explore platform mode" });
-  for (const [mode, count] of [["Operations", 4], ["Execution", 6], ["Governance", 6]] as const) {
-    const button = modes.getByRole("button", { name: mode });
-    await button.click();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator('[data-highlight="true"]')).toHaveCount(count);
-  }
+for (const width of [390, 1440]) {
+  test(`platform carries the invoice, speaker consent and posting limit across modes at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/landing/platform");
+    const modes = page.getByRole("group", { name: "Explore platform mode" });
+    const exhibit = page.getByRole("figure", { name: "Ekarvo three-region platform work surface" });
+    const mode = (name: string) => modes.getByRole("button", { name, exact: true });
+    await expect(mode("Operations")).toHaveAttribute("aria-pressed", "true");
+    await expect(exhibit.getByRole("heading", { name: "See what is holding the close." })).toBeVisible();
+    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(4);
+
+    await mode("Execution").press("Enter");
+    await expect(mode("Execution")).toHaveAttribute("aria-pressed", "true");
+    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(6);
+    const consent = exhibit.getByRole("checkbox", { name: "Illustrate speaker opt-in to accent adaptation" });
+    await expect(consent).not.toBeChecked();
+    await consent.press("Space");
+    await expect(exhibit.getByRole("status")).toContainText("Opted in for this example");
+    await consent.press("Space");
+    await expect(exhibit.getByRole("status")).toContainText("Adaptation is off");
+
+    await mode("Governance").press("Enter");
+    await expect(mode("Governance")).toHaveAttribute("aria-pressed", "true");
+    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(6);
+    await expect(exhibit.getByText("Posting held", { exact: true })).toBeVisible();
+    await expect(exhibit.getByText("Approve exact variance or return for correction")).toBeVisible();
+  });
+}
+
+test("the product menu supports keyboard selection and returns focus after dismissal", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/landing/company");
+  const toggle = page.getByRole("button", { name: "Toggle Products menu" });
+  const products = page.getByRole("group", { name: "Products submenu" });
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const pulse = products.getByRole("link", { name: /^Pulse/ });
+  await page.keyboard.press("Tab");
+  await expect(pulse).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(products).toBeHidden();
+  await toggle.press("Space");
+  await products.getByRole("link", { name: /^Drive/ }).press("Enter");
+  await expect(page).toHaveURL(/\/landing\/products\/autonomous-execution$/);
+});
+
+test("mobile navigation offers a direct route to each product", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/landing/approach");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(nav.getByRole("link", { name: "Ekarvo Drive" })).toBeInViewport();
+  await nav.getByRole("link", { name: "Ekarvo Pulse" }).click();
+  await expect(page).toHaveURL(/\/landing\/products\/operations-os$/);
+  await expect(nav).toBeHidden();
+});
+
+test("industry selection connects a specific commitment to the right enquiry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/landing/industries");
+  const industry = page.getByRole("group", { name: "Select a delivery environment" });
+  const healthcare = industry.getByRole("radio", { name: "Healthcare RCM" });
+  await expect(healthcare).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Protect the denial follow-up deadline." })).toBeVisible();
+  await healthcare.press("ArrowDown");
+  await expect(industry.getByRole("radio", { name: "Managed Services and BPM" })).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Price the next client commitment." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Discuss this workflow" })).toHaveAttribute("href", "/landing/contact?product=operations-os");
+  await industry.getByRole("radio", { name: "Global Capability Centres" }).press("Space");
+  await expect(page.getByRole("heading", { name: "Extend expert coverage across hubs." })).toBeVisible();
+  await page.getByRole("link", { name: "Discuss this workflow" }).click();
+  await expect(page.getByLabel("Area of interest")).toHaveValue("platform");
 });
 
 test("Combined demo direct hash entries and hero anchor navigation", async ({
@@ -317,7 +390,7 @@ test("Combined demo normal motion rapid input and pending reset stay determinist
 test("private demo validates entries, retries safely and confirms accepted requests", async ({
   page,
 }) => {
-  for (const product of ["operations-os", "autonomous-execution", "bad"]) {
+  for (const product of ["operations-os", "autonomous-execution", "platform", "partnership", "bad"]) {
     await page.goto(`/landing/contact?product=${product}`);
     await expect(page.getByLabel("Area of interest")).toHaveValue(
       product === "bad" ? "not-sure" : product,
@@ -390,4 +463,36 @@ test("Trust explains the authorized boundary and retains recovery links", async 
   await expect(disclosure).not.toHaveAttribute("open");
   await page.getByRole("radio", { name: "Execute" }).check();
   await expect(page.getByText("Only approved actions", { exact: true })).toBeVisible();
+});
+
+
+test("Trust requires scoped approval and destination evidence before closing an invoice", async ({ page }) => {
+  await page.goto("/landing/trust");
+  const modes = page.getByRole("group", { name: "Select control mode" });
+  const approve = page.getByRole("button", { name: "Record simulated approval" });
+  const submit = page.getByRole("button", { name: "Simulate submission" });
+  const evidence = page.getByRole("complementary", { name: "Evidence review" });
+  await expect(modes.getByRole("radio", { name: "Understand" })).toBeChecked();
+  await expect(submit).toHaveCount(0);
+  await expect(approve).toHaveCount(0);
+  await modes.getByRole("radio", { name: "Execute", exact: true }).check();
+  await expect(approve).toBeDisabled();
+  await expect(submit).toHaveCount(0);
+  await page.getByLabel("Why should this invoice be approved?").fill("Controller reviewed the amended purchase order.");
+  await approve.click();
+  await expect(evidence).toContainText("Controller reviewed the amended purchase order.");
+  await expect(evidence).toContainText("Eligible to submit");
+  await submit.click();
+  await expect(evidence).toContainText("Submission attempted");
+  await page.getByRole("button", { name: "Verify the receipt" }).click();
+  await expect(evidence).toContainText("Accepted and verified");
+  await expect(evidence).toContainText("Receipt RCPT-4082 matches INV-4082");
+
+  await page.getByRole("combobox", { name: "Example" }).selectOption({ label: "Missing receipt" });
+  await expect(evidence).not.toContainText("Controller reviewed the amended purchase order.");
+  await submit.click();
+  await page.getByRole("button", { name: "Check the destination" }).click();
+  await expect(evidence).toContainText("Open for reconciliation");
+  await expect(evidence).toContainText("Retry remains blocked");
+  await expect(submit).toHaveCount(0);
 });

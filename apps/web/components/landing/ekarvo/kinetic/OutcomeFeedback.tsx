@@ -6,9 +6,9 @@ import type { SceneStageSpec } from "./types";
 import { useSceneLifecycle } from "./useSceneLifecycle";
 
 const STAGES: readonly SceneStageSpec[] = [
-  { id: "planned", label: "Planned work", caption: "Eighteen scheduled work objects leave the operating plan.", at: 0 },
-  { id: "executed", label: "Execution", caption: "Work progresses in Drive; one exception pauses for review.", at: 0.48 },
-  { id: "updated", label: "Updated plan", caption: "Accepted results update Pulse capacity headroom.", at: 0.88 },
+  { id: "planned", label: "Planned work", caption: "1,200 weekly invoices scheduled across manual staff, reallocation and Drive.", at: 0 },
+  { id: "executed", label: "Execution", caption: "Drive matches eligible batches cleanly and holds 2 freight variances.", at: 0.48 },
+  { id: "updated", label: "Updated plan", caption: "1,198 accepted outcomes return to update next week's Pulse plan.", at: 0.88 },
 ] as const;
 
 const WORK_TILES = Array.from({ length: 18 }, (_, i) => ({
@@ -37,8 +37,8 @@ export function OutcomeFeedback({
 
   const p = lifecycle.reducedMotion ? 1 : lifecycle.progress;
   const accepted = applied && (lifecycle.stageIndex >= 2 || lifecycle.reducedMotion);
-  const projectedYield = accepted ? 512 : 476;
-  const residualGap = accepted ? 119 : 155;
+  const acceptedCount = accepted ? 1198 : 1120;
+  const residualHeld = accepted ? 2 : 80;
 
   return (
     <div ref={lifecycle.containerRef} style={{ display: "grid", gap: "1.75rem" }}>
@@ -56,8 +56,8 @@ export function OutcomeFeedback({
             <h2 style={{ marginBottom: "0.55rem" }}>
               Better decisions begin with better evidence.
             </h2>
-            <p style={{ margin: 0, color: "#52645A" }}>
-              See every item flow from the operating plan through Drive verification back into future staffing forecasts.
+            <p style={{ margin: 0, color: "#495B51" }}>
+              See Pulse’s combined plan progress through Drive verification and return as accepted outcomes on the same operating commitment.
             </p>
           </div>
           <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
@@ -94,42 +94,43 @@ export function OutcomeFeedback({
         </div>
       )}
 
-      {/* Horizontal 1,180px Operating Timeline directly on Sage (#DDE9E0 / #E3EEE8) */}
+      {/* Horizontal 1,180px Reconciled Operating Timeline (1,000 + 120 + 80 = 1,200 -> 1,198 accepted + 2 held) */}
       <div className="ek-k-viewport--desktop-only">
         <svg
           viewBox="0 0 1180 280"
           width="100%"
           role="img"
-          aria-label="Horizontal operating timeline showing 18 numbered work objects moving from Pulse planned work through Drive execution and returning to the updated Pulse operating plan"
+          aria-label="Horizontal operating timeline showing 1,200 planned invoices moving through Drive execution to return 1,198 accepted outcomes and 2 held freight variances"
           style={{ display: "block", maxWidth: 1180, marginInline: "auto", overflow: "visible" }}
         >
-          {/* Continuous timeline baseline rail */}
           <line x1={30} y1={134} x2={1150} y2={134} stroke="#8FB0A2" strokeWidth={2.2} strokeDasharray="5 5" />
 
-          {/* Left: Compact Pulse operating plan */}
+          {/* Left: Pulse Approved Operating Plan */}
           <g transform="translate(18, 22)">
             <rect x={0} y={0} width={250} height={190} rx={8} fill="#FFFFFF" stroke="#C5D3CB" strokeWidth={1.3} />
             <text x={18} y={30} fill="#176B61" fontSize={13} fontWeight={700}>Pulse operating plan</text>
-            <text x={18} y={54} fill="#102F29" fontSize={15} fontWeight={700}>Forecast · 476 u batch</text>
+            <text x={18} y={54} fill="#102F29" fontSize={15} fontWeight={700}>Scope · 1,200 invoices</text>
             <rect x={18} y={76} width={214} height={14} rx={3} fill="#E6EFEA" />
-            <rect x={18} y={76} width={174} height={14} rx={3} fill="#4869BB" />
-            <text x={18} y={114} fill="#52645A" fontSize={13}>Initial residual: 155 u</text>
-            <text x={18} y={138} fill="#102F29" fontSize={13} fontWeight={650}>18 work packets queued</text>
-            <text x={18} y={168} fill="#176B61" fontSize={13}>Donor floor safe (103.6%)</text>
+            <rect x={18} y={76} width={178} height={14} rx={3} fill="#102F29" />
+            <rect x={196} y={76} width={22} height={14} rx={2} fill="#176B61" />
+            <rect x={218} y={76} width={14} height={14} rx={2} fill="#4D9E8B" />
+            <text x={18} y={114} fill="#495B51" fontSize={12.5}>1,000 base + 120 + 80</text>
+            <text x={18} y={138} fill="#102F29" fontSize={13} fontWeight={650}>Donor floor ≥ 102% intact</text>
+            <text x={18} y={168} fill="#176B61" fontSize={12.5}>80 automated sent to Drive</text>
           </g>
 
-          {/* Center: Drive execution surface */}
+          {/* Center: Drive Execution Surface */}
           <g transform="translate(465, 22)">
             <rect x={0} y={0} width={260} height={190} rx={8} fill="#0D2622" stroke="#176B61" strokeWidth={1.4} />
             <text x={18} y={30} fill="#B9DCCE" fontSize={13} fontWeight={700}>Drive execution</text>
-            <text x={18} y={54} fill="#FFFFFF" fontSize={15} fontWeight={700}>17 verified · 1 exception</text>
+            <text x={18} y={54} fill="#FFFFFF" fontSize={15} fontWeight={700}>78 verified · 2 held</text>
             <rect x={18} y={74} width={224} height={42} rx={5} fill="#2A1D14" stroke="#BD9254" strokeWidth={1.2} />
-            <text x={28} y={93} fill="#F2D5A9" fontSize={13} fontWeight={700}>Item #14 held for review</text>
-            <text x={28} y={109} fill="#FFFFFF" fontSize={13}>Exception unresolved until sign-off</text>
-            <text x={18} y={146} fill="#CBE0D6" fontSize={13}>Receipts attached to 17 packets</text>
+            <text x={28} y={93} fill="#F2D5A9" fontSize={12.5} fontWeight={700}>INV-4082 · ₹500 freight held</text>
+            <text x={28} y={109} fill="#FFFFFF" fontSize={12}>Exception paused until sign-off</text>
+            <text x={18} y={146} fill="#CBE0D6" fontSize={12.5}>Receipts attached to cleared batches</text>
           </g>
 
-          {/* Right: Updated Pulse operating plan (updates only after accepted results return) */}
+          {/* Right: Updated Pulse Capacity Outlook */}
           <g transform="translate(912, 22)">
             <rect
               x={0}
@@ -143,26 +144,25 @@ export function OutcomeFeedback({
             />
             <text x={18} y={30} fill="#176B61" fontSize={13} fontWeight={700}>Updated Pulse plan</text>
             <text x={18} y={54} fill="#102F29" fontSize={15} fontWeight={700}>
-              Capacity · {projectedYield} u
+              Accepted · {acceptedCount.toLocaleString()} inv.
             </text>
             <rect x={18} y={76} width={214} height={14} rx={3} fill="#E6EFEA" />
-            <rect x={18} y={76} width={accepted ? 198 : 174} height={14} rx={3} fill={accepted ? "#0E796E" : "#4869BB"} />
+            <rect x={18} y={76} width={accepted ? 210 : 186} height={14} rx={3} fill={accepted ? "#0E796E" : "#364C45"} />
             <text x={18} y={114} fill="#102F29" fontSize={13} fontWeight={650}>
-              Residual gap: {residualGap} u
+              Held for review: {residualHeld} inv.
             </text>
-            <text x={18} y={138} fill="#52645A" fontSize={13}>
+            <text x={18} y={138} fill="#495B51" fontSize={12.5}>
               {accepted ? "Updated after accepted results" : "Awaiting accepted results"}
             </text>
-            <text x={18} y={168} fill="#7B5624" fontSize={13} fontWeight={600}>1 exception excluded cleanly</text>
+            <text x={18} y={168} fill="#7B5624" fontSize={12.5} fontWeight={600}>Unapproved variances excluded</text>
           </g>
 
-          {/* ~18 small work-record objects retaining IDs and colors along track */}
           {WORK_TILES.map((tile, idx) => {
             const startX = 276 + (idx % 6) * 26;
             const endX = tile.isException ? 580 : 755 + (idx % 6) * 24;
             const travel = accepted ? p : Math.min(0.45, p);
             const x = Math.round(startX + (endX - startX) * travel);
-            const y = tile.isException ? 110 : idx < 6 ? 120 : idx < 12 ? 142 : 164;
+            const y = tile.isException ? 174 : idx < 6 ? 120 : idx < 12 ? 142 : 164;
             return (
               <g key={tile.id} transform={`translate(${x}, ${y})`}>
                 <rect x={0} y={0} width={22} height={16} rx={3} fill={tile.color} />
@@ -173,7 +173,6 @@ export function OutcomeFeedback({
             );
           })}
 
-          {/* Four exact small labels underneath timeline */}
           {[
             { x: 140, label: "Planned work" },
             { x: 595, label: "Execution" },
@@ -191,16 +190,16 @@ export function OutcomeFeedback({
       <div className="ek-k-mobile-view">
         <div className="ek-k-mobile-stack">
           <div className="ek-k-mobile-node">
-            <strong>Planned work · 476 u batch</strong>
-            <span>18 work objects scheduled in Pulse with 103.6% donor floor.</span>
+            <strong>Planned work · 1,200 invoices</strong>
+            <span>1,000 manual + 120 reallocation + 80 automated in Pulse with donor floor ≥ 102%.</span>
           </div>
           <div className="ek-k-mobile-node">
             <strong>Execution &amp; Accepted outcomes</strong>
-            <span>17 accepted cleanly in Drive; item #14 held for human review.</span>
+            <span>1,198 accepted cleanly across teams &amp; Drive; 2 freight variances held on INV-4082.</span>
           </div>
           <div className="ek-k-mobile-node">
-            <strong>Updated plan · {projectedYield} u capacity</strong>
-            <span>Residual backlog narrows to {residualGap} u after verified receipts return.</span>
+            <strong>Updated plan · {acceptedCount.toLocaleString()} accepted</strong>
+            <span>Residual open items drop to {residualHeld} after verified receipts return.</span>
           </div>
         </div>
       </div>
