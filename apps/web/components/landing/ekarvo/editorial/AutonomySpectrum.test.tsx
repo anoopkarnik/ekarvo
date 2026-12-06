@@ -1,25 +1,95 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { AutonomySpectrum } from "./AutonomySpectrum";
 
 afterEach(cleanup);
 
-it("shows the action boundary across Read, Recommend and Execute modes", () => {
+function controls() {
+  return within(screen.getByRole("group", { name: "Select control mode" }));
+}
+
+it("previews actions and drafts without permitting submission outside Execute", () => {
   render(<AutonomySpectrum />);
-  const control = within(
-    screen.getByRole("group", { name: "Select control mode" }),
-  );
-  expect(control.getByRole("radio", { name: "Read" })).toBeChecked();
-  expect(screen.getByText("Execution unavailable in Read mode")).toBeVisible();
-
-  fireEvent.click(control.getByRole("radio", { name: "Recommend" }));
-  expect(control.getByRole("radio", { name: "Recommend" })).toBeChecked();
-  expect(screen.getByText("Recommendation staged — awaiting human choice")).toBeVisible();
-
-  fireEvent.click(control.getByRole("radio", { name: "Execute" }));
-  expect(control.getByRole("radio", { name: "Execute" })).toBeChecked();
-  expect(screen.getByText("Only approved actions")).toBeVisible();
+  expect(controls().getByRole("radio", { name: "Understand" })).toBeChecked();
   expect(
-    screen.getByText(/Restricted actions halt at the teal boundary/),
+    screen.queryByRole("button", { name: /approval|submission/ }),
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(controls().getByRole("radio", { name: "Recommend" }));
+  expect(
+    screen.getByText("Refer the variance to the financial controller."),
   ).toBeVisible();
+
+  fireEvent.click(controls().getByRole("radio", { name: "Assist" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Prepare a review note" }),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    /Draft for the operator/,
+  );
+
+  fireEvent.click(controls().getByRole("radio", { name: "Optimize" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Draft an evaluation change" }),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    /Existing approval limits remain in force/,
+  );
+  expect(
+    screen.queryByRole("button", { name: /approval|submission/ }),
+  ).not.toBeInTheDocument();
+});
+
+it("requires approval above tolerance and verifies only after inspecting the receipt", () => {
+  render(<AutonomySpectrum />);
+  fireEvent.click(controls().getByRole("radio", { name: "Execute" }));
+  expect(screen.getByText("Only approved actions")).toBeVisible();
+
+  const approve = screen.getByRole("button", {
+    name: "Record simulated approval",
+  });
+  expect(approve).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Simulate submission" }),
+  ).not.toBeInTheDocument();
+  fireEvent.change(
+    screen.getByLabelText("Why should this invoice be approved?"),
+    {
+      target: { value: "Reviewed amended purchase order." },
+    },
+  );
+  fireEvent.click(approve);
+  expect(screen.getByText("Reviewed amended purchase order.")).toBeVisible();
+  expect(screen.queryByText("Accepted and verified")).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Simulate submission" }));
+  expect(screen.getByText(/RCPT-4082 is available for review/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Verify the receipt" }));
+  expect(screen.getByText("Accepted and verified")).toBeVisible();
+});
+
+it("keeps a missing receipt open and blocks another submission", () => {
+  render(<AutonomySpectrum />);
+  fireEvent.click(controls().getByRole("radio", { name: "Execute" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Example" }), {
+    target: { value: "missing" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Simulate submission" }));
+  expect(
+    screen.queryByRole("button", { name: "Verify the receipt" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Check the destination" }),
+  );
+  expect(screen.getByText("Open for reconciliation")).toBeVisible();
+  expect(screen.getByText("Retry remains blocked")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Simulate submission" }),
+  ).not.toBeInTheDocument();
 });

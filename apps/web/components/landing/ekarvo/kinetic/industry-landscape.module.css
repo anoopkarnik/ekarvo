@@ -1,0 +1,165 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, 0.5fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: clamp(1.2rem, 2vw, 1.75rem);
+}
+
+.options {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options legend {
+  margin-bottom: 0.9rem;
+  color: #c8ddd0;
+  font-size: 0.85rem;
+}
+
+.options label {
+  display: block;
+  position: relative;
+  margin-bottom: 0.38rem;
+}
+
+.options input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.options span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-height: 51px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #6a8b7e;
+  border-radius: 4px;
+  color: #e9f3ee;
+  line-height: 1.3;
+}
+
+.options svg {
+  flex-shrink: 0;
+}
+
+.options label:hover span {
+  background: #26554a;
+}
+
+.options input:checked + span {
+  color: #102f29;
+  background: #b9dcce;
+  border-color: #b9dcce;
+  font-weight: 650;
+}
+
+.options input:focus-visible + span {
+  outline: 2px solid #f3f1eb;
+  outline-offset: 3px;
+}
+
+.workspace {
+  min-width: 0;
+  padding: clamp(1rem, 3.3vw, 2.6rem);
+  background: #f4f6ef;
+  color: #20352c;
+  border-radius: 5px;
+}
+
+.workspaceHeader {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #9db4a6;
+}
+
+.workspaceHeader > h3 {
+  margin-block: 0.4rem 0.7rem;
+  color: #102f29;
+  font-size: clamp(1.4rem, 3vw, 2.35rem);
+  letter-spacing: -0.045em;
+}
+
+.workspaceHeader > p,
+.steps p {
+  margin: 0;
+}
+
+.context {
+  color: #176b61;
+  font-size: 0.83rem;
+  font-weight: 650;
+}
+
+.steps {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.steps svg {
+  margin-top: 0.15rem;
+  color: #176b61;
+}
+
+.steps p {
+  color: #3e5448;
+}
+
+.requirements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1.15rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid #9db4a6;
+}
+
+.requirements dt {
+  font-weight: 650;
+}
+
+.requirements dd {
+  margin: 0.25rem 0 0;
+  color: #3e5448;
+}
+
+@media (max-width: 790px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.38rem;
+  }
+  .options label {
+    margin: 0;
+  }
+  .options span {
+    height: 100%;
+  }
+}
+
+@media (max-width: 525px) {
+  .options,
+  .requirements {
+    grid-template-columns: 1fr;
+  }
+}

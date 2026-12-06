@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
 import { Icon } from "./marketing/Icon";
 import { MarketingLogin } from "./marketing/SiteHeader";
 import { marketingHref } from "./marketing/navigation";
@@ -20,9 +20,7 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
             </Link>
             {editorial ? (
               <p className="footer-signature">
-                Ekarvo.
-                <br />
-                The Autonomous Execution Company.
+                Intelligent delivery infrastructure for India’s enterprise operations.
               </p>
             ) : (
               <>
@@ -62,6 +60,7 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
               <Icon icon={ArrowUpRight} />
             </Link>
             <MarketingLogin />
+            {editorial && <a href="/downloads/ekarvo-overview.txt" download>Company overview <Icon icon={ArrowDown} size={16} /></a>}
             {!editorial && (
               <a href="/downloads/ekarvo-overview.txt" download>
                 Download overview <Icon icon={ArrowDown} />
@@ -71,12 +70,13 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
         </div>
         <div className="footer-bottom">
           <p>
-            Ekarvo. The Autonomous Execution Company.
+            {editorial ? "Ekarvo" : "Ekarvo. The Autonomous Execution Company."}
           </p>
           <div>
             <Link href="/landing/legal/privacy-policy">Privacy</Link>
             <Link href="/landing/legal/terms-of-service">Terms</Link>
             <Link href="/landing/legal/cancellation-refund-policies">Refunds</Link>
+            {editorial && <a className="ed-back-top" href="#main-content">Back to top <ArrowUp size={15} aria-hidden="true" /></a>}
           </div>
         </div>
       </div>

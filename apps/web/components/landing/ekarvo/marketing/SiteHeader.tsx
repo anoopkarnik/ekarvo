@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, ChevronDown, Menu } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, Menu, Route, X } from "lucide-react";
 import { Icon } from "./Icon";
 import { MARKETING_NAV, marketingHref } from "./navigation";
 
@@ -36,6 +36,8 @@ export function SiteHeader({
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
   const [hoverOpen, setHoverOpen] = useState(false);
   const [clickOpen, setClickOpen] = useState(false);
   const productsOpen = clickOpen || hoverOpen;
@@ -50,13 +52,17 @@ export function SiteHeader({
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (productsOpen) closeDropdown();
+      if (productsOpen) {
+        if (dropdownRef.current?.contains(document.activeElement)) trigger.current?.focus();
+        closeDropdown();
+      }
       if (menu.current?.open) {
         menu.current.removeAttribute("open");
         menu.current.querySelector("summary")?.focus();
       }
     };
     const onPointerDown = (event: PointerEvent) => {
+      if (editorial && menu.current?.open && !menu.current.contains(event.target as Node)) closeMenu();
       if (productsOpen && dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         closeDropdown();
       }
@@ -67,7 +73,7 @@ export function SiteHeader({
       document.removeEventListener("keydown", onEscape);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [productsOpen]);
+  }, [editorial, productsOpen]);
 
   const current = (label: string, href: string) =>
     (active
@@ -94,6 +100,9 @@ export function SiteHeader({
                 key={href}
                 ref={dropdownRef}
                 className="ed-nav-dropdown"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) closeDropdown();
+                }}
                 onMouseEnter={() => setHoverOpen(true)}
                 onMouseLeave={() => setHoverOpen(false)}
               >
@@ -104,63 +113,30 @@ export function SiteHeader({
                   <button
                     type="button"
                     className="ed-nav-caret"
+                    ref={trigger}
+                    aria-controls={productsOpen ? panelId : undefined}
                     aria-label="Toggle Products menu"
                     aria-expanded={productsOpen}
                     onClick={() => {
-                      if (clickOpen) {
-                        closeDropdown();
-                      } else {
-                        setClickOpen(true);
-                      }
+                      if (productsOpen) closeDropdown();
+                      else setClickOpen(true);
                     }}
                   >
                     <ChevronDown size={14} aria-hidden="true" />
                   </button>
                 </div>
                 {productsOpen && (
-                  <div className="ed-nav-panel" role="group" aria-label="Products submenu">
-                    <Link
-                      href={marketingHref("/products/operations-os")}
-                      onClick={closeDropdown}
-                      className="ed-nav-product-card"
-                    >
-                      <div className="ed-nav-product-head">
-                        <strong>Pulse</strong>
-                        <span>Operating intelligence</span>
-                      </div>
-                      <div className="ed-nav-mini-ui" aria-hidden="true">
-                        <div className="ed-nav-mini-row">
-                          <span>Coverage buffer</span>
-                          <b>103.6%</b>
-                        </div>
-                        <div className="ed-nav-mini-bars">
-                          <span style={{ height: "52%" }} />
-                          <span style={{ height: "74%" }} />
-                          <span style={{ height: "96%", background: "#176B61" }} />
-                          <span style={{ height: "84%", background: "#176B61" }} />
-                        </div>
-                      </div>
-                    </Link>
-                    <Link
-                      href={marketingHref("/products/autonomous-execution")}
-                      onClick={closeDropdown}
-                      className="ed-nav-product-card"
-                    >
-                      <div className="ed-nav-product-head">
-                        <strong>Drive</strong>
-                        <span>Enterprise execution</span>
-                      </div>
-                      <div className="ed-nav-mini-ui" aria-hidden="true">
-                        <div className="ed-nav-mini-row">
-                          <span>Invoice matching</span>
-                          <b>v2.4 · Active</b>
-                        </div>
-                        <div className="ed-nav-mini-pills">
-                          <span>Policy bound</span>
-                          <span>Exception hold</span>
-                        </div>
-                      </div>
-                    </Link>
+                  <div id={panelId} className="ed-nav-panel" role="group" aria-label="Products submenu">
+                    {[
+                      { name: "Pulse", path: "/products/operations-os", detail: "Plan capacity and review delivery.", Symbol: Activity },
+                      { name: "Drive", path: "/products/autonomous-execution", detail: "Explore a controlled execution workflow.", Symbol: Route },
+                    ].map(({ name, path, detail, Symbol }) => (
+                      <Link key={path} href={marketingHref(path)} onClick={closeDropdown} className="ed-nav-product-card">
+                        <span className="ed-nav-symbol" aria-hidden="true"><Symbol size={21} /></span>
+                        <span className="ed-nav-product-head"><strong>{name}</strong><span>{detail}</span></span>
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </Link>
+                    ))}
                   </div>
                 )}
               </div>
@@ -179,7 +155,7 @@ export function SiteHeader({
         </div>
         <details className="mobile-menu" ref={menu}>
           <summary>
-            Menu <Icon icon={Menu} />
+            Menu <Icon icon={Menu} />{editorial && <X className="ed-menu-close" size={20} aria-hidden="true" />}
           </summary>
           <nav
             aria-label="Mobile navigation"
@@ -188,20 +164,16 @@ export function SiteHeader({
             }}
           >
             {links.map(([label, href]) => (
-              <Link key={href} href={href} aria-current={current(label, href)}>
-                {label}
-              </Link>
+              <React.Fragment key={href}>
+                <Link href={href} aria-current={current(label, href)}>{label}</Link>
+                {editorial && label === "Products" && (
+                  <div className="ed-mobile-products">
+                    <Link href={marketingHref("/products/operations-os")}><Activity size={17} aria-hidden="true" /> Ekarvo Pulse</Link>
+                    <Link href={marketingHref("/products/autonomous-execution")}><Route size={17} aria-hidden="true" /> Ekarvo Drive</Link>
+                  </div>
+                )}
+              </React.Fragment>
             ))}
-            {editorial && (
-              <>
-                <Link href={marketingHref("/products/operations-os")}>
-                  Ekarvo Pulse
-                </Link>
-                <Link href={marketingHref("/products/autonomous-execution")}>
-                  Ekarvo Drive
-                </Link>
-              </>
-            )}
             <MarketingLogin />
             <Link href={marketingHref("/contact")}>
               {cta} <Icon icon={ArrowUpRight} />

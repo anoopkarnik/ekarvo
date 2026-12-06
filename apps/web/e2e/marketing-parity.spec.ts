@@ -57,6 +57,13 @@ for (const route of MARKETING_ROUTES) {
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("contentinfo")).toHaveCount(1);
 
+    if (route !== "/landing" && route !== "/landing/demo") {
+      const rendered = await page.getByRole("main").innerText();
+      expect(rendered, `public copy on ${route}`).not.toMatch(
+        /\b(synthetic data|mock[- ]?up|signature visual|work in progress|target architecture)\b/i,
+      );
+    }
+
     // Exercise lazy assets as well as those fetched during the initial load.
     await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
     await expect(page.getByRole("contentinfo")).toBeVisible();

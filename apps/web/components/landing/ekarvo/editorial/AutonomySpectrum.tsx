@@ -1,288 +1,302 @@
 "use client";
 
-import { useState } from "react";
-import { ShieldAlert, CheckCircle2 } from "lucide-react";
+import { ClipboardCheck, KeyRound, ShieldAlert } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import styles from "./trust.module.css";
 
-type ControlMode = "Read" | "Recommend" | "Execute";
-
-const MODES: Record<
-  ControlMode,
-  {
-    summary: string;
-    appStatus: string;
-    recordNote: string;
-    actionStatus: string;
-    restrictedStatus: string;
-  }
-> = {
-  Read: {
-    summary: "Information moves from authorized applications into the shared work record. All action controls remain disabled.",
-    appStatus: "Reading PO #PO-8841 & EOB fields only",
-    recordNote: "Work record #CLM-408 populated · Write controls locked",
-    actionStatus: "Execution unavailable in Read mode",
-    restrictedStatus: "Policy exception adjustment blocked outside perimeter",
+const modes = {
+  Understand: {
+    authority: "Read the permitted records.",
+    action:
+      "Show the invoice and purchase order values alongside the source variance.",
   },
   Recommend: {
-    summary: "Proposed next steps appear beside source evidence for review. No changes are written to downstream systems.",
-    appStatus: "Source fields validated against Policy v2.3",
-    recordNote: "Proposed: Clear 120 standard lines · Flag freight +2.8%",
-    actionStatus: "Recommendation staged — awaiting human choice",
-    restrictedStatus: "Restricted adjustment cannot run without owner approval",
+    authority: "Compare and recommend.",
+    action:
+      "Use the variance limit to recommend whether this invoice should proceed or go for review.",
+  },
+  Assist: {
+    authority: "Prepare for a person to act.",
+    action: "Draft review notes. The operator still decides what to submit.",
   },
   Execute: {
-    summary: "Approved routine checks progress inside the authorization perimeter. Restricted actions halt at the teal boundary and open a human approval request.",
-    appStatus: "Routine lookup & match completed inside approved scope",
-    recordNote: "Verified receipt #REC-408 logged inside boundary",
-    actionStatus: "Only approved actions",
-    restrictedStatus: "Stopped at boundary -> Supervisor approval requested",
+    authority: "Only approved actions",
+    action:
+      "Submit within the allowed tolerance or after a controller’s one-time approval.",
   },
-};
+  Optimize: {
+    authority: "Propose changes for a separate review.",
+    action:
+      "Use reviewed outcomes to suggest a check or procedure change. The approval ceiling stays in force.",
+  },
+} as const;
 
-const ASSURANCE_ITEMS = [
-  {
-    id: "case-1",
-    requirement: "Match billed lines against Purchase Order & store confirmation receipt",
-    execution: "PO-8841 lines compared · Ledger status confirmed",
-    evidence: "Receipt #REC-4081 archived with source timestamp",
-    accepted: true,
+type Mode = keyof typeof modes;
+
+const cases = {
+  routine: {
+    name: "Standard match",
+    invoice: "INV-4081",
+    variance: "0.8%",
+    needsApproval: false,
+    receipt: "RCPT-4081",
   },
-  {
-    id: "case-2",
-    requirement: "Escalate freight variances > 2.0% to named Financial Controller",
-    execution: "Voucher INV-4082 paused cleanly (+2.8% variance)",
-    evidence: "Supervisor approval ticket #APR-204 opened",
-    accepted: true,
+  exception: {
+    name: "Above tolerance",
+    invoice: "INV-4082",
+    variance: "2.8%",
+    needsApproval: true,
+    receipt: "RCPT-4082",
   },
-  {
-    id: "case-3",
-    requirement: "Confirm destination portal submission receipt prior to close",
-    execution: "Portal request submitted; network response timed out",
-    evidence: "Missing confirmation receipt — item held open",
-    accepted: false,
+  missing: {
+    name: "Missing receipt",
+    invoice: "INV-4083",
+    variance: "0.8%",
+    needsApproval: false,
+    receipt: null,
   },
-] as const;
+} as const;
+
+type Case = keyof typeof cases;
+type Progress = "ready" | "submitted" | "verified" | "unresolved";
 
 export function AutonomySpectrum() {
-  const [mode, setMode] = useState<ControlMode>("Read");
-  const [selectedAssurance, setSelectedAssurance] = useState<string>("case-3");
-  const [reviewDecision, setReviewDecision] = useState<"held" | "approved">("held");
-  const cur = MODES[mode];
-  const activeCase = ASSURANCE_ITEMS.find((a) => a.id === selectedAssurance) ?? ASSURANCE_ITEMS[0]!;
+  const [mode, setMode] = useState<Mode>("Understand");
+  const [selectedCase, setSelectedCase] = useState<Case>("exception");
+  const [progress, setProgress] = useState<Progress>("ready");
+  const [rationale, setRationale] = useState("");
+  const [approval, setApproval] = useState("");
+  const [prepared, setPrepared] = useState(false);
+  const example = cases[selectedCase];
+  const outsideTolerance = example.needsApproval;
+  const canSubmit = !outsideTolerance || !!approval;
+  const suggested = outsideTolerance
+    ? "Refer the variance to the financial controller."
+    : "The variance is within the standing approval.";
+  const decision = {
+    ready: canSubmit ? "Eligible to submit" : "Controller approval required",
+    submitted: "Submission attempted",
+    verified: "Accepted and verified",
+    unresolved: "Open for reconciliation",
+  }[progress];
+  const evidence = {
+    ready: "Awaiting submission.",
+    submitted: example.receipt
+      ? `Receipt ${example.receipt} is available for review.`
+      : "The destination sent no confirmation.",
+    verified: `Receipt ${example.receipt} matches ${example.invoice} and the approved action.`,
+    unresolved:
+      "The destination has no matching receipt. Keep the item open and block a retry until the original result is reconciled.",
+  }[progress];
+
+  function reset() {
+    setProgress("ready");
+    setRationale("");
+    setApproval("");
+    setPrepared(false);
+  }
+
+  function approve(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mode === "Execute" && outsideTolerance && rationale.trim()) {
+      setApproval(rationale.trim());
+    }
+  }
 
   return (
-    <>
-      {/* P7.2 — 1,200 x 460 Horizontal Authority Boundary Pipeline */}
-      <section className={styles.spectrum} aria-labelledby="autonomy-title">
-        <div className="ed-wrap ed-section" style={{ display: "grid", gap: "1.75rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.25rem" }}>
-            <div>
-              <h2 id="autonomy-title" className={styles.spectrumTitle}>
-                Your enterprise sets the boundaries.
-              </h2>
-              <p className={styles.intro} style={{ marginBottom: 0 }}>
-                See how explicit system permissions govern what software reads, recommends and executes in a simulated workflow example.
-              </p>
-            </div>
-
-            <fieldset className={styles.levels} style={{ margin: 0 }}>
-              <legend>Select control mode</legend>
-              <div>
-                {(["Read", "Recommend", "Execute"] as const).map((option) => (
-                  <label key={option}>
-                    <input
-                      type="radio"
-                      name="autonomy-level"
-                      value={option}
-                      checked={mode === option}
-                      onChange={() => setMode(option)}
-                    />
-                    <span>{option}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-
-          {/* Visual Progression Halting Cleanly at Vertical Teal Perimeter Barrier */}
-          <div
-            style={{
-              maxWidth: 1200,
-              minHeight: 430,
-              borderRadius: 12,
-              background: "#0B201C",
-              border: "1px solid #355C53",
-              padding: "1.35rem 1.45rem",
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 1.85fr) 3px minmax(0, 0.95fr)",
-              gap: "1.25rem",
-              alignItems: "stretch",
-            }}
-            className="ek-split-2"
-          >
-            {/* Left Side of Vertical Perimeter: Work Progression Inside Boundary */}
-            <div style={{ display: "grid", gap: "1rem", alignContent: "space-between" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-                <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#B9DCCE" }}>
-                  AUTHORIZED WORK PROGRESSION · {mode.toUpperCase()} MODE
-                </span>
-                <span style={{ fontSize: "0.8125rem", color: "#E6F0EC", fontWeight: 650 }}>
-                  {cur.actionStatus}
-                </span>
-              </div>
-
-              {/* Three Connected Pipeline Nodes Flowing Rightward Until Teal Perimeter */}
-              <div className="ek-split-2" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.85rem", alignItems: "stretch" }}>
-                <div style={{ background: "#FFFFFF", color: "#102F29", borderRadius: 8, padding: "0.9rem", borderTop: "3px solid #176B61", display: "grid", gap: "0.35rem", alignContent: "start" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#176B61" }}>1 · AUTHORIZED READ</span>
-                  <strong style={{ fontSize: "0.9rem" }}>PO #PO-8841 &amp; INV-4082</strong>
-                  <span style={{ fontSize: "0.8rem", color: "#52645A" }}>{cur.recordNote}</span>
-                </div>
-
-                <div style={{ background: mode === "Read" ? "#163B34" : "#FFFFFF", color: mode === "Read" ? "#CBE0D6" : "#102F29", borderRadius: 8, padding: "0.9rem", border: mode === "Read" ? "1px dashed #4D8074" : "1px solid #CFD9D3", borderTop: `3px solid ${mode === "Read" ? "#4D8074" : "#176B61"}`, display: "grid", gap: "0.35rem", alignContent: "start" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: mode === "Read" ? "#8AA89C" : "#176B61" }}>2 · RECOMMENDED STEP</span>
-                  <strong style={{ fontSize: "0.9rem" }}>118 lines matched · +2.8% variance</strong>
-                  <span style={{ fontSize: "0.8rem", color: mode === "Read" ? "#A7C2B7" : "#52645A" }}>
-                    {mode === "Read" ? "Suggestions inactive in Read mode" : cur.appStatus}
-                  </span>
-                </div>
-
-                <div style={{ background: mode === "Execute" ? "#EAF4EF" : "#163B34", color: mode === "Execute" ? "#102F29" : "#CBE0D6", borderRadius: 8, padding: "0.9rem", border: mode === "Execute" ? "1.5px solid #176B61" : "1px dashed #4D8074", display: "grid", gap: "0.35rem", alignContent: "start" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: mode === "Execute" ? "#176B61" : "#8AA89C" }}>3 · PERMITTED EXECUTION</span>
-                  <strong style={{ fontSize: "0.9rem" }}>Standard receipts stored</strong>
-                  <span style={{ fontSize: "0.8rem", color: mode === "Execute" ? "#102F29" : "#A7C2B7" }}>
-                    {mode === "Execute" ? "Standard postings closed inside scope" : "Awaiting Execute authorization"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Restricted Action Approaching Boundary & Halting */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", padding: "0.75rem 0.95rem", borderRadius: 8, background: "#14352E", border: "1px solid #355C53" }}>
-                <div style={{ fontSize: "0.8125rem", color: "#E6F0EC" }} aria-live="polite">
-                  {cur.summary}
-                </div>
-                <span style={{ padding: "0.28rem 0.65rem", borderRadius: 4, background: "#2A2014", border: "1px solid #BD9254", color: "#F2D5A9", fontSize: "0.78rem", fontWeight: 700, whiteSpace: "nowrap" }}>
-                  Halted at perimeter &rarr; Freight +2.8% &gt; 2.0%
-                </span>
-              </div>
-            </div>
-
-            {/* Vertical Teal Perimeter Line */}
-            <div
-              aria-hidden="true"
-              style={{
-                background: "linear-gradient(180deg, #176B61 0%, #B9DCCE 50%, #176B61 100%)",
-                borderRadius: 999,
-                minHeight: 8,
-              }}
-            />
-
-            {/* Right Side Beyond Perimeter: Human Review Decision Card */}
-            <div
-              style={{
-                borderRadius: 10,
-                padding: "1.15rem",
-                background: "#1F1913",
-                border: "1.5px solid #BD9254",
-                display: "grid",
-                gap: "0.75rem",
-                alignContent: "space-between",
-              }}
-            >
-              <div style={{ display: "grid", gap: "0.45rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#F2D5A9" }}>
-                    HUMAN REVIEW QUEUE · #APR-204
-                  </span>
-                  <ShieldAlert size={16} color="#BD9254" aria-hidden="true" />
-                </div>
-                <strong style={{ color: "#FFFFFF", fontSize: "1rem" }}>
-                  Unapproved variance (+₹3,990)
-                </strong>
-                <p style={{ margin: 0, fontSize: "0.84rem", color: "#EAD0A8", lineHeight: 1.45 }}>
-                  {reviewDecision === "approved"
-                    ? "Simulated lead sign-off recorded; hold cleared cleanly in this example."
-                    : cur.restrictedStatus}
-                </p>
-              </div>
-
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  onClick={() => setReviewDecision((d) => (d === "held" ? "approved" : "held"))}
-                  style={{
-                    minHeight: 44,
-                    padding: "0.5rem 0.85rem",
-                    borderRadius: 6,
-                    border: "1px solid #BD9254",
-                    background: reviewDecision === "approved" ? "#176B61" : "rgba(255,255,255,0.08)",
-                    color: "#FFFFFF",
-                    fontSize: "0.8125rem",
-                    fontWeight: 650,
-                    cursor: "pointer",
-                  }}
-                >
-                  {reviewDecision === "approved" ? "Reset local hold" : "Approve with rationale"}
-                </button>
-              </div>
-            </div>
-          </div>
+    <section className={styles.spectrum} aria-labelledby="autonomy-title">
+      <div className="ed-wrap ed-section">
+        <div className={styles.workbenchHeading}>
+          <h2 id="autonomy-title" className={styles.spectrumTitle}>
+            Your enterprise sets the boundaries.
+          </h2>
+          <p className={styles.intro}>
+            Set the highest level a workflow can use. This invoice example shows
+            what the system can do at each level and what a reviewer must
+            verify.
+          </p>
         </div>
-      </section>
 
-      {/* P7.3 — Restrained Evidence Inspection Assurance Workspace */}
-      <section className="ek-band-ivory ed-rule" aria-label="Outcome assurance inspection">
-        <div className="ed-wrap" style={{ display: "grid", gap: "1.5rem" }}>
-          <div style={{ maxWidth: "44rem" }}>
-            <h2 style={{ marginBottom: "0.55rem" }}>Assurance: completion requires accepted evidence.</h2>
-            <p style={{ margin: 0, color: "#52645A" }}>
-              Select an outcome below to trace its business requirement, observed execution and supporting confirmation — including items intentionally left open when receipts are absent.
-            </p>
-          </div>
-
-          <div className="ek-seg-group" role="tablist" aria-label="Select assurance inspection item">
-            {ASSURANCE_ITEMS.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={item.id === activeCase.id}
-                className="ek-seg-btn ek-seg-btn--light"
-                onClick={() => setSelectedAssurance(item.id)}
-              >
-                Case 0{idx + 1} · {item.accepted ? "Accepted" : "Unresolved exception"}
-              </button>
+        <fieldset className={styles.levels}>
+          <legend>Select control mode</legend>
+          <div>
+            {(Object.keys(modes) as Mode[]).map((option) => (
+              <label key={option}>
+                <input
+                  type="radio"
+                  name="autonomy-level"
+                  checked={mode === option}
+                  onChange={() => {
+                    setMode(option);
+                    reset();
+                  }}
+                />
+                <span>{option}</span>
+              </label>
             ))}
           </div>
+        </fieldset>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1rem" }}>
-            <div style={{ background: "#FFFFFF", border: "1px solid #CFD9D3", borderRadius: 9, padding: "1.1rem" }}>
-              <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#176B61" }}>Business requirement</span>
-              <p style={{ margin: "0.4rem 0 0", color: "#102F29", fontWeight: 600 }}>{activeCase.requirement}</p>
+        <div className={styles.workbench}>
+          <div className={styles.scope}>
+            <div className={styles.workbenchHeader}>
+              <p>Illustrative workflow · Invoice matching</p>
+              <div className={styles.variant}>
+                <label htmlFor="trust-example">Example</label>
+                <select
+                  id="trust-example"
+                  value={selectedCase}
+                  onChange={(event) => {
+                    setSelectedCase(event.target.value as Case);
+                    reset();
+                  }}
+                >
+                  {(
+                    Object.entries(cases) as [Case, (typeof cases)[Case]][]
+                  ).map(([id, item]) => (
+                    <option key={id} value={id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div style={{ background: "#FFFFFF", border: "1px solid #CFD9D3", borderRadius: 9, padding: "1.1rem" }}>
-              <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#176B61" }}>Observed execution</span>
-              <p style={{ margin: "0.4rem 0 0", color: "#102F29", fontWeight: 600 }}>{activeCase.execution}</p>
+
+            <dl className={styles.sourceFacts}>
+              <div>
+                <dt>Invoice</dt>
+                <dd>{example.invoice}</dd>
+              </div>
+              <div>
+                <dt>Observed variance</dt>
+                <dd>{example.variance}</dd>
+              </div>
+              <div>
+                <dt>Approved tolerance</dt>
+                <dd>≤ 2.0%</dd>
+              </div>
+            </dl>
+
+            <div className={styles.authority} aria-live="polite">
+              <KeyRound size={20} aria-hidden="true" />
+              <div>
+                <strong>{modes[mode].authority}</strong>
+                <p>{modes[mode].action}</p>
+              </div>
             </div>
-            <div
-              style={{
-                background: activeCase.accepted ? "#EAF4EF" : "#F5EDE0",
-                border: `1.5px solid ${activeCase.accepted ? "#176B61" : "#BD9254"}`,
-                borderRadius: 9,
-                padding: "1.1rem",
-              }}
-            >
-              <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: activeCase.accepted ? "#102F29" : "#7B5624", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                {activeCase.accepted ? <CheckCircle2 size={15} aria-hidden="true" /> : <ShieldAlert size={15} aria-hidden="true" />}
-                Supporting evidence
-              </span>
-              <p style={{ margin: "0.4rem 0 0", color: activeCase.accepted ? "#102F29" : "#7B5624", fontWeight: 600 }}>
-                {activeCase.evidence}
-              </p>
-            </div>
+
+            {mode === "Recommend" && (
+              <p className={styles.recommendation}>{suggested}</p>
+            )}
+
+            {(mode === "Assist" || mode === "Optimize") && (
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  onClick={() => setPrepared(true)}
+                  disabled={prepared}
+                >
+                  {mode === "Assist"
+                    ? "Prepare a review note"
+                    : "Draft an evaluation change"}
+                </button>
+                {prepared && (
+                  <p role="status">
+                    {mode === "Assist"
+                      ? `Draft for the operator: ${example.invoice} shows a ${example.variance} variance. ${suggested}`
+                      : "Draft for the reviewer: add a test for amounts just above and below the threshold. Existing approval limits remain in force."}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {mode === "Execute" && (
+              <div className={styles.actions}>
+                {outsideTolerance && !approval && (
+                  <form className={styles.approval} onSubmit={approve}>
+                    <label htmlFor="trust-rationale">
+                      Why should this invoice be approved?
+                    </label>
+                    <input
+                      id="trust-rationale"
+                      value={rationale}
+                      maxLength={160}
+                      onChange={(event) => setRationale(event.target.value)}
+                      placeholder="e.g. Reviewed against the amended purchase order"
+                      required
+                    />
+                    <button type="submit" disabled={!rationale.trim()}>
+                      Record simulated approval
+                    </button>
+                  </form>
+                )}
+                {canSubmit && progress === "ready" && (
+                  <button
+                    type="button"
+                    onClick={() => setProgress("submitted")}
+                  >
+                    Simulate submission
+                  </button>
+                )}
+                {progress === "submitted" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProgress(example.receipt ? "verified" : "unresolved")
+                    }
+                  >
+                    {example.receipt
+                      ? "Verify the receipt"
+                      : "Check the destination"}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
+
+          <aside
+            className={styles.evidence}
+            aria-label="Evidence review"
+            aria-live="polite"
+          >
+            <header>
+              <ClipboardCheck size={20} aria-hidden="true" />
+              <strong>Evidence review</strong>
+            </header>
+            <dl>
+              <div>
+                <dt>Approval basis</dt>
+                <dd>
+                  {approval ||
+                    (outsideTolerance
+                      ? "Outside standing approval"
+                      : "Within standing tolerance")}
+                </dd>
+              </div>
+              <div>
+                <dt>Disposition</dt>
+                <dd>
+                  {mode === "Execute" ? decision : "No action in this mode"}
+                </dd>
+              </div>
+              <div>
+                <dt>Source evidence</dt>
+                <dd>
+                  {mode === "Execute" ? evidence : "No submission receipt."}
+                </dd>
+              </div>
+            </dl>
+            <p className={styles.boundary}>
+              <ShieldAlert size={18} aria-hidden="true" />
+              <span>
+                {progress === "unresolved"
+                  ? "Retry remains blocked"
+                  : "Approval alone cannot close the item."}
+              </span>
+            </p>
+          </aside>
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

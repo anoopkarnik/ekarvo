@@ -29,7 +29,9 @@ const details = [
   },
 ] as const;
 
-type Result = { kind: "error" | "success"; message: string };
+type Result =
+  | { kind: "error"; message: string; contactFallback?: boolean }
+  | { kind: "success"; message: string };
 
 export function PrivateDemoForm({ interest }: { interest: string }) {
   const trpc = useTRPC();
@@ -74,7 +76,10 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
     setResult(undefined);
     pending.current = true;
     try {
-      await request.mutateAsync(parsed.data);
+      const confirmation = await request.mutateAsync(parsed.data);
+      if (confirmation.accepted !== true) {
+        throw new Error("Demo request acceptance was not confirmed");
+      }
       setResult({
         kind: "success",
         message:
@@ -90,7 +95,10 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
         message:
           code === "TOO_MANY_REQUESTS"
             ? "Too many requests. Wait a minute and try again."
-            : "We couldn’t confirm your request. Your entries are still here. Please try again.",
+            : code === "PRECONDITION_FAILED"
+              ? "Online requests are temporarily unavailable. Your entries are still here."
+              : "We couldn’t confirm your request. Your entries are still here. Please try again.",
+        contactFallback: code === "PRECONDITION_FAILED",
       });
     } finally {
       pending.current = false;
@@ -118,7 +126,18 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
           {result.kind === "success" && (
             <CheckCircle2 size={26} aria-hidden="true" />
           )}
-          <p>{result.message}</p>
+          <div>
+            <p>{result.message}</p>
+            {result.kind === "success" ? (
+              <a className={styles.resultLink} href="/landing/demo">
+                Explore the public examples
+              </a>
+            ) : result.contactFallback ? (
+              <a className={styles.resultLink} href="/landing/legal/contact-us">
+                Find our contact details
+              </a>
+            ) : null}
+          </div>
         </div>
       )}
       {result?.kind !== "success" && (
@@ -132,6 +151,8 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
           }}
           onSubmit={submit}
         >
+          <h2 className={styles.formTitle}>Request a private demo</h2>
+          <p className={styles.formIntro}>Additional details are optional.</p>
           <fieldset
             className={styles.fields}
             disabled={!ready || request.isPending}
@@ -210,8 +231,9 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
             </div>
             <p className={`${styles.full} ed-muted ${styles.privacy}`}>
               We use your details to respond to your request. Please leave out
-              customer records, patient information and confidential data. Read
-              our <a href="/landing/legal/privacy-policy">privacy notice</a>.
+              customer records, patient information, credentials and
+              confidential data. Read our{" "}
+              <a href="/landing/legal/privacy-policy">privacy notice</a>.
             </p>
             <div className={styles.full}>
               <button type="submit" className="ed-btn">

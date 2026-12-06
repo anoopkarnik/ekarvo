@@ -7,7 +7,6 @@ import {
 } from "@/components/landing/ekarvo/editorial/Editorial";
 import { AutonomySpectrum } from "@/components/landing/ekarvo/editorial/AutonomySpectrum";
 import { Disclosure } from "@/components/landing/ekarvo/marketing/Disclosure";
-import "@/components/landing/ekarvo/kinetic/kinetic.css";
 import styles from "@/components/landing/ekarvo/editorial/trust.module.css";
 
 export const metadata = createSeoMetadata({
@@ -65,7 +64,8 @@ export default function TrustPage() {
         <div>
           <h2>Control at every step.</h2>
           <p>
-            Give the operating owner, technology team and reviewer one explicit record of permitted access and oversight.
+            Give the operating owner, technology team and reviewer one explicit
+            record of permitted access and oversight.
           </p>
         </div>
         <dl>
@@ -82,7 +82,8 @@ export default function TrustPage() {
         <div>
           <h2>When the outcome is uncertain.</h2>
           <p>
-            Agree how to investigate and recover before giving any workflow permission to act.
+            Agree how to investigate and recover before giving any workflow
+            permission to act.
           </p>
         </div>
         <div className={styles.recovery}>
@@ -91,7 +92,9 @@ export default function TrustPage() {
             question="What happens when evidence is missing?"
           >
             <p>
-              Completion cannot be established. For example, if a request receives no confirmation receipt, the work item remains open until the receiving system is checked.
+              Completion cannot be established. For example, if a request
+              receives no confirmation receipt, the work item remains open until
+              the receiving system is checked.
             </p>
           </Disclosure>
           <Disclosure
@@ -99,7 +102,9 @@ export default function TrustPage() {
             question="Can an action always be stopped?"
           >
             <p>
-              Pausing immediately halts new dispatches while recording any work already submitted for operator reconciliation.
+              A pause can stop new submissions. For work already sent, the
+              operator checks the receiving system before retrying or reversing
+              anything.
             </p>
           </Disclosure>
           <Disclosure
@@ -107,7 +112,8 @@ export default function TrustPage() {
             question="What happens when the scope changes?"
           >
             <p>
-              Material updates to targets, thresholds or permitted actions require explicit sign-off from the decision owner.
+              Material updates to targets, thresholds or permitted actions
+              require explicit sign-off from the decision owner.
             </p>
           </Disclosure>
         </div>
@@ -115,12 +121,16 @@ export default function TrustPage() {
 
       <section className={styles.implemented}>
         <div className="ed-wrap ed-section">
-          <h2>Controls verified inside Pulse today.</h2>
+          <h2>Controls you can inspect in Pulse.</h2>
           <p>
-            Pulse enforces tenant workspace, account and role authorization across every session, logs intervention approvals and leaves unverified attempts open rather than assuming success.
+            Pulse scopes access to the workspace, account and role. Selected
+            interventions record approvals and can be verified against observed
+            work after the review window closes.
           </p>
           <p>
-            Broader workflow delegation for Ekarvo Drive is designed around the same explicit perimeter, owner sign-off and verified receipt model.
+            The invoice example models proposed Drive controls. Review which
+            permissions, evidence and recovery controls are available for the
+            workflow you want to evaluate.
           </p>
           <Link href="/landing/legal/privacy-policy">
             Read the website privacy notice
