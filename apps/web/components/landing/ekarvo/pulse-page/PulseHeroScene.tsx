@@ -56,10 +56,10 @@ const SUITE_RAIL: readonly {
 ] as const;
 
 const WORK_QUEUES = [
-  { label: "Invoice Matching", count: "1,248", active: true },
-  { label: "Payment Posting", count: "312", active: false },
-  { label: "Vendor Setup", count: "96", active: false },
-  { label: "Exceptions (review)", count: "287", active: false },
+  { label: "Denial Follow-up", count: "1,248", active: true },
+  { label: "Invoice Matching", count: "684", active: false },
+  { label: "Claims Intake South", count: "909", active: false },
+  { label: "Appeals Desk North", count: "287", active: false },
 ] as const;
 
 const CHART_WEEKS = [
@@ -87,8 +87,8 @@ const DECISIONS: Record<
   }
 > = {
   reallocate: {
-    label: "Reallocate 120 units",
-    detail: "From low-risk queues",
+    label: "Reallocate +2 qualified staff",
+    detail: "Claims Intake South keeps 909 / 877 donor floor",
     capacityText: "6,805",
     utilText: "88.4%",
     atRiskText: "12",
@@ -96,11 +96,11 @@ const DECISIONS: Record<
     contributionText: "₹35",
     contributionDelta: "▲ +40%",
     addedAprCap: 120,
-    highlightedQueue: "Invoice matching",
+    highlightedQueue: "Denial Follow-up",
   },
   automate: {
-    label: "Automate 80 invoices",
-    detail: "Eligible for straight-through matching",
+    label: "Redesign 80 routine steps",
+    detail: "Deterministic rules + Drive verification gate",
     capacityText: "6,885",
     utilText: "87.8%",
     atRiskText: "4",
@@ -108,11 +108,11 @@ const DECISIONS: Record<
     contributionText: "₹39",
     contributionDelta: "▲ +56%",
     addedAprCap: 200,
-    highlightedQueue: "Exceptions (review)",
+    highlightedQueue: "Appeals Desk North",
   },
   manual: {
-    label: "Keep manual",
-    detail: "Leaves 80-unit capacity gap",
+    label: "Hold current manual plan",
+    detail: "Leaves 80-unit capacity gap exposed",
     capacityText: "6,685",
     utilText: "96.4%",
     atRiskText: "24",
@@ -120,7 +120,7 @@ const DECISIONS: Record<
     contributionText: "₹25",
     contributionDelta: "Baseline",
     addedAprCap: 0,
-    highlightedQueue: "Invoice matching",
+    highlightedQueue: "Denial Follow-up",
   },
 };
 
@@ -492,11 +492,11 @@ export function PulseHeroScene({
             {/* 6 KPI Metric Strip */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: "0.55rem" }}>
               {[
-                { label: "Demand", val: "6,840", sub: "▲ +12% vs. prior period", subColor: "#0B6158", Icon: Layers, risk: false },
+                { label: "Forecast demand", val: "6,840", sub: "▲ +12% vs. prior period", subColor: "#0B6158", Icon: Layers, risk: false },
                 { label: "Qualified capacity", val: applied ? activeDecision.capacityText : "6,685", sub: "▲ +10% vs. prior period", subColor: "#0B6158", Icon: Users, risk: false },
                 { label: "Utilization", val: applied ? activeDecision.utilText : "87.8%", sub: "✓ Within target", subColor: "#0B6158", Icon: Gauge, risk: false },
                 { label: "Service commitments", val: "103.6%", sub: "vs. 98% target", subColor: "#45584F", Icon: Target, risk: false },
-                { label: "Quality (DQA)", val: "99.2%", sub: "+0.6 pp", subColor: "#0B6158", Icon: ShieldCheck, risk: false },
+                { label: "Quality assurance", val: "99.2%", sub: "+0.6 pp", subColor: "#0B6158", Icon: ShieldCheck, risk: false },
                 {
                   label: "At risk",
                   val: applied ? activeDecision.atRiskText : "24",
@@ -793,10 +793,10 @@ export function PulseHeroScene({
                   <span>Quality</span>
                 </div>
                 {[
-                  { q: "Invoice matching", n: "1,248", sla: "> 98%", qual: "99.3%", trend: "M2,11 L12,7 L22,9 L34,3 L44,5", stroke: "#0B6158" },
-                  { q: "Payment posting", n: "312", sla: "> 98%", qual: "99.6%", trend: "M2,9 L14,10 L24,6 L34,7 L44,4", stroke: "#0B6158" },
-                  { q: "Vendor Setup", n: "96", sla: "> 98%", qual: "98.9%", trend: "M2,7 L14,9 L24,5 L34,8 L44,6", stroke: "#D99B4E" },
-                  { q: "Exceptions (review)", n: "287", sla: "< 2%", qual: "96.8%", trend: "M2,5 L14,8 L24,6 L34,9 L44,4", stroke: "#0B6158" },
+                  { q: "Denial Follow-up", n: "1,248", sla: "> 98%", qual: "99.3%", trend: "M2,11 L12,7 L22,9 L34,3 L44,5", stroke: "#0B6158" },
+                  { q: "Invoice Matching", n: "684", sla: "> 98%", qual: "99.6%", trend: "M2,9 L14,10 L24,6 L34,7 L44,4", stroke: "#0B6158" },
+                  { q: "Claims Intake South", n: "909", sla: "> 99%", qual: "99.1%", trend: "M2,7 L14,9 L24,5 L34,8 L44,6", stroke: "#0B6158" },
+                  { q: "Appeals Desk North", n: "287", sla: "< 2%", qual: "96.8%", trend: "M2,5 L14,8 L24,6 L34,9 L44,4", stroke: "#D99B4E" },
                 ].map((row) => {
                   const hi = row.q === activeDecision.highlightedQueue;
                   return (

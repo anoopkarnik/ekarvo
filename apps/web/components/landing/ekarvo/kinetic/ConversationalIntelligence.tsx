@@ -113,16 +113,20 @@ export function ConversationalIntelligence({
 
       const asset = manifest?.turns.find((t) => t.id === slot.turn.id);
       const ratio = Math.max(0, Math.min(1, (timeMs - slot.startMs) / Math.max(1, slot.durationMs)));
-      const head = Math.floor(ratio * 36);
+      const head = ratio * 35;
       setLiveBars(
         Array.from({ length: 36 }, (_, i) => {
-          if (asset?.waveform && asset.waveform.length > 0) {
-            const mapped = asset.waveform[Math.min(asset.waveform.length - 1, Math.floor((i / 36) * asset.waveform.length))] ?? 0.25;
-            return Math.max(0.16, mapped);
+          const base =
+            asset?.waveform && asset.waveform.length > 0
+              ? asset.waveform[Math.min(asset.waveform.length - 1, Math.floor((i / 36) * asset.waveform.length))] ?? 0.25
+              : 0.28 + 0.35 * Math.abs(Math.sin(i * 0.7));
+          if (!playing && timeMs <= slot.startMs + 20) {
+            return Math.max(0.16, base);
           }
           const dist = Math.abs(i - head);
-          const cadence = 0.25 + 0.62 * Math.exp(-(dist * dist) / 18) * (0.65 + 0.35 * Math.sin(i * 1.7 + timeMs / 160));
-          return Math.max(0.16, Math.min(0.95, cadence));
+          const spotlight = Math.exp(-(dist * dist) / 28);
+          const dynamicVal = base * (0.48 + 0.68 * spotlight) + (playing ? 0.08 * Math.sin(timeMs / 95 + i * 0.9) : 0);
+          return Math.max(0.15, Math.min(0.98, dynamicVal));
         }),
       );
     },

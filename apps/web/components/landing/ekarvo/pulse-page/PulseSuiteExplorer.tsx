@@ -493,34 +493,41 @@ export function PulseSuiteExplorer({
               {/* SUITE 2: DELIVER */}
               {currentId === "deliver" && (
                 <div style={{ display: "grid", gap: "1rem" }}>
-                  <div style={{ display: "flex", gap: "0.5rem" }}>
-                    {[false, true].map((flag) => (
-                      <button
-                        key={String(flag)}
-                        type="button"
-                        onClick={() => setAtRiskOnly(flag)}
-                        style={{
-                          minHeight: 40,
-                          padding: "0.45rem 0.9rem",
-                          borderRadius: 7,
-                          border: `1px solid ${atRiskOnly === flag ? "#0B6158" : "#C9D6CE"}`,
-                          background: atRiskOnly === flag ? "#0D2622" : "#FFFFFF",
-                          color: atRiskOnly === flag ? "#FFFFFF" : "#102F29",
-                          fontSize: "0.84rem",
-                          fontWeight: 650,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {flag ? "Emphasize at-risk queues" : "All live work queues (4)"}
-                      </button>
-                    ))}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                      {[false, true].map((flag) => (
+                        <button
+                          key={String(flag)}
+                          type="button"
+                          onClick={() => setAtRiskOnly(flag)}
+                          style={{
+                            minHeight: 40,
+                            padding: "0.45rem 0.9rem",
+                            borderRadius: 7,
+                            border: `1px solid ${atRiskOnly === flag ? "#0B6158" : "#C9D6CE"}`,
+                            background: atRiskOnly === flag ? "#0D2622" : "#FFFFFF",
+                            color: atRiskOnly === flag ? "#FFFFFF" : "#102F29",
+                            fontSize: "0.84rem",
+                            fontWeight: 650,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {flag ? "Emphasize at-risk queues" : "All live work queues (4)"}
+                        </button>
+                      ))}
+                    </div>
+                    <span style={{ fontSize: "0.78rem", color: "#45584F", fontWeight: 600 }}>
+                      Intraday SLA Cutoffs: 16:30 · 17:00 · 18:00 IST
+                    </span>
                   </div>
+
+                  {/* Horizontal Shift Timeline Track */}
                   <div style={{ display: "grid", gap: "0.65rem" }}>
                     {[
-                      { queue: "Invoice Matching · Northstar AP", cleared: 84, due: "16:30 IST", risk: true, action: "Flex +2 operators from Payment Posting" },
-                      { queue: "Denial Recovery · Batch B", cleared: 68, due: "17:00 IST", risk: true, action: "Stage 1 hr targeted OT on CARC pod" },
-                      { queue: "Payment Posting · Domestic", cleared: 94, due: "17:30 IST", risk: false, action: "106% headroom — eligible donor" },
-                      { queue: "Vendor Compliance Setup", cleared: 91, due: "18:00 IST", risk: false, action: "On pace · zero pending escalations" },
+                      { queue: "Denial Follow-up · Batch A", cleared: 84, due: "16:30 IST", remaining: "48 items left", risk: true, action: "Flex +2 operators from Claims Intake South" },
+                      { queue: "Invoice Matching · Northstar AP", cleared: 68, due: "17:00 IST", remaining: "112 items left", risk: true, action: "Stage 1 hr OT or Drive rule verification" },
+                      { queue: "Claims Intake South", cleared: 94, due: "17:30 IST", remaining: "18 items left", risk: false, action: "103.6% donor headroom — eligible donor" },
+                      { queue: "Appeals Desk North", cleared: 91, due: "18:00 IST", remaining: "26 items left", risk: false, action: "On pace · zero escalations pending" },
                     ]
                       .filter((r) => !atRiskOnly || r.risk)
                       .map((row) => (
@@ -538,14 +545,14 @@ export function PulseSuiteExplorer({
                           <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.4rem", fontSize: "0.9rem" }}>
                             <strong style={{ color: "#0D2622" }}>{row.queue}</strong>
                             <span style={{ color: row.risk ? "#7D4B10" : "#0B6158", fontWeight: 650 }}>
-                              {row.cleared}% complete · Cutoff {row.due}
+                              {row.cleared}% cleared ({row.remaining}) · Cutoff {row.due}
                             </span>
                           </div>
-                          <div style={{ height: 9, borderRadius: 5, background: "#E2EAE5", overflow: "hidden" }}>
+                          <div style={{ height: 10, borderRadius: 5, background: "#E2EAE5", overflow: "hidden" }}>
                             <div style={{ width: `${row.cleared}%`, height: "100%", background: row.risk ? "#C57E22" : "#0B6158" }} />
                           </div>
                           <div style={{ fontSize: "0.8rem", color: "#45584F" }}>
-                            Suggested intervention: <strong style={{ color: "#102F29" }}>{row.action}</strong>
+                            Active Intervention: <strong style={{ color: "#102F29" }}>{row.action}</strong>
                           </div>
                         </div>
                       ))}
@@ -685,7 +692,7 @@ export function PulseSuiteExplorer({
                 <div className="pd-split-sidebar">
                   <div style={{ display: "grid", gap: "0.55rem" }}>
                     <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#45584F", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                      Interactive skills matrix
+                      Capability matrix (select skill)
                     </div>
                     {SKILLS.map((sk, idx) => {
                       const active = idx === selectedSkillIdx;
@@ -716,21 +723,34 @@ export function PulseSuiteExplorer({
                     })}
                   </div>
 
-                  <div style={{ padding: "1.05rem", borderRadius: 10, border: "1px solid #DCE4DE", background: "#FAFBF9", display: "grid", gap: "0.75rem" }}>
-                    <strong style={{ fontSize: "1rem", color: "#0D2622" }}>{selectedSkill.skill}</strong>
+                  <div style={{ padding: "1.05rem", borderRadius: 10, border: "1px solid #DCE4DE", background: "#FAFBF9", display: "grid", gap: "0.85rem" }}>
+                    <strong style={{ fontSize: "1rem", color: "#0D2622" }}>{selectedSkill.skill} · Readiness Matrix</strong>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: "0.65rem" }}>
                       <div style={{ padding: "0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
                         <div style={{ fontSize: "0.74rem", color: "#45584F" }}>Readiness gap</div>
                         <strong style={{ fontSize: "0.9rem", color: "#0D2622" }}>{selectedSkill.gap}</strong>
                       </div>
                       <div style={{ padding: "0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
-                        <div style={{ fontSize: "0.74rem", color: "#45584F" }}>Available mentor</div>
+                        <div style={{ fontSize: "0.74rem", color: "#45584F" }}>Certified mentor</div>
                         <strong style={{ fontSize: "0.9rem", color: "#0B6158" }}>{selectedSkill.mentor}</strong>
                       </div>
                       <div style={{ padding: "0.75rem", borderRadius: 8, background: "#ECF5F1", border: "1px solid #0B6158" }}>
-                        <div style={{ fontSize: "0.74rem", color: "#45584F" }}>Assigned learning path</div>
+                        <div style={{ fontSize: "0.74rem", color: "#45584F" }}>Targeted module</div>
                         <strong style={{ fontSize: "0.84rem", color: "#0D2622" }}>{selectedSkill.module}</strong>
                       </div>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "0.45rem", fontSize: "0.75rem" }}>
+                      {([
+                        ["Priya Nair", "L3 · Certified"],
+                        ["Vikram Sen", "L3 · Mentor"],
+                        ["Neha Kapoor", "L2 · Ready"],
+                        ["Arjun Das", selectedSkillIdx === 2 ? "L2 · Ready" : "L1 · Shadowing"],
+                      ] as const).map(([op, lvl]) => (
+                        <div key={op} style={{ padding: "0.52rem 0.6rem", borderRadius: 7, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
+                          <strong style={{ display: "block", color: "#0D2622" }}>{op}</strong>
+                          <span style={{ color: lvl.includes("Shadow") ? "#7D4B10" : "#0B6158", fontWeight: 600 }}>{lvl}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -805,23 +825,30 @@ export function PulseSuiteExplorer({
                       </button>
                     ))}
                   </div>
-                  <div style={{ padding: "1rem", borderRadius: 10, border: "1px solid #DCE4DE", background: "#FAFBF9", display: "grid", gap: "0.75rem" }}>
+                  <div style={{ padding: "1rem", borderRadius: 10, border: "1px solid #DCE4DE", background: "#FAFBF9", display: "grid", gap: "0.85rem" }}>
                     <strong style={{ fontSize: "0.9375rem", color: "#0D2622" }}>
-                      Work execution share across AP Close workflow
+                      Work Redesign Studio · Step-level Delivery Split
                     </strong>
-                    <div style={{ height: 24, borderRadius: 6, overflow: "hidden", display: "flex", background: "#E2EAE5" }}>
+                    <div style={{ height: 22, borderRadius: 6, overflow: "hidden", display: "flex", background: "#E2EAE5" }}>
                       <div style={{ width: `${activeTransform.humanPct}%`, background: "#0D2622", transition: "width 400ms ease" }} />
                       <div style={{ width: `${activeTransform.softwarePct}%`, background: "#0B6158", transition: "width 400ms ease" }} />
                       <div style={{ width: `${activeTransform.aiPct}%`, background: "#77BFA5", transition: "width 400ms ease" }} />
                     </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "1.25rem", fontSize: "0.82rem", color: "#102F29" }}>
-                      <span>● Human expert review: <b>{activeTransform.humanPct}%</b></span>
-                      <span>● Deterministic rules: <b>{activeTransform.softwarePct}%</b></span>
-                      <span>● AI-assisted drafting: <b>{activeTransform.aiPct}%</b></span>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "0.55rem", fontSize: "0.8rem" }}>
+                      {[
+                        ["Document & PO intake", transformMode === "hybrid" ? "Software OCR + Drive rule" : "Manual data entry", "−42 hrs/wk"],
+                        ["Three-way subtotal match", transformMode === "hybrid" ? "Deterministic policy gate" : "Manual line audit", "99.6% accuracy"],
+                        ["Exception resolution", "Human Operations Lead", "Preserved control"],
+                      ].map(([step, modeTxt, outcome]) => (
+                        <div key={step} style={{ padding: "0.68rem 0.8rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
+                          <strong style={{ display: "block", color: "#0D2622" }}>{step}</strong>
+                          <span style={{ display: "block", color: "#45584F", marginTop: "0.15rem" }}>{modeTxt} · <b style={{ color: "#0B6158" }}>{outcome}</b></span>
+                        </div>
+                      ))}
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.65rem", borderTop: "1px solid #E2EAE5", paddingTop: "0.65rem" }}>
                       <div><span style={{ fontSize: "0.75rem", color: "#45584F" }}>Capacity freed</span><strong style={{ display: "block", fontSize: "1.1rem", color: "#0B6158" }}>{activeTransform.freedUnits}</strong></div>
-                      <div><span style={{ fontSize: "0.75rem", color: "#45584F" }}>DQA compliance</span><strong style={{ display: "block", fontSize: "1.1rem", color: "#0D2622" }}>{activeTransform.quality}</strong></div>
+                      <div><span style={{ fontSize: "0.75rem", color: "#45584F" }}>Quality attainment</span><strong style={{ display: "block", fontSize: "1.1rem", color: "#0D2622" }}>{activeTransform.quality}</strong></div>
                       <div><span style={{ fontSize: "0.75rem", color: "#45584F" }}>Commercial impact</span><strong style={{ display: "block", fontSize: "1.1rem", color: "#0B6158" }}>{activeTransform.margin}</strong></div>
                     </div>
                   </div>

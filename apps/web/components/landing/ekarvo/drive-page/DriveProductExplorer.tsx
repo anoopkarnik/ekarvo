@@ -7,6 +7,9 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Database,
   GitBranch,
   Home,
   Layers,
@@ -35,7 +38,11 @@ const SECTIONS: readonly { id: SectionId; label: string; Icon: typeof Home }[] =
 ] as const;
 
 export function DriveProductExplorer() {
-  const [section, setSection] = useState<SectionId>("overview");
+  const [section, setSection] = useState<SectionId>("knowledge");
+  const [expandedClause, setExpandedClause] = useState<string>("4.3");
+  const [selectedRuleKey, setSelectedRuleKey] = useState<number>(2);
+  const [workflowNode, setWorkflowNode] = useState<number>(3);
+  const [exceptionApproved, setExceptionApproved] = useState<boolean>(false);
   const prefersReduced = useReducedMotion() ?? false;
 
   return (
@@ -51,7 +58,7 @@ export function DriveProductExplorer() {
             </h2>
           </div>
           <p>
-            Follow the same Northstar Logistics close from uploaded source policy through expertise rules, execution gates, evaluation runs and ERP connections.
+            Follow the same Northstar Logistics INV-4082 workflow across every connected surface — inspect source policies, test evaluations and resolve the freight exception live.
           </p>
         </div>
 
@@ -76,7 +83,7 @@ export function DriveProductExplorer() {
               alignItems: "center",
               flexWrap: "wrap",
               gap: "0.5rem 1rem",
-              padding: "0.8rem 1.2rem",
+              padding: "0.82rem 1.2rem",
               background: "#0D2622",
               color: "#FFFFFF",
             }}
@@ -85,9 +92,20 @@ export function DriveProductExplorer() {
               <Activity size={16} color="#8FE2C4" aria-hidden="true" />
               <strong style={{ fontSize: "0.95rem" }}>Drive / {SECTIONS.find((s) => s.id === section)?.label}</strong>
             </div>
-            <span style={{ fontSize: "0.8125rem", color: "#B9DCCE" }}>
-              Northstar Logistics · Invoice matching v3.2 · INV-4082
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", fontSize: "0.8rem" }}>
+              <span style={{ color: "#B9DCCE" }}>Northstar Logistics · INV-4082</span>
+              <span
+                style={{
+                  padding: "0.16rem 0.52rem",
+                  borderRadius: 5,
+                  background: exceptionApproved ? "rgba(143,226,196,0.18)" : "rgba(242,213,169,0.18)",
+                  color: exceptionApproved ? "#8FE2C4" : "#F2D5A9",
+                  fontWeight: 650,
+                }}
+              >
+                {exceptionApproved ? "Reconciled" : "Awaiting L2 exception sign-off"}
+              </span>
+            </div>
           </div>
 
           <div className="pd-split-sidebar" style={{ gap: 0 }}>
@@ -101,6 +119,7 @@ export function DriveProductExplorer() {
                 padding: "0.95rem 0.75rem",
                 display: "grid",
                 gap: "0.28rem",
+                alignContent: "start",
               }}
             >
               {SECTIONS.map((s) => {
@@ -136,8 +155,8 @@ export function DriveProductExplorer() {
               })}
             </div>
 
-            {/* Dynamic Context Inspector Workspace */}
-            <div style={{ padding: "clamp(1rem, 2.5vw, 1.55rem)", minHeight: 370 }}>
+            {/* Dynamic Connected Inspector Workspace */}
+            <div style={{ padding: "clamp(1.1rem, 2.5vw, 1.65rem)", minHeight: 440 }}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={section}
@@ -153,8 +172,8 @@ export function DriveProductExplorer() {
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: "0.75rem" }}>
                         {[
                           ["Active Expertise", "Invoice matching v3.2"],
-                          ["Processed cleanly", "118 / 120 items"],
-                          ["Pending L2 review", "INV-4082 (+₹500 freight)"],
+                          ["Processed cleanly", exceptionApproved ? "119 / 120 items" : "118 / 120 items"],
+                          ["Pending L2 review", exceptionApproved ? "0 exceptions held" : "INV-4082 (+₹500 freight)"],
                           ["Evidence coverage", "100% receipt trail"],
                         ].map(([k, v]) => (
                           <div key={k} style={{ padding: "0.85rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE" }}>
@@ -163,60 +182,168 @@ export function DriveProductExplorer() {
                           </div>
                         ))}
                       </div>
-                      <button type="button" onClick={() => setSection("knowledge")} style={{ width: "fit-content", padding: "0.5rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
-                        Inspect Knowledge Source →
+                      <button type="button" onClick={() => setSection("knowledge")} style={{ width: "fit-content", padding: "0.52rem 0.95rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
+                        Inspect Source Policy in Knowledge →
                       </button>
                     </>
                   )}
 
                   {section === "knowledge" && (
                     <>
-                      <h3 style={{ margin: 0, color: "#0D2622" }}>Knowledge / Procurement Matching Guide Rev 4.1</h3>
-                      <p style={{ margin: 0, color: "#45584F" }}>
-                        Uploaded PDF manual (pp. 12–13) parsed into indexed clauses with paragraph-level checksums.
-                      </p>
-                      <div style={{ padding: "0.95rem", borderRadius: 9, background: "#FAFBF9", border: "1px solid #C5D4CC", display: "grid", gap: "0.45rem", fontSize: "0.85rem" }}>
-                        <strong>Clause §4.3 — Unlisted Freight &amp; Ancillary Charges</strong>
-                        <span>“Base supplier, quantity and line-rate matches up to ₹2,00,000 may clear; unlisted freight fees exceeding 2.0% require Operations Lead approval alongside carrier receipt GRN.”</span>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                        <div>
+                          <h3 style={{ margin: 0, color: "#0D2622" }}>Procurement Matching Guide · Rev 4.1</h3>
+                          <span style={{ fontSize: "0.8rem", color: "#45584F" }}>Expand any policy section below to inspect extracted Drive bindings</span>
+                        </div>
+                        <button type="button" onClick={() => setSection("expertise")} style={{ padding: "0.45rem 0.85rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, fontSize: "0.82rem", cursor: "pointer" }}>
+                          Open Compiled Expertise v3.2 →
+                        </button>
                       </div>
-                      <button type="button" onClick={() => setSection("expertise")} style={{ width: "fit-content", padding: "0.5rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
-                        View Compiled Expertise v3.2 →
-                      </button>
+
+                      <div style={{ display: "grid", gap: "0.55rem" }}>
+                        {[
+                          {
+                            id: "3.4",
+                            title: "Section 3.4 · Header & Entity Validation",
+                            body: "Confirm Supplier GSTIN and Purchase Order reference match approved ERP vendor records prior to line comparison.",
+                            binding: "Mapped to Expertise Rule 1",
+                          },
+                          {
+                            id: "3.8",
+                            title: "Section 3.8 · Line Rate & Quantity Matching",
+                            body: "Vouchers within 0.0% base variance and under ₹2,00,000 ledger authority stage automatically for posting.",
+                            binding: "Mapped to Expertise Rule 2",
+                          },
+                          {
+                            id: "4.3",
+                            title: "Section 4.3 · Unlisted Freight & Surcharge Tolerance",
+                            body: "Any ancillary freight line absent from PO-8841 or exceeding +2.0% must halt posting and route to Operations Lead review alongside GRN receipt proof.",
+                            binding: "Mapped to Expertise Rule 3 (Triggered on INV-4082)",
+                          },
+                        ].map((sec) => {
+                          const open = expandedClause === sec.id;
+                          return (
+                            <div key={sec.id} style={{ borderRadius: 9, border: `1.5px solid ${open ? "#0B6158" : "#DCE4DE"}`, background: open ? "#F7FAF8" : "#FFFFFF", overflow: "hidden" }}>
+                              <button
+                                type="button"
+                                onClick={() => setExpandedClause(open ? "" : sec.id)}
+                                aria-expanded={open}
+                                style={{
+                                  width: "100%",
+                                  padding: "0.75rem 0.95rem",
+                                  background: "transparent",
+                                  border: "none",
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  cursor: "pointer",
+                                  fontWeight: 680,
+                                  fontSize: "0.88rem",
+                                  color: "#0D2622",
+                                }}
+                              >
+                                <span>{sec.title}</span>
+                                {open ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+                              </button>
+                              {open && (
+                                <div style={{ padding: "0 0.95rem 0.85rem", fontSize: "0.83rem", color: "#354940", display: "grid", gap: "0.35rem" }}>
+                                  <p style={{ margin: 0, lineHeight: 1.48 }}>{sec.body}</p>
+                                  <strong style={{ color: "#0B6158", fontSize: "0.76rem" }}>{sec.binding}</strong>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </>
                   )}
 
                   {section === "expertise" && (
                     <>
                       <h3 style={{ margin: 0, color: "#0D2622" }}>Expertise / Invoice matching v3.2</h3>
-                      <div style={{ display: "grid", gap: "0.5rem" }}>
-                        {[
-                          ["Rule 1", "Match Supplier GSTIN & Purchase Order header (PO-8841)"],
-                          ["Rule 2", "Verify ₹48,000 line subtotal against PO tolerance ceiling (<= 2%)"],
-                          ["Rule 3", "Hold unlisted freight lines for Operations Lead L2 sign-off"],
-                        ].map(([r, txt]) => (
-                          <div key={r} style={{ padding: "0.65rem 0.85rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE", fontSize: "0.85rem" }}>
-                            <strong style={{ color: "#0B6158" }}>{r}:</strong> {txt}
+                      <div className="pd-split-sidebar">
+                        <div style={{ display: "grid", gap: "0.45rem" }}>
+                          {[
+                            ["Rule 1 · Header Check", "Supplier GSTIN & PO-8841 match"],
+                            ["Rule 2 · Tolerance Ceiling", "0.0% delta <= ₹2,00,000"],
+                            ["Rule 3 · Freight Gate", "Hold unlisted >2% for L2"],
+                          ].map(([r, desc], idx) => (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => setSelectedRuleKey(idx)}
+                              style={{
+                                textAlign: "left",
+                                padding: "0.72rem 0.85rem",
+                                borderRadius: 8,
+                                border: `1.5px solid ${selectedRuleKey === idx ? "#0B6158" : "#DCE4DE"}`,
+                                background: selectedRuleKey === idx ? "#ECF5F1" : "#FAFBF9",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <strong style={{ display: "block", fontSize: "0.85rem", color: "#0D2622" }}>{r}</strong>
+                              <span style={{ fontSize: "0.76rem", color: "#45584F" }}>{desc}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <div style={{ padding: "0.95rem", borderRadius: 9, border: "1px solid #C5D4CC", background: "#FAFBF9", display: "grid", gap: "0.5rem" }}>
+                          <strong style={{ color: "#0B6158", fontSize: "0.85rem" }}>Compiled Rule Inspector</strong>
+                          <div style={{ fontSize: "0.84rem", color: "#0D2622" }}>
+                            {selectedRuleKey === 0
+                              ? "Source: §3.4 · Cross-references Northstar Logistics tax identifier against active ERP supplier schedule."
+                              : selectedRuleKey === 1
+                                ? "Source: §3.8 · Compares Transportation ₹48,000 against approved PO line amount cleanly."
+                                : "Source: §4.3 · Intercepts unlisted ₹500 freight fee and attaches GRN-408 prior to Controller queue."}
                           </div>
-                        ))}
+                          <button type="button" onClick={() => setSection("workflows")} style={{ width: "fit-content", padding: "0.45rem 0.85rem", borderRadius: 7, border: "1px solid #0B6158", background: "#FFFFFF", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
+                            Trace Workflow Progression →
+                          </button>
+                        </div>
                       </div>
-                      <button type="button" onClick={() => setSection("workflows")} style={{ width: "fit-content", padding: "0.5rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
-                        Inspect Workflow Graph →
-                      </button>
                     </>
                   )}
 
                   {section === "workflows" && (
                     <>
-                      <h3 style={{ margin: 0, color: "#0D2622" }}>Workflows / Northstar AP Close Pipeline</h3>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "0.55rem" }}>
-                        {["1. Ingest PDF", "2. Three-way Match", "3. Tolerance Gate", "4. L2 Exception", "5. ERP Post"].map((step, i) => (
-                          <div key={step} style={{ padding: "0.75rem", borderRadius: 8, background: i === 3 ? "#FDF4E4" : "#ECF5F1", border: `1px solid ${i === 3 ? "#C57E22" : "#0B6158"}`, fontSize: "0.82rem", fontWeight: 650, color: "#0D2622" }}>
-                            {step}
-                          </div>
-                        ))}
+                      <h3 style={{ margin: 0, color: "#0D2622" }}>Workflows / Northstar AP Close Graph</h3>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))", gap: "0.55rem" }}>
+                        {["1. Ingest PDF", "2. Three-way Match", "3. Tolerance Gate", "4. L2 Exception", "5. ERP Post"].map((step, i) => {
+                          const selected = workflowNode === i;
+                          return (
+                            <button
+                              key={step}
+                              type="button"
+                              onClick={() => setWorkflowNode(i)}
+                              style={{
+                                padding: "0.75rem",
+                                borderRadius: 8,
+                                border: `1.5px solid ${selected ? "#0D2622" : i === 3 && !exceptionApproved ? "#C57E22" : "#0B6158"}`,
+                                background: i === 3 && !exceptionApproved ? "#FDF4E4" : selected ? "#0D2622" : "#ECF5F1",
+                                color: i === 3 && !exceptionApproved ? "#7D4B10" : selected ? "#FFFFFF" : "#0D2622",
+                                fontSize: "0.82rem",
+                                fontWeight: 650,
+                                cursor: "pointer",
+                              }}
+                            >
+                              {step}
+                            </button>
+                          );
+                        })}
                       </div>
-                      <button type="button" onClick={() => setSection("execution")} style={{ width: "fit-content", padding: "0.5rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
-                        Open Active Execution INV-4082 →
+                      <div style={{ padding: "0.85rem 1rem", borderRadius: 8, border: "1px solid #C5D4CC", background: "#FAFBF9", fontSize: "0.84rem", color: "#102F29" }}>
+                        <b>Selected Node Status:</b>{" "}
+                        {workflowNode < 3
+                          ? "Completed cleanly on INV-4082 with full extraction & PO checksum."
+                          : workflowNode === 3
+                            ? exceptionApproved
+                              ? "Approved by L2 Operations Lead · Passed to ERP Post."
+                              : "Paused safely at L2 review gate for ₹500 freight surcharge."
+                            : exceptionApproved
+                              ? "ERP Ledger Journal #JE-4082 posted with verified receipt."
+                              : "Waiting behind Step 4 exception gate."}
+                      </div>
+                      <button type="button" onClick={() => setSection("execution")} style={{ width: "fit-content", padding: "0.48rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
+                        Observe Execution INV-4082 →
                       </button>
                     </>
                   )}
@@ -224,51 +351,82 @@ export function DriveProductExplorer() {
                   {section === "execution" && (
                     <>
                       <h3 style={{ margin: 0, color: "#0D2622" }}>Execution / Work item INV-4082</h3>
-                      <div style={{ padding: "0.9rem", borderRadius: 9, background: "#FDF4E4", border: "1px solid #C57E22", display: "flex", gap: "0.65rem", alignItems: "flex-start" }}>
-                        <AlertTriangle size={18} color="#8A5311" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-                        <div style={{ fontSize: "0.85rem", color: "#6D4110" }}>
-                          <strong>Paused at step 3 (Review gate):</strong> ₹48,000 transportation cleared cleanly; ₹500 freight surcharge awaits Operations Lead approval alongside carrier receipt GRN-408.
+                      <div style={{ padding: "1rem", borderRadius: 9, background: exceptionApproved ? "#ECF5F1" : "#FDF4E4", border: `1px solid ${exceptionApproved ? "#0B6158" : "#C57E22"}`, display: "grid", gap: "0.65rem" }}>
+                        <div style={{ display: "flex", gap: "0.55rem", alignItems: "flex-start" }}>
+                          {exceptionApproved ? (
+                            <CheckCircle2 size={18} color="#0B6158" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                          ) : (
+                            <AlertTriangle size={18} color="#8A5311" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                          )}
+                          <div style={{ fontSize: "0.85rem", color: exceptionApproved ? "#0D2622" : "#6D4110" }}>
+                            <strong>{exceptionApproved ? "Exception resolved & posted:" : "Human exception review required:"}</strong>{" "}
+                            {exceptionApproved
+                              ? "Operations Lead approved the ₹500 freight fee alongside GRN-408. ERP Journal #JE-4082 recorded."
+                              : "₹48,000 transportation cleared cleanly; ₹500 freight surcharge exceeds Rule §4.3 tolerance and holds before ERP posting."}
+                          </div>
+                        </div>
+                        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            onClick={() => setExceptionApproved((v) => !v)}
+                            style={{
+                              padding: "0.44rem 0.9rem",
+                              borderRadius: 7,
+                              border: "none",
+                              background: exceptionApproved ? "#FFFFFF" : "#0D2622",
+                              color: exceptionApproved ? "#0D2622" : "#FFFFFF",
+                              fontWeight: 650,
+                              fontSize: "0.82rem",
+                              cursor: "pointer",
+                            }}
+                          >
+                            {exceptionApproved ? "Reset exception hold" : "Approve ₹500 freight & post"}
+                          </button>
+                          <button type="button" onClick={() => setSection("evaluations")} style={{ padding: "0.44rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#FFFFFF", color: "#0D2622", fontWeight: 650, fontSize: "0.82rem", cursor: "pointer" }}>
+                            Inspect Evaluation Evidence →
+                          </button>
                         </div>
                       </div>
-                      <button type="button" onClick={() => setSection("evaluations")} style={{ width: "fit-content", padding: "0.5rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
-                        Review Evaluations &amp; Evidence →
-                      </button>
                     </>
                   )}
 
                   {section === "evaluations" && (
                     <>
                       <h3 style={{ margin: 0, color: "#0D2622" }}>Evaluations / Policy &amp; Receipt Assertions</h3>
-                      <div style={{ display: "grid", gap: "0.5rem" }}>
+                      <div style={{ border: "1px solid #DCE4DE", borderRadius: 9, overflow: "hidden" }}>
                         {[
-                          "24 / 24 invoice test cases match Procurement Policy v4.1 cleanly",
-                          "Zero unapproved ERP journal writes during active freight holds",
-                          "100% receipt citation linking across AP close batch",
-                        ].map((chk) => (
-                          <div key={chk} style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.85rem", color: "#0D2622" }}>
-                            <CheckCircle2 size={16} color="#0B6158" aria-hidden="true" />
-                            <span>{chk}</span>
+                          ["PO-8841 three-way supplier & subtotal match", "24 / 24 scenarios pass", "Verified ✓"],
+                          ["Unlisted freight tolerance hold gate (§4.3)", "Zero premature ERP writes", exceptionApproved ? "Approved L2 ✓" : "Hold Active ✓"],
+                          ["Supporting carrier docket linking (GRN-408)", "100% citation trace", "Attached ✓"],
+                        ].map(([testCase, metric, st], idx) => (
+                          <div key={testCase} style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", padding: "0.75rem 0.95rem", borderTop: idx === 0 ? "none" : "1px solid #E5ECE8", background: "#FFFFFF", fontSize: "0.84rem" }}>
+                            <div>
+                              <strong style={{ color: "#0D2622" }}>{testCase}</strong>
+                              <span style={{ display: "block", fontSize: "0.76rem", color: "#45584F" }}>{metric}</span>
+                            </div>
+                            <strong style={{ color: "#0B6158" }}>{st}</strong>
                           </div>
                         ))}
                       </div>
-                      <button type="button" onClick={() => setSection("connections")} style={{ width: "fit-content", padding: "0.5rem 0.9rem", borderRadius: 7, border: "1px solid #0B6158", background: "#ECF5F1", color: "#0D2622", fontWeight: 650, cursor: "pointer" }}>
-                        View Connected Systems →
-                      </button>
                     </>
                   )}
 
                   {section === "connections" && (
                     <>
-                      <h3 style={{ margin: 0, color: "#0D2622" }}>Connections / Scoped Enterprise Surface Links</h3>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "0.75rem" }}>
+                      <h3 style={{ margin: 0, color: "#0D2622" }}>Connections / Scoped Enterprise Endpoints</h3>
+                      <div className="pd-three-pane">
                         {[
-                          ["ERP General Ledger", "Scoped read + gated journal draft"],
-                          ["Document Intake Vault", "Invoice PDF & carrier GRN parser"],
-                          ["Supplier Help Desk", "Contextual call & mail draft assistance"],
-                        ].map(([sys, role]) => (
-                          <div key={sys} style={{ padding: "0.85rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE" }}>
-                            <strong style={{ display: "block", fontSize: "0.9rem", color: "#0D2622" }}>{sys}</strong>
-                            <span style={{ fontSize: "0.8rem", color: "#45584F" }}>{role}</span>
+                          ["ERP General Ledger", "Scoped read + gated journal draft", "Healthy"],
+                          ["Document Intake Vault", "Invoice PDF & carrier GRN parser", "Active"],
+                          ["Supplier Help Desk", "Contextual call & mail draft assistance", "Connected"],
+                        ].map(([sys, role, st]) => (
+                          <div key={sys} style={{ padding: "0.9rem", borderRadius: 9, background: "#FAFBF9", border: "1px solid #DCE4DE", display: "grid", gap: "0.3rem" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <Database size={15} color="#0B6158" aria-hidden="true" />
+                              <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0B6158" }}>● {st}</span>
+                            </div>
+                            <strong style={{ fontSize: "0.9rem", color: "#0D2622" }}>{sys}</strong>
+                            <span style={{ fontSize: "0.78rem", color: "#45584F" }}>{role}</span>
                           </div>
                         ))}
                       </div>

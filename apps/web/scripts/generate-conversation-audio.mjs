@@ -49,32 +49,32 @@ const GEMINI_VOICES = {
 };
 
 const EDGE_VOICES = {
-  jordan: { voice: "en-IN-PrabhatNeural", rate: "+4%" },
-  ekarvo: { voice: "en-US-AvaMultilingualNeural", rate: "-2%" },
-  rohan: { voice: "en-IN-PrabhatNeural", rate: "+2%" },
-  maya: { voice: "en-US-AvaMultilingualNeural", rate: "-1%" },
+  jordan: { voice: "en-IN-PrabhatNeural", rate: "+2%", pitch: "-4Hz" },
+  ekarvo: { voice: "en-US-AvaMultilingualNeural", rate: "-2%", pitch: "+2Hz" },
+  rohan: { voice: "en-IN-PrabhatNeural", rate: "+1%", pitch: "-4Hz" },
+  maya: { voice: "en-US-AvaMultilingualNeural", rate: "-2%", pitch: "+2Hz" },
 };
 
 const PRODUCTS_TURNS = [
   {
     id: "turn-01",
     speaker: "jordan",
-    text: "Hey, can we take on another two hundred invoices next week without pushing our existing work back?",
+    text: "Hey — can we take on another two hundred invoices next week without pushing our existing work back?",
   },
   {
     id: "turn-02",
     speaker: "ekarvo",
-    text: "We're a little tight. We've got capacity for a thousand invoices, and that would take us to twelve hundred. But there is a way to make it work.",
+    text: "We're a little tight. We've got capacity for one thousand invoices, and that would take us to twelve hundred... but there is a way to make it work.",
   },
   {
     id: "turn-03",
     speaker: "jordan",
-    text: "Okay, what would you change?",
+    text: "Okay. What would you change?",
   },
   {
     id: "turn-04",
     speaker: "ekarvo",
-    text: "We could move qualified capacity across to cover another hundred and twenty. That leaves eighty invoices. Those are suitable for automated matching, subject to the usual approval checks.",
+    text: "We could move qualified capacity across to cover another one hundred and twenty. That leaves eighty invoices — which are suitable for automated matching, subject to the usual approval checks.",
   },
   {
     id: "turn-05",
@@ -84,7 +84,7 @@ const PRODUCTS_TURNS = [
   {
     id: "turn-06",
     speaker: "ekarvo",
-    text: "Then we'd still be eighty short. We'd need additional capacity or we'd have to revisit the delivery date.",
+    text: "Then we'd still be eighty short. We'd need extra capacity, or we'd have to revisit the delivery date.",
   },
   {
     id: "turn-07",
@@ -102,32 +102,32 @@ const DRIVE_TURNS = [
   {
     id: "turn-01",
     speaker: "rohan",
-    text: "Hi Maya, calling about invoice INV-4082 for Northstar Logistics. Did it clear purchase order matching for Friday's close?",
+    text: "Hi Maya, calling about invoice I N V 4082 for Northstar Logistics. Did it clear purchase order matching for Friday's close?",
   },
   {
     id: "turn-02",
     speaker: "maya",
-    text: "Almost everything matched. PO-8841 confirms the base quantity and the forty-eight thousand rupee subtotal with zero variance.",
+    text: "Almost everything matched. P O 8841 confirms the base quantity, and the forty-eight thousand rupee subtotal verified with zero variance.",
   },
   {
     id: "turn-03",
     speaker: "rohan",
-    text: "Wait, is there still a hold on the freight line?",
+    text: "Got it — is there still a hold on the freight line?",
   },
   {
     id: "turn-04",
     speaker: "maya",
-    text: "Yes, there's a five hundred rupee freight surcharge that isn't on the purchase order. Under Invoice Matching version 3.2, freight variances require approval before posting to the ledger.",
+    text: "Yes. There's a five hundred rupee freight surcharge that isn't on the purchase order. Under Invoice matching version 3.2, freight variances require approval before posting to the ledger.",
   },
   {
     id: "turn-05",
     speaker: "rohan",
-    text: "Got it, we uploaded the carrier receipt GRN-408 this morning. Can I send it to the controller queue?",
+    text: "Understood. We uploaded the signed carrier receipt G R N 408 this morning — can I route that into the controller queue?",
   },
   {
     id: "turn-06",
     speaker: "maya",
-    text: "Already queued with GRN-408 attached. The ERP journal update holds safely until sign-off is recorded.",
+    text: "Already queued with G R N 408 attached. The ERP journal update holds safely until sign-off is recorded.",
   },
 ];
 
@@ -203,6 +203,8 @@ function generateWithEdge(edgeBin, turn, rawMp3Path) {
     cfg.voice,
     "--rate",
     cfg.rate,
+    "--pitch",
+    cfg.pitch,
     "--text",
     turn.text,
     "--write-media",
