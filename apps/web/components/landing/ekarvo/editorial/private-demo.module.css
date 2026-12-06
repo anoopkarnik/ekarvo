@@ -1,60 +1,102 @@
+.stage {
+  background: linear-gradient(124deg, #f3efe3 0%, #faf8f1 47%, #e6eee6 100%);
+  padding-block: clamp(2.75rem, 6vw, 6rem) clamp(3.5rem, 7vw, 7rem);
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  grid-template-areas: "intro form" "guide form";
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: clamp(2rem, 5.6vw, 5.5rem);
+  column-gap: clamp(2rem, 6.2vw, 6.4rem);
+  row-gap: clamp(1.55rem, 4vw, 2.75rem);
 }
 
-.introduction h1 {
-  max-width: 13ch;
+.introduction { grid-area: intro; }
+.guide { grid-area: guide; }
+.panel { grid-area: form; }
+
+.stage .layout .introduction h1 {
+  max-width: 15ch;
   margin: 0;
   color: #102f29;
-  font-size: clamp(2.55rem, 4.8vw, 4.6rem);
-  font-weight: 580;
+  font-size: clamp(2.6rem, 4.8vw, 4.6rem);
+  font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.055em;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
-.lead {
+.stage .layout p.lead {
   max-width: 41ch;
-  margin: 1rem 0 1.6rem;
+  margin: 1.25rem 0 0;
   color: #465f53;
   font-size: clamp(1rem, 2vw, 1.22rem);
 }
 
-.introduction .nextTitle,
-.panel .formTitle {
+.layout .guide h2.nextTitle,
+.layout .panel h2.formTitle {
   color: #102f29;
   font-size: clamp(1.25rem, 2.4vw, 1.75rem);
   font-weight: 640;
   letter-spacing: -0.04em;
 }
 
+.agenda {
+  padding: clamp(1rem, 2.55vw, 1.75rem);
+  border: 1px solid #254b40;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #eaf3e7;
+  background: radial-gradient(ellipse at 92% 0%, #245747, transparent 64%), #11382e;
+  box-shadow: 0 18px 34px -20px #0e372f85;
+}
+
+.layout .guide h2.nextTitle {
+  margin: 0 0 .95rem;
+  color: #f5f8ed;
+  font-size: 1.12rem;
+  letter-spacing: -.02em;
+}
+
 .notes {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid #cdd6cd;
 }
 
 .notes li {
-  border-bottom: 1px solid #cdd6cd;
+  position: relative;
+  align-items: start;
   display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr);
+  grid-template-columns: 2.2rem minmax(0, 1fr);
   gap: 0.75rem;
-  padding-block: 0.95rem;
+  padding-block: 0.62rem;
   line-height: 1.48;
+}
+
+.notes li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 2.8rem auto 0 1.05rem;
+  width: 1px;
+  height: calc(100% - 2.2rem);
+  background: #7da99183;
 }
 
 .notes strong {
   display: block;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.1rem;
 }
 
 .notes svg {
-  color: #176b61;
-  margin-top: 0.15rem;
+  box-sizing: content-box;
+  padding: 7px;
+  background: #2c5b4b;
+  border: 1px solid #487e68;
+  border-radius: 50%;
+  color: #d1f0ca;
 }
 
 .notes p,
@@ -62,21 +104,25 @@
   margin: 0;
 }
 
-.notes p,
 .secondary {
   color: #465f53;
 }
 
+.notes p { color: #ccded1; font-size: .91rem; }
+
 .secondary {
-  display: grid;
-  gap: 0.45rem;
-  margin-top: 1.05rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1.2rem;
+  margin-top: 1.2rem;
   font-size: 0.89rem;
 }
 
 .secondary a {
   color: #176b61;
   overflow-wrap: anywhere;
+  min-height: 44px;
 }
 
 .secondary p a {
@@ -88,14 +134,15 @@
 .panel {
   min-width: 0;
   padding: clamp(1.25rem, 3.5vw, 3rem);
-  background: #fcfbf7;
+  background: #fffefa;
   color: #202824;
-  border: 1px solid #a9bdb1;
-  border-radius: 6px;
-  box-shadow: 0 10px 25px rgba(16, 47, 41, 0.05);
+  border: 1px solid #bbcbbe;
+  border-radius: 16px;
+  box-shadow: 0 22px 48px -24px #163f3240;
 }
 
-.panel .formTitle {
+.layout .panel h2.formTitle {
+  max-width: none;
   margin-bottom: 0.45rem;
 }
 
@@ -209,7 +256,9 @@
 @media (max-width: 760px) {
   .layout {
     grid-template-columns: 1fr;
-    gap: 1.6rem;
+    grid-template-areas: "intro" "form" "guide";
+    grid-template-rows: auto;
+    gap: 1.65rem;
   }
 }
 

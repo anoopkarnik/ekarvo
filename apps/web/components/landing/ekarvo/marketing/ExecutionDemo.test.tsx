@@ -41,7 +41,7 @@ describe("Drive execution island", () => {
   it("keeps useful static narrative and disabled controls before hydration", () => {
     const html = renderToStaticMarkup(<ExecutionDemo compact />);
     expect(html).toContain(
-      "Define a reconciled exception report for 20 synthetic records.",
+      "Define a reconciled exception report for 20 example records.",
     );
     expect(html).toContain("disabled");
     expect(html).not.toContain("opacity:0");
@@ -54,7 +54,7 @@ describe("Drive execution island", () => {
       screen.getByRole("button", { name: "Classifying records…" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("region", { name: "Synthetic report execution" }),
+      screen.getByRole("region", { name: "Report execution example" }),
     ).toHaveAttribute("aria-busy", "true");
     click("Pause simulation");
     tick();

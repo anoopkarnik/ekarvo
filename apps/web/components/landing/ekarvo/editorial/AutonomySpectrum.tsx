@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, KeyRound, ShieldAlert } from "lucide-react";
+import { Check, ClipboardCheck, FileCheck2, KeyRound, Send, ShieldAlert, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import styles from "./trust.module.css";
 
@@ -39,14 +39,21 @@ const cases = {
     invoice: "INV-4081",
     variance: "0.8%",
     needsApproval: false,
-    receipt: "RCPT-4081",
+    receipt: { id: "RCPT-4081", invoice: "INV-4081", action: "Post invoice" },
   },
   exception: {
     name: "Above tolerance",
-    invoice: "INV-4082",
+    invoice: "INV-5182",
     variance: "2.8%",
     needsApproval: true,
-    receipt: "RCPT-4082",
+    receipt: { id: "RCPT-5182", invoice: "INV-5182", action: "Post invoice" },
+  },
+  mismatch: {
+    name: "Receipt for a different invoice",
+    invoice: "INV-4084",
+    variance: "0.8%",
+    needsApproval: false,
+    receipt: { id: "RCPT-4088", invoice: "INV-4088", action: "Post invoice" },
   },
   missing: {
     name: "Missing receipt",
@@ -58,7 +65,8 @@ const cases = {
 } as const;
 
 type Case = keyof typeof cases;
-type Progress = "ready" | "submitted" | "verified" | "unresolved";
+type Progress = "ready" | "submitted" | "verified" | "unresolved" | "declined";
+const expectedAction = "Post invoice";
 
 export function AutonomySpectrum() {
   const [mode, setMode] = useState<Mode>("Understand");
@@ -70,6 +78,14 @@ export function AutonomySpectrum() {
   const example = cases[selectedCase];
   const outsideTolerance = example.needsApproval;
   const canSubmit = !outsideTolerance || !!approval;
+  const receipt = example.receipt;
+  const matchesReceipt = receipt?.invoice === example.invoice && receipt.action === expectedAction;
+  const didSubmit = progress === "submitted" || progress === "verified" || progress === "unresolved";
+  const trail = [
+    { label: "Authority", icon: KeyRound, state: mode !== "Execute" ? "waiting" : progress === "declined" ? "blocked" : canSubmit ? "pass" : "current" },
+    { label: "Submission", icon: Send, state: didSubmit ? "pass" : "waiting" },
+    { label: "Evidence", icon: FileCheck2, state: progress === "verified" ? "pass" : progress === "unresolved" ? "blocked" : didSubmit ? "current" : "waiting" },
+  ] as const;
   const suggested = outsideTolerance
     ? "Refer the variance to the financial controller."
     : "The variance is within the standing approval.";
@@ -78,15 +94,18 @@ export function AutonomySpectrum() {
     submitted: "Submission attempted",
     verified: "Accepted and verified",
     unresolved: "Open for reconciliation",
+    declined: "Held by controller",
   }[progress];
   const evidence = {
     ready: "Awaiting submission.",
-    submitted: example.receipt
-      ? `Receipt ${example.receipt} is available for review.`
+    submitted: receipt
+      ? `Receipt ${receipt.id} is available for review.`
       : "The destination sent no confirmation.",
-    verified: `Receipt ${example.receipt} matches ${example.invoice} and the approved action.`,
-    unresolved:
-      "The destination has no matching receipt. Keep the item open and block a retry until the original result is reconciled.",
+    verified: `Receipt ${receipt?.id} matches ${example.invoice} and the approved action.`,
+    unresolved: receipt
+      ? `Receipt ${receipt.id} belongs to ${receipt.invoice}. Keep ${example.invoice} open and reconcile the original result before retrying.`
+      : "The destination has no matching receipt. Keep the item open and block a retry until the original result is reconciled.",
+    declined: "No action sent to the destination.",
   }[progress];
 
   function reset() {
@@ -111,9 +130,7 @@ export function AutonomySpectrum() {
             Your enterprise sets the boundaries.
           </h2>
           <p className={styles.intro}>
-            Set the highest level a workflow can use. This invoice example shows
-            what the system can do at each level and what a reviewer must
-            verify.
+            Choose a mode to see who can act and what evidence closes the invoice.
           </p>
         </div>
 
@@ -138,6 +155,15 @@ export function AutonomySpectrum() {
         </fieldset>
 
         <div className={styles.workbench}>
+          <ol className={styles.proofTrail} aria-label="Authority, submission and evidence sequence">
+            {trail.map(({ label, icon: Icon, state }) => (
+              <li key={label} data-state={state}>
+                {state === "pass" ? <Check size={19} aria-hidden="true" /> : state === "blocked" ? <X size={19} aria-hidden="true" /> : <Icon size={19} aria-hidden="true" />}
+                <span>{label}</span>
+                <small>{{ waiting: "Pending", pass: "Recorded", current: "Review", blocked: "Held" }[state]}</small>
+              </li>
+            ))}
+          </ol>
           <div className={styles.scope}>
             <div className={styles.workbenchHeader}>
               <p>Illustrative workflow · Invoice matching</p>
@@ -212,7 +238,7 @@ export function AutonomySpectrum() {
 
             {mode === "Execute" && (
               <div className={styles.actions}>
-                {outsideTolerance && !approval && (
+                {outsideTolerance && !approval && progress === "ready" && (
                   <form className={styles.approval} onSubmit={approve}>
                     <label htmlFor="trust-rationale">
                       Why should this invoice be approved?
@@ -225,9 +251,14 @@ export function AutonomySpectrum() {
                       placeholder="e.g. Reviewed against the amended purchase order"
                       required
                     />
-                    <button type="submit" disabled={!rationale.trim()}>
-                      Record simulated approval
-                    </button>
+                    <div className={styles.approvalActions}>
+                      <button type="submit" disabled={!rationale.trim()}>
+                        Record simulated approval
+                      </button>
+                      <button type="button" onClick={() => setProgress("declined")}>
+                        Decline approval
+                      </button>
+                    </div>
                   </form>
                 )}
                 {canSubmit && progress === "ready" && (
@@ -238,11 +269,17 @@ export function AutonomySpectrum() {
                     Simulate submission
                   </button>
                 )}
+                {didSubmit && receipt && (
+                  <div className={styles.confirmation} aria-label="Destination receipt">
+                    <div><span>Expected action</span><strong>{example.invoice} · {expectedAction}</strong></div>
+                    <div data-mismatch={progress === "unresolved"}><span>Receipt {receipt.id}</span><strong>{receipt.invoice} · {receipt.action}</strong></div>
+                  </div>
+                )}
                 {progress === "submitted" && (
                   <button
                     type="button"
                     onClick={() =>
-                      setProgress(example.receipt ? "verified" : "unresolved")
+                      setProgress(matchesReceipt ? "verified" : "unresolved")
                     }
                   >
                     {example.receipt
@@ -267,7 +304,7 @@ export function AutonomySpectrum() {
               <div>
                 <dt>Approval basis</dt>
                 <dd>
-                  {approval ||
+                  {progress === "declined" ? "Controller declined" : approval ||
                     (outsideTolerance
                       ? "Outside standing approval"
                       : "Within standing tolerance")}

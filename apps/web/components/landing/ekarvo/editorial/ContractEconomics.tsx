@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import styles from "./contract-economics.module.css";
 
 const baseline = { revenue: 100, cost: 75 };
 const contracts = [
   {
     name: "Staffing-based revenue",
     revenue: 80,
-    cost: 65,
     assumption: "Billable staffing falls. The invoice falls with it.",
   },
   {
     name: "Fixed revenue",
     revenue: 100,
-    cost: 65,
     assumption:
       "The agreed fee stays the same when the operation costs less to run.",
   },
@@ -33,16 +32,15 @@ function ContributionBar({
   return (
     <div className="ed-econ-row">
       <strong>{title}</strong>
-      <div className="ed-econ-bar" aria-hidden="true" style={{ width: "100%", height: 34 }}>
-        <div style={{ width: `${cost}%`, transition: "width 450ms ease" }}>{cost}</div>
-        <div style={{ width: `${contribution}%`, transition: "width 450ms ease" }}>{contribution}</div>
+      <div className={`ed-econ-bar ${styles.bar}`} aria-hidden="true">
+        <div style={{ width: `${cost}%` }}>{cost}</div>
+        <div style={{ width: `${contribution}%` }}>{contribution}</div>
         {lostRevenue > 0 && (
           <div
             style={{
               width: `${lostRevenue}%`,
               background: "#F5EDE0",
               color: "#7B5624",
-              transition: "width 450ms ease",
               borderLeft: "1px dashed #BD9254",
             }}
           >
@@ -60,14 +58,15 @@ function ContributionBar({
 
 export function ContractEconomics() {
   const [index, setIndex] = useState(0);
+  const [cost, setCost] = useState(65);
   const contract = contracts[index]!;
   const startingContribution = baseline.revenue - baseline.cost;
-  const contribution = contract.revenue - contract.cost;
+  const contribution = contract.revenue - cost;
   const change =
     ((contribution - startingContribution) / startingContribution) * 100;
 
   return (
-    <div className="ed-exhibit ed-econ" style={{ display: "grid", gap: "1rem" }}>
+    <div className={`ed-exhibit ed-econ ${styles.exhibit}`}>
       <fieldset>
         <legend>Compare contract terms on an example engagement</legend>
         <div className="ed-choice">
@@ -83,6 +82,19 @@ export function ContractEconomics() {
           ))}
         </div>
       </fieldset>
+      <div className={styles.costControl}>
+        <label htmlFor="operating-cost">Operating cost after the change</label>
+        <input
+          id="operating-cost"
+          type="range"
+          min={55}
+          max={75}
+          value={cost}
+          aria-valuetext={`${cost} units of operating cost`}
+          onChange={(event) => setCost(event.currentTarget.valueAsNumber)}
+        />
+        <span aria-hidden="true">{cost}</span>
+      </div>
       <div className="ed-econ-result" aria-live="polite" aria-atomic="true">
         <p className="ed-econ-key">
           <span>Operating cost</span>
@@ -90,10 +102,10 @@ export function ContractEconomics() {
           <span>Lost revenue</span>
         </p>
         <ContributionBar title="Current operation" {...baseline} />
-        <ContributionBar title="After transformation (cost reduced 75 -> 65)" {...contract} />
+        <ContributionBar title="After the change" revenue={contract.revenue} cost={cost} />
         <p className="ed-econ-change">
-          <strong style={{ fontSize: "2.35rem", letterSpacing: "-0.04em", color: "#102F29" }}>
-            {change > 0 ? "+" : "−"}
+          <strong className={styles.change} data-decline={change < 0}>
+            {change > 0 ? "+" : change < 0 ? "−" : ""}
             {Math.abs(change)}%
           </strong>{" "}
           contribution <span>{contract.assumption}</span>

@@ -35,7 +35,7 @@ export function EditorialPage({
   children: ReactNode;
 }) {
   return (
-    <div className="ek-site marketing-site ed-site">
+    <div className="ek-site marketing-site ed-site" id="page-top">
       <SiteHeader active={active} editorial />
       <main id="main-content" tabIndex={-1}>
         {children}

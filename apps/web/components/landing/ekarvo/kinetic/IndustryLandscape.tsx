@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarClock, ClipboardCheck, Route } from "lucide-react";
+import { ArrowRight, AudioLines, CalendarClock, ClipboardCheck, FileSpreadsheet, Files, Route, SquareActivity, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import styles from "./industry-landscape.module.css";
@@ -59,6 +59,21 @@ const scenarios = [
     product: "operations-os",
   },
   {
+    id: "bpm",
+    name: "BPM contact operations",
+    title: "Resolve the repeat call.",
+    challenge:
+      "A caller has already shared the same information twice. The next agent needs the previous conversation and the applicable procedure in one place.",
+    stages: [
+      ["Find the prior contact", "Open the case history and identify the reason the customer called back."],
+      ["Give the agent a usable answer", "Bring the approved procedure and the relevant conversation excerpt into the agent’s workspace."],
+      ["Record the disposition", "Have the agent confirm the case outcome and carry the reason forward to the next shift."],
+    ],
+    measure: "Repeat contact by reason and agreement between reviewer and agent disposition.",
+    inputs: "Approved contact history, routing disposition and current procedure.",
+    product: "platform",
+  },
+  {
     id: "gcc",
     name: "Global Capability Centres",
     title: "Extend expert coverage across hubs.",
@@ -111,10 +126,82 @@ const scenarios = [
   },
 ] as const;
 
+type Scenario = (typeof scenarios)[number];
+type Scene = {
+  icon: LucideIcon;
+  application: string;
+  documents: string;
+  rows: readonly (readonly [string, string])[];
+  responses: readonly (readonly [string, string])[];
+};
+
+const scenes: Record<Scenario["id"], Scene> = {
+  healthcare: {
+    icon: SquareActivity,
+    application: "Denials work queue",
+    documents: "Appeal deadline register",
+    rows: [["CLM-2017 · Documentation", "Due today"], ["CLM-2051 · Eligibility", "Due tomorrow"], ["CLM-2062 · Authorization", "Evidence missing"]],
+    responses: [["Sort ready claims", "Group by filing deadline"], ["Compare staffing", "Transfer vs. overtime"], ["Review dispositions", "Check payer acknowledgements"]],
+  },
+  managed: {
+    icon: FileSpreadsheet,
+    application: "Account intake & rate card",
+    documents: "Proposed statement of work",
+    rows: [["New queue", "Order adjustments"], ["Coverage", "Weekday operations"], ["Billing basis", "Per accepted adjustment"]],
+    responses: [["Build the intake range", "Review expected arrivals"], ["Compare coverage", "Dedicated vs. pooled"], ["Review the first cycle", "Match accepted work to the rate card"]],
+  },
+  bpm: {
+    icon: AudioLines,
+    application: "Agent conversation",
+    documents: "Prior-contact summary",
+    rows: [["Customer", "“I’ve already sent the form.”"], ["Prior contact", "Identity confirmed"], ["Procedure", "Check receipt before another request"]],
+    responses: [["Open the earlier case", "Match the contact history"], ["Bring context into the call", "Show procedure and prior notes"], ["Close the contact", "Agent confirms the disposition"]],
+  },
+  gcc: {
+    icon: Files,
+    application: "Procedure & evidence review",
+    documents: "Treasury reconciliation guide",
+    rows: [["Source records", "Bank export and ledger"], ["Delegated check", "Match by reference"], ["Retained judgment", "Unexplained difference"]],
+    responses: [["Map expert judgment", "Separate matching from escalation"], ["Compare a guided handoff", "Run a supervised sample"], ["Assess transfer readiness", "Compare reviewer agreement"]],
+  },
+  shared: {
+    icon: CalendarClock,
+    application: "Month-end close calendar",
+    documents: "Accounts payable close checklist",
+    rows: [["16:00 · Match eligible invoices", "Payables"], ["17:00 · Review variances", "Controller"], ["18:00 · Reconcile postings", "Close lead"]],
+    responses: [["Protect the close window", "Compare shared review demand"], ["Reserve specialist time", "Send variance to named reviewer"], ["Confirm accepted postings", "Reconcile with receiving ledger"]],
+  },
+};
+
+function WorkArtifact({ scenario, stage }: { scenario: Scenario; stage: number }) {
+  const { icon: Icon, application, documents, rows, responses } = scenes[scenario.id];
+  const [response, action] = responses[stage] ?? responses[0]!;
+  return (
+    <div className={styles.artifact} data-environment={scenario.id}>
+      <header><Icon size={19} aria-hidden="true" /> <span>{application}</span></header>
+      <div className={styles.applicationBody}>
+        <p className={styles.sourceLabel}>{documents}</p>
+        <dl className={styles.record}>
+          {rows.map(([field, value], index) => (
+            <div key={field} data-active={index === stage}>
+              <dt>{field}</dt><dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className={styles.nextWork} key={response}>
+          <ArrowRight size={19} aria-hidden="true" />
+          <div><strong>{response}</strong><span>{action}</span></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const stageIcons = [CalendarClock, Route, ClipboardCheck] as const;
 
 export function IndustryLandscape() {
-  const [scenario, select] = useState<(typeof scenarios)[number]>(scenarios[0]);
+  const [scenario, select] = useState<Scenario>(scenarios[0]);
+  const [stage, setStage] = useState(0);
 
   return (
     <div className={styles.layout}>
@@ -126,7 +213,10 @@ export function IndustryLandscape() {
               type="radio"
               name="industry-example"
               checked={option === scenario}
-              onChange={() => select(option)}
+              onChange={() => {
+                select(option);
+                setStage(0);
+              }}
             />
             <span>
               {option.name}
@@ -150,20 +240,22 @@ export function IndustryLandscape() {
           <p>{scenario.challenge}</p>
         </header>
 
-        <ol className={styles.steps}>
-          {scenario.stages.map(([title, detail], index) => {
+        <WorkArtifact key={scenario.id} scenario={scenario} stage={stage} />
+
+        <ol className={styles.steps} aria-label="Explore the workflow">
+          {scenario.stages.map(([title], index) => {
             const Icon = stageIcons[index]!;
             return (
               <li key={title}>
-                <Icon size={21} aria-hidden="true" />
-                <div>
-                  <strong>{title}</strong>
-                  <p>{detail}</p>
-                </div>
+                <button type="button" aria-pressed={stage === index} onClick={() => setStage(index)}>
+                  <Icon size={17} aria-hidden="true" />
+                  <span>{title}</span>
+                </button>
               </li>
             );
           })}
         </ol>
+        <p className={styles.stageDetail} aria-live="polite">{scenario.stages[stage]?.[1]}</p>
 
         <dl className={styles.requirements}>
           <div>

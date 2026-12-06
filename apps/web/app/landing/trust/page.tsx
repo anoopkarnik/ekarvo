@@ -50,16 +50,13 @@ const considerations = [
 export default function TrustPage() {
   return (
     <EditorialPage active="Trust">
-      {/* P7.1 — Hero */}
       <EditorialHero
         title="Intelligence with enterprise control."
-        lead="Define what technology can access, what it can do and when people must remain involved."
+        lead="Follow an invoice through a permission boundary, a human decision and a source-system receipt."
       />
 
-      {/* P7.2 & P7.3 — Authority Boundary & Assurance */}
       <AutonomySpectrum />
 
-      {/* P7.4 — Enterprise Controls (7 compact sections) */}
       <section className={`ed-wrap ed-section ed-rule ${styles.control}`}>
         <div>
           <h2>Control at every step.</h2>

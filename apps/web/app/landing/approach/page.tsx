@@ -24,14 +24,14 @@ export default function ApproachPage() {
     <EditorialPage active="Approach">
       <EditorialHero
         title="More automation does not necessarily create a better operation."
-        lead="Improving the speed of individual tasks is useful. The bigger opportunity is to improve how the entire operation delivers work."
+        lead="A faster task can still miss the cutoff. See how redesigning the handoff changes what the operation delivers."
       >
-        <a className="ed-link" href="#contract-example">
-          Compare contract outcomes <ArrowDown size={16} aria-hidden="true" />
+        <a className="ed-link" href="#cutoff-experiment">
+          Run the cutoff experiment <ArrowDown size={16} aria-hidden="true" />
         </a>
       </EditorialHero>
 
-      <section className="ed-wrap" aria-label="Compare operating designs">
+      <section className="ed-wrap" id="cutoff-experiment" aria-label="Compare operating designs">
         <ApproachSystemFlowComparison />
       </section>
 
@@ -40,8 +40,8 @@ export default function ApproachPage() {
           <h2>Same cost reduction. Different business outcome.</h2>
           <p>
             Start with 100 units of revenue and 75 units of operating cost.
-            Lower the cost to 65 in both cases. What happens to contribution
-            depends on how the customer pays.
+            Compare both contracts at the same operating cost. See how billing
+            terms change the contribution.
           </p>
         </div>
         <ContractEconomics />

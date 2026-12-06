@@ -20,7 +20,7 @@ export default function IndustriesPage() {
     <EditorialPage active="Industries">
       <EditorialHero
         title="Built for India’s delivery economy."
-        lead="See how delivery teams can take on new work, protect existing commitments and prove what was completed."
+        lead="From a payer deadline to a month-end close, explore the decisions, systems and conversations that shape delivery."
       />
 
       <section
@@ -30,11 +30,10 @@ export default function IndustriesPage() {
         <div className="ed-wrap ed-section">
           <header className={styles.heading}>
             <h2 id="industries-explorer-heading">
-              Start with a real operating decision.
+              Inside the operation.
             </h2>
             <p>
-              Switch environments to compare the constraint, the decision a team
-              needs to make and the evidence it would use.
+              Choose an environment. Follow the source record, decision and evidence.
             </p>
           </header>
           <IndustryLandscape />
@@ -55,8 +54,7 @@ export default function IndustriesPage() {
         <ol>
           <li>
             <strong>Define the baseline.</strong> Agree what counts as work due,
-            work accepted and rework. Use synthetic or approved de-identified
-            data for evaluation.
+            work accepted and rework. Use approved de-identified cases for evaluation.
           </li>
           <li>
             <strong>Compare two staffing plans.</strong> Include qualifications,

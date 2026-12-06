@@ -1,15 +1,24 @@
 .experiment {
-  background: #102f29;
+  background:
+    radial-gradient(ellipse at 45% 85%, #1d483b 0%, transparent 64%),
+    repeating-linear-gradient(90deg, transparent 0 47px, #aee8ca0b 47px 48px),
+    #0c2c25;
   border: 1px solid #31574b;
+  border-radius: 14px;
   color: #f3f1eb;
   margin: 0;
-  padding: clamp(1rem, 4.2vw, 3.4rem);
+  padding: clamp(1rem, 3.4vw, 3.25rem);
+  box-shadow: 0 24px 70px #102f2926;
 }
 .caption {
-  margin-bottom: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .8rem;
   color: #b9dcce;
-  font-size: 0.84rem;
-  font-weight: 650;
+  font: 650 .78rem/1.3 var(--font-geist-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: .085em;
 }
 .scenarioHead {
   display: flex;
@@ -21,11 +30,11 @@
 .scenarioHead h2 {
   color: #f3f1eb !important;
   line-height: 1.07;
-  max-width: 20ch;
-  margin-bottom: 0.8rem;
+  max-width: 25ch;
+  font-size: clamp(1.65rem,3.2vw,2.65rem);
+  margin-bottom: .65rem;
 }
 .scenarioHead p,
-.summary,
 .assumptions p {
   color: #d5e5db;
   margin: 0;
@@ -34,80 +43,119 @@
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: .35rem;
 }
 .controls button {
   min-height: 44px;
-  padding: 0.52rem 0.85rem;
-  border: 1px solid #86aa9d;
+  padding: .5rem .75rem;
+  border: 1px solid #789b8e;
   border-radius: 4px;
   color: #f3f1eb;
-  font-size: 0.9rem;
+  font-size: .88rem;
   font-weight: 640;
 }
-.controls button:hover {
-  border-color: #d7eee2;
-}
+.controls button:hover { border-color: #d7eee2; }
 .controls button[aria-pressed="true"] {
   background: #b9dcce;
   color: #102f29;
 }
-.result {
-  margin-top: clamp(1.1rem, 3vw, 2.15rem);
-}
-.flow {
+.result { margin-top: clamp(1.1rem, 3vw, 2.15rem); }
+.correction {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
+  grid-template-columns: minmax(0,.8fr) minmax(1rem,.2fr) minmax(0,1.5fr) minmax(1rem,.2fr) minmax(0,.85fr);
+  align-items: stretch;
+  padding: clamp(.65rem,2vw,1.6rem) 0;
   border-block: 1px solid #64897b;
-  list-style: none;
 }
-.flow li {
-  padding: 1rem 0.8rem;
+.incoming,
+.finish,
+.capacity {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(.6rem,1.6vw,1.4rem);
+  border: 1px solid #6e9c8a;
+  border-radius: 7px;
+  background: #102f29;
 }
-.flow li + li {
-  border-inline-start: 1px solid #64897b;
-}
-.flow span,
-.flow li > small {
-  display: block;
-  color: #d5e5db;
-  font-size: 0.83rem;
-}
-.flow strong {
-  display: block;
-  margin: 0.3rem 0;
-  font-size: clamp(1.5rem, 4vw, 2.75rem);
-  line-height: 1.18;
-  letter-spacing: -0.045em;
-  color: #f3f1eb;
+.finish { background: #d5ebd1; color: #122f26; border-color: #d5ebd1; }
+.incoming > span,
+.capacity > span,
+.finish > span { font-weight: 650; font-size: .82rem; }
+.incoming strong,
+.finish strong {
+  margin: .2rem 0;
+  font-size: clamp(1.8rem, 4vw, 3.75rem);
+  font-weight: 560;
+  line-height: 1.05;
+  letter-spacing: -.07em;
   font-variant-numeric: tabular-nums;
 }
-.flow strong small {
-  font-size: 0.49em;
-  color: #d5e5db;
+.incoming small,
+.finish small { font-size: .81rem; }
+.finish strong small { font-size: .43em; letter-spacing: -.045em; }
+.confluence {
+  display: grid;
+  align-content: center;
+  gap: 4px;
 }
+.confluence span { height: 1px; background: #789b8e; }
+.confluence span:nth-child(2) { background: #d5ebd1; }
 .batchMarks {
   display: grid;
-  grid-template-columns: repeat(20, minmax(0, 1fr));
-  gap: 0.25rem;
-  margin-block: 1rem 0.8rem;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(.14rem,.38vw,.35rem);
+  margin: .8rem 0;
 }
 .batchMarks span {
-  height: 0.5rem;
-  background: #8dbba8;
-  transition: background-color 0.2s ease;
+  height: clamp(.55rem,1.2vw,1.24rem);
+  border-radius: 2px;
+  background: #cde5bb;
+  transition: background-color .2s ease;
 }
-.batchMarks span[data-state="rule"] {
-  background: #527e71;
+.batchMarks span[data-state="rule"] { background: #62c4af; }
+.batchMarks span[data-state="held"] { background: #f6b97d; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem .65rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: #d5e5db;
+  font-size: .74rem;
 }
-.batchMarks span[data-state="held"] {
-  background: #dfac75;
+.legend li::before {
+  content: "";
+  display: inline-block;
+  width: .48rem;
+  height: .48rem;
+  margin-right: .35rem;
+  background: #cde5bb;
+  border-radius: 50%;
 }
+.legend li[data-state="rule"]::before { background: #62c4af; }
+.legend li[data-state="held"]::before { background: #f6b97d; }
+.reviewControl {
+  display: grid;
+  grid-template-columns: auto minmax(6rem,auto) minmax(0,16rem) 2.75rem 1fr;
+  align-items: center;
+  gap: .7rem;
+  margin-top: 1.25rem;
+  color: #d5e5db;
+  font-size: .89rem;
+}
+.reviewControl input {
+  min-width: 0;
+  min-height: 44px;
+  accent-color: #b9dcce;
+  cursor: pointer;
+}
+.reviewControl small { font-size: .8rem; }
 .assumptions {
   border-top: 1px solid #64897b;
-  margin-top: 1.15rem;
+  margin-top: .9rem;
   color: #d5e5db;
 }
 .assumptions summary {
@@ -116,13 +164,20 @@
   align-content: center;
   min-height: 44px;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: .9rem;
   font-weight: 630;
 }
-.assumptions p {
-  font-size: 0.9rem;
-  margin: 0 0 0.5rem;
+.assumptions p { font-size: .9rem; margin: 0 0 .5rem; }
+@media (max-width: 720px) {
+  .correction { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .55rem; }
+  .capacity { grid-area: 2 / 1 / 3 / -1; }
+  .confluence { display: none; }
+  .reviewControl { grid-template-columns: auto minmax(0,1fr) 3rem; }
+  .reviewControl input { grid-column: 2; grid-row: 2; }
+  .reviewControl span { grid-column: 3; grid-row: 2; }
+  .reviewControl small { grid-column: 2 / -1; }
 }
+
 .rulebook {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.2fr);
@@ -176,20 +231,6 @@
 }
 .rulebook figcaption svg {
   flex-shrink: 0;
-}
-@media (max-width: 640px) {
-  .flow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .flow li:nth-child(3) {
-    border-inline-start: 0;
-  }
-  .flow li:nth-child(n + 3) {
-    border-top: 1px solid #64897b;
-  }
-  .batchMarks {
-    gap: 0.15rem;
-  }
 }
 @media (max-width: 480px) {
   .rulebook {

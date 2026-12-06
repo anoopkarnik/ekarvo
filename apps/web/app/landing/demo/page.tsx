@@ -1,15 +1,12 @@
 import React from "react";
-import { ArrowDown } from "lucide-react";
+import { Activity, ArrowDown, ClipboardCheck, ScanLine } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import {
-  PageHero,
-  MarketingCTA,
-} from "@/components/landing/ekarvo/marketing/primitives";
+import { EditorialPage, EditorialClose } from "@/components/landing/ekarvo/editorial/Editorial";
 import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
 import { OperationsDemo } from "@/components/landing/ekarvo/marketing/OperationsDemo";
 import { ExecutionDemo } from "@/components/landing/ekarvo/marketing/ExecutionDemo";
 import "../marketing-interactions.css";
+import styles from "./demo.module.css";
 
 const title = "Interactive product demos — Ekarvo";
 const seo = createSeoMetadata({
@@ -27,22 +24,29 @@ export const metadata = {
 
 export default function DemoPage() {
   return (
-    <MarketingShell>
-      <PageHero
-        eyebrow="Explore the product concepts"
-        title="Test a decision and inspect its evidence."
-        body="Two local demonstrations make the proposed products concrete. All records, costs and results are synthetic. No live business systems are connected."
-      >
-        <div className="actions">
-          <a className="button" href="#operations">
-            Ekarvo Pulse <Icon icon={ArrowDown} />
-          </a>
-          <a className="button secondary" href="#execution">
-            Ekarvo Drive <Icon icon={ArrowDown} />
-          </a>
+    <EditorialPage>
+      <section className={styles.hero} aria-labelledby="examples-title">
+        <div className={`ed-wrap ${styles.heroInner}`}>
+          <div className={styles.intro}>
+            <h1 id="examples-title">Test a decision and inspect its evidence.</h1>
+            <p>Explore two interactive examples. Your choices change the outcome in the example, while business systems stay disconnected.</p>
+            <div className={styles.actions}>
+              <a className="ed-btn" href="#operations">
+                Ekarvo Pulse <Icon icon={ArrowDown} />
+              </a>
+              <a className="ed-btn" href="#execution">
+                Ekarvo Drive <Icon icon={ArrowDown} />
+              </a>
+            </div>
+          </div>
+          <ol className={styles.route} aria-label="What you can try">
+            <li><Activity aria-hidden="true" /><div><strong>Compare delivery plans</strong><span>See who gains capacity and what it costs.</span></div></li>
+            <li><ScanLine aria-hidden="true" /><div><strong>Review an exception</strong><span>Decide whether to authorize a report.</span></div></li>
+            <li><ClipboardCheck aria-hidden="true" /><div><strong>Check the receipt</strong><span>See what happens when evidence is missing.</span></div></li>
+          </ol>
         </div>
-      </PageHero>
-      <section id="operations" className="section container">
+      </section>
+      <section id="operations" className={`section container ${styles.exhibit}`}>
         <div className="demo-section-header">
           <div>
             <p className="eyebrow">Ekarvo Pulse</p>
@@ -54,8 +58,8 @@ export default function DemoPage() {
           </div>
           <p>
             Compare resource allocation with overtime. Review the donor-team
-            effect and the remaining shortfall before approving a plan — or sign
-            in to explore the full Pulse workspace.
+            effect and the remaining shortfall before approving a plan. Sign in
+            to explore the full Pulse workspace.
           </p>
           <p style={{ marginTop: "0.75rem" }}>
             <a className="product-link" href="/sign-in">
@@ -65,7 +69,7 @@ export default function DemoPage() {
         </div>
         <OperationsDemo />
       </section>
-      <section id="execution" className="section demo-subtle">
+      <section id="execution" className={`section demo-subtle ${styles.exhibit}`}>
         <div className="container">
           <div className="demo-section-header">
             <div>
@@ -85,20 +89,7 @@ export default function DemoPage() {
           <ExecutionDemo compact />
         </div>
       </section>
-      <MarketingCTA
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-      />
-    </MarketingShell>
+      <EditorialClose title="What decision would you like to test?" />
+    </EditorialPage>
   );
 }

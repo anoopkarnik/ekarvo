@@ -38,14 +38,8 @@ export function SiteHeader({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const [hoverOpen, setHoverOpen] = useState(false);
-  const [clickOpen, setClickOpen] = useState(false);
-  const productsOpen = clickOpen || hoverOpen;
-
-  const closeDropdown = () => {
-    setHoverOpen(false);
-    setClickOpen(false);
-  };
+  const [productsOpen, setProductsOpen] = useState(false);
+  const closeDropdown = () => setProductsOpen(false);
 
   const closeMenu = () => menu.current?.removeAttribute("open");
 
@@ -103,8 +97,6 @@ export function SiteHeader({
                 onBlur={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget)) closeDropdown();
                 }}
-                onMouseEnter={() => setHoverOpen(true)}
-                onMouseLeave={() => setHoverOpen(false)}
               >
                 <div className="ed-nav-dropdown-trigger">
                   <Link href={href} aria-current={current(label, href)}>
@@ -114,31 +106,26 @@ export function SiteHeader({
                     type="button"
                     className="ed-nav-caret"
                     ref={trigger}
-                    aria-controls={productsOpen ? panelId : undefined}
+                    aria-controls={panelId}
                     aria-label="Toggle Products menu"
                     aria-expanded={productsOpen}
-                    onClick={() => {
-                      if (productsOpen) closeDropdown();
-                      else setClickOpen(true);
-                    }}
+                    onClick={() => setProductsOpen((open) => !open)}
                   >
                     <ChevronDown size={14} aria-hidden="true" />
                   </button>
                 </div>
-                {productsOpen && (
-                  <div id={panelId} className="ed-nav-panel" role="group" aria-label="Products submenu">
-                    {[
-                      { name: "Pulse", path: "/products/operations-os", detail: "Plan capacity and review delivery.", Symbol: Activity },
-                      { name: "Drive", path: "/products/autonomous-execution", detail: "Explore a controlled execution workflow.", Symbol: Route },
-                    ].map(({ name, path, detail, Symbol }) => (
-                      <Link key={path} href={marketingHref(path)} onClick={closeDropdown} className="ed-nav-product-card">
-                        <span className="ed-nav-symbol" aria-hidden="true"><Symbol size={21} /></span>
-                        <span className="ed-nav-product-head"><strong>{name}</strong><span>{detail}</span></span>
-                        <ArrowUpRight size={16} aria-hidden="true" />
-                      </Link>
-                    ))}
-                  </div>
-                )}
+                <div id={panelId} className="ed-nav-panel" role="group" aria-label="Products submenu" hidden={!productsOpen}>
+                  {[
+                    { name: "Pulse", path: "/products/operations-os", detail: "Plan capacity and manage delivery.", Symbol: Activity },
+                    { name: "Drive", path: "/products/autonomous-execution", detail: "Apply enterprise expertise to work.", Symbol: Route },
+                  ].map(({ name, path, detail, Symbol }) => (
+                    <Link key={path} href={marketingHref(path)} aria-current={pathname === marketingHref(path) ? "page" : undefined} onClick={closeDropdown} className="ed-nav-product-card">
+                      <span className="ed-nav-symbol" aria-hidden="true"><Symbol size={21} /></span>
+                      <span className="ed-nav-product-head"><strong>{name}</strong><span>{detail}</span></span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
               </div>
             ) : (
               <Link key={href} href={href} aria-current={current(label, href)}>
@@ -175,7 +162,7 @@ export function SiteHeader({
               </React.Fragment>
             ))}
             <MarketingLogin />
-            <Link href={marketingHref("/contact")}>
+            <Link className={editorial ? "ed-mobile-cta" : undefined} href={marketingHref("/contact")}>
               {cta} <Icon icon={ArrowUpRight} />
             </Link>
           </nav>

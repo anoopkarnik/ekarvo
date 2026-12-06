@@ -147,7 +147,7 @@ describe("POST /api/contact", () => {
       errors: {
         name: "Complete this field.",
         email: "Enter a valid email address.",
-        product: "Select a product.",
+        product: "Select an area of interest.",
       },
     });
     for (const requestId of [

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarClock, ClipboardList, Mail } from "lucide-react";
+import { ArrowUpRight, CalendarClock, ClipboardCheck, ScanLine } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import { EditorialPage } from "@/components/landing/ekarvo/editorial/Editorial";
 import { PrivateDemoForm } from "@/components/landing/ekarvo/editorial/PrivateDemoForm";
@@ -8,28 +8,28 @@ import styles from "@/components/landing/ekarvo/editorial/private-demo.module.cs
 export const metadata = createSeoMetadata({
   title: "Request a Private Demo — Ekarvo",
   description:
-    "Bring a delivery decision to a private demonstration. See the options, trade-offs and evidence in a synthetic example.",
+    "Bring a delivery decision to a private Ekarvo demonstration. Explore the options, trade-offs and evidence you would need to act.",
   pathname: "/landing/contact",
 });
 
 const demoSteps = [
   {
-    icon: Mail,
-    title: "We review your request",
+    icon: ScanLine,
+    title: "Identify the decision",
     detail:
-      "Describe the decision and where the work gets stuck. A short description is enough.",
+      "Tell us which part of delivery you want to improve.",
   },
   {
     icon: CalendarClock,
-    title: "We tailor the walkthrough",
+    title: "Walk through the options",
     detail:
-      "We use synthetic examples to examine the delivery options and constraints you describe.",
+      "See how Ekarvo handles the constraints in a comparable scenario.",
   },
   {
-    icon: ClipboardList,
-    title: "We discuss what a pilot would need",
+    icon: ClipboardCheck,
+    title: "Define what success looks like",
     detail:
-      "Identify a bounded workflow, the evidence to measure and the right people to involve.",
+      "Agree on a workflow and what you would need to see in a pilot.",
   },
 ] as const;
 
@@ -50,45 +50,51 @@ export default async function ContactPage({
 
   return (
     <EditorialPage>
-      <section
-        className={`ed-wrap ed-section ${styles.layout}`}
-        aria-label="Contact and private demonstration request"
-      >
-        <div className={styles.introduction}>
-          <h1>Let’s talk about your operation.</h1>
-          <p className={styles.lead}>
-            Bring a delivery decision you’re facing. We’ll explore the options
-            and the evidence you’d need to act.
-          </p>
+      <section className={styles.stage} aria-labelledby="contact-title">
+        <div className={`ed-wrap ${styles.layout}`}>
+          <div className={styles.introduction}>
+            <h1 id="contact-title">Let’s talk about your operation.</h1>
+            <p className={styles.lead}>
+              Bring a delivery decision you’re facing. We’ll show you how Ekarvo
+              could help you make it, put it into practice and verify what happened.
+            </p>
+          </div>
 
-          <h2 className={styles.nextTitle}>What happens next</h2>
-          <ol className={styles.notes}>
-            {demoSteps.map(({ icon: Icon, title, detail }) => (
-              <li key={title}>
-                <Icon size={20} aria-hidden="true" />
-                <div>
-                  <strong>{title}</strong>
-                  <p>{detail}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <PrivateDemoForm key={interest} interest={interest} />
 
-          <div className={styles.secondary}>
-            {supportEmail && (
-              <p>
-                Direct inquiry{" "}
-                <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
-              </p>
-            )}
-            <Link className="ed-link" href="/landing/legal/contact-us">
-              Legal &amp; registered office details{" "}
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
+          <div className={styles.guide}>
+            <div className={styles.agenda}>
+              <h2 className={styles.nextTitle}>Your walkthrough</h2>
+              <ol className={styles.notes}>
+                {demoSteps.map(({ icon: Icon, title, detail }) => (
+                  <li key={title}>
+                    <Icon size={20} aria-hidden="true" />
+                    <div>
+                      <strong>{title}</strong>
+                      <p>{detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className={styles.secondary}>
+              {supportEmail && (
+                <p>
+                  Direct inquiry{" "}
+                  <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+                </p>
+              )}
+              <Link className="ed-link" href="/landing/demo">
+                Try an interactive example <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+              <Link className="ed-link" href="/landing/legal/contact-us">
+                Legal &amp; registered office details{" "}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
-
-        <PrivateDemoForm key={interest} interest={interest} />
       </section>
     </EditorialPage>
   );

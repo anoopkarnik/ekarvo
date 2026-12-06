@@ -19,9 +19,7 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
               EKARVO
             </Link>
             {editorial ? (
-              <p className="footer-signature">
-                Intelligent delivery infrastructure for India’s enterprise operations.
-              </p>
+              <p className="footer-signature">The Autonomous Execution Company</p>
             ) : (
               <>
                 <p className="footer-signature">See it through.</p>
@@ -60,6 +58,7 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
               <Icon icon={ArrowUpRight} />
             </Link>
             <MarketingLogin />
+            {editorial && <Link href={marketingHref("/demo")}>Try the interactive examples <Icon icon={ArrowUpRight} size={16} /></Link>}
             {editorial && <a href="/downloads/ekarvo-overview.txt" download>Company overview <Icon icon={ArrowDown} size={16} /></a>}
             {!editorial && (
               <a href="/downloads/ekarvo-overview.txt" download>
@@ -70,13 +69,13 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
         </div>
         <div className="footer-bottom">
           <p>
-            {editorial ? "Ekarvo" : "Ekarvo. The Autonomous Execution Company."}
+            {editorial ? "See it through." : "Ekarvo. The Autonomous Execution Company."}
           </p>
           <div>
             <Link href="/landing/legal/privacy-policy">Privacy</Link>
             <Link href="/landing/legal/terms-of-service">Terms</Link>
             <Link href="/landing/legal/cancellation-refund-policies">Refunds</Link>
-            {editorial && <a className="ed-back-top" href="#main-content">Back to top <ArrowUp size={15} aria-hidden="true" /></a>}
+            {editorial && <a className="ed-back-top" href="#page-top">Back to top <ArrowUp size={15} aria-hidden="true" /></a>}
           </div>
         </div>
       </div>

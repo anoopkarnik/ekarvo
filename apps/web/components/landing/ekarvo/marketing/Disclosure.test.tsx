@@ -31,7 +31,7 @@ afterEach(() => {
 
 const pages = [
   [Approach, "Approach", "More automation does not necessarily create a better operation.", approachMetadata],
-  [Platform, "Platform", "Intelligence that works with your enterprise.", platformMetadata],
+  [Platform, "Platform", "One record through every handoff.", platformMetadata],
   [Trust, "Trust", "Intelligence with enterprise control.", trustMetadata],
   [Company, "Company", "India built a global delivery economy. Its next chapter is intelligent delivery.", companyMetadata],
 ] as const;

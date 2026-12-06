@@ -1,84 +1,91 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import {
   EditorialClose,
-  EditorialHero,
   EditorialPage,
   productPaths,
 } from "@/components/landing/ekarvo/editorial/Editorial";
-import { PlatformExplorer } from "@/components/landing/ekarvo/kinetic/PlatformExplorer";
+import { PlatformJourney } from "./PlatformJourney";
+import styles from "./platform-journey.module.css";
 
 export const metadata = createSeoMetadata({
   title: "Platform — Ekarvo",
   description:
-    "See how the Ekarvo platform is designed to connect enterprise conversations, evidence, authorized system actions and human review.",
+    "Follow an invoice across conversation, documents, systems, human approval and evidence in the Ekarvo platform experience.",
   pathname: "/landing/platform",
 });
+
+const layers = [
+  {
+    name: "Intelligence",
+    verb: "Interpret the work",
+    description:
+      "Understand the invoice, the vendor’s explanation and the buying rules together.",
+  },
+  {
+    name: "Execution",
+    verb: "Act within scope",
+    description:
+      "Carry those rules into the approved application or API. Put exceptions in front of the people who can resolve them.",
+  },
+  {
+    name: "Assurance",
+    verb: "Verify the result",
+    description:
+      "Require authority before action and use evidence from the destination system before calling the work complete.",
+  },
+];
 
 export default function PlatformPage() {
   return (
     <EditorialPage active="Platform">
-      <EditorialHero
-        title="Intelligence that works with your enterprise."
-        lead="Connect a conversation, a document and an authorized action around the same piece of work. Carry the evidence forward when the work changes hands."
-      >
-        <a className="ed-link" href="#platform-surface-heading">
-          Follow one invoice <ArrowDown size={16} aria-hidden="true" />
-        </a>
-      </EditorialHero>
-
-      <section className="ed-wrap" aria-labelledby="platform-surface-heading">
-        <h2 className="sr-only" id="platform-surface-heading">
-          Explore the invoice walkthrough
-        </h2>
-        <PlatformExplorer />
-      </section>
+      <PlatformJourney />
 
       <section
-        className="ed-wrap ed-section ed-split"
-        aria-labelledby="capability-exhibition-heading"
+        className={`ed-wrap ${styles.foundation}`}
+        aria-labelledby="platform-boundary-heading"
       >
-        <div>
-          <h2 id="capability-exhibition-heading">
-            Define the boundary before connecting a system.
+        <div className={styles.foundationIntro}>
+          <p className={styles.overline}>Integration and control</p>
+          <h2 id="platform-boundary-heading">
+            Set the terms before the work moves.
           </h2>
           <p>
-            Start with the systems and teams that own the source records. Agree
-            which fields each role can see, which actions a workflow may take
-            and who closes exceptions.
+            An Outcome Contract defines the permitted sources, actions and
+            evidence. Integration and deployment requirements are agreed for
+            each workflow.
           </p>
           <Link className="ed-link" href="/landing/trust">
-            Explore trust and control boundaries{" "}
+            Explore trust and control{" "}
             <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>
-        <dl className="ed-capability-list">
-          <div>
-            <dt>Pulse</dt>
-            <dd>
-              <Link href={productPaths.pulse}>Plan delivery</Link> against
-              commitments, capacity and operating economics.
-            </dd>
-          </div>
-          <div>
-            <dt>Drive concept</dt>
-            <dd>
-              <Link href={productPaths.drive}>
-                Work within approved boundaries
-              </Link>{" "}
-              with reusable expertise, human decisions and completion evidence.
-            </dd>
-          </div>
-          <div>
-            <dt>Integration scope</dt>
-            <dd>
-              Data access, supported interfaces and proof requirements are
-              agreed for each workflow.
-            </dd>
-          </div>
+        <dl className={styles.layerList}>
+          {layers.map(({ name, verb, description }) => (
+            <div key={name}>
+              <dt>
+                <span>{name}</span>
+                <strong>{verb}</strong>
+              </dt>
+              <dd>{description}</dd>
+            </div>
+          ))}
         </dl>
       </section>
+
+      <nav className={`ed-wrap ${styles.productLinks}`} aria-label="Products">
+        <Link href={productPaths.pulse}>
+          <strong>Pulse</strong>
+          <span>Plan delivery against operating commitments.</span>
+          <ArrowUpRight size={19} aria-hidden="true" />
+        </Link>
+        <Link href={productPaths.drive}>
+          <strong>Drive</strong>
+          <span>Explore governed execution and reusable expertise.</span>
+          <ArrowUpRight size={19} aria-hidden="true" />
+        </Link>
+      </nav>
 
       <EditorialClose title="Bring a workflow that crosses teams and systems." />
     </EditorialPage>

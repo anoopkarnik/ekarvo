@@ -3,6 +3,8 @@
 import { useState } from "react";
 import {
   ArrowRight,
+  ArrowDownToLine,
+  SlidersHorizontal,
   Check,
   Clock3,
   FileCheck2,
@@ -13,25 +15,15 @@ import styles from "./ApproachComparisons.module.css";
 
 const invoiceCount = 120;
 const reviewCount = 20;
-const reviewerMinutes = 270;
 const minutesPerReview = 15;
 const scenarios = [
-  {
-    label: "Speed up intake",
-    explanation:
-      "Intake releases the batch sooner. With the review window fixed, the reviewer can resolve 18 of the 20 exceptions.",
-    eligibleForRule: 0,
-  },
-  {
-    label: "Redesign the handoff",
-    explanation:
-      "An approved rule resolves 12 exceptions that already have matching receipts and fall within the tolerance. The reviewer can spend the remaining window on the 8 that need judgment.",
-    eligibleForRule: 12,
-  },
+  { label: "Speed up intake", eligibleForRule: 0, release: "10:00" },
+  { label: "Redesign the handoff", eligibleForRule: 12, release: "11:00" },
 ] as const;
 
 export function ApproachSystemFlowComparison() {
   const [index, setIndex] = useState(0);
+  const [reviewerMinutes, setReviewerMinutes] = useState(270);
   const scenario = scenarios[index] ?? scenarios[0];
   const reviewDemand = reviewCount - scenario.eligibleForRule;
   const manuallyResolved = Math.min(
@@ -40,6 +32,7 @@ export function ApproachSystemFlowComparison() {
   );
   const held = reviewDemand - manuallyResolved;
   const ready = invoiceCount - held;
+  const reviewHours = new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(reviewerMinutes / 60);
 
   return (
     <figure
@@ -47,14 +40,14 @@ export function ApproachSystemFlowComparison() {
       aria-label="Compare two approaches to the same invoice batch"
     >
       <figcaption className={styles.caption}>
-        Illustrative invoice batch · 120 invoices
+        <ArrowDownToLine size={15} aria-hidden="true" /> Invoice cutoff experiment
       </figcaption>
       <div className={styles.scenarioHead}>
         <div>
-          <h2>Find the step that governs the cutoff.</h2>
+          <h2>Where does the work actually wait?</h2>
           <p>
-            Twenty invoices need a decision. A reviewer has 4½ hours at 15
-            minutes per invoice.
+            120 invoices. Twenty require a decision. Try getting the batch in sooner
+            or changing how the exceptions are handled.
           </p>
         </div>
         <div
@@ -74,60 +67,74 @@ export function ApproachSystemFlowComparison() {
           ))}
         </div>
       </div>
+
       <div className={styles.result} aria-live="polite" aria-atomic="true">
-        <ol className={styles.flow}>
-          <li>
-            <span>Batch intake</span>
-            <strong>{invoiceCount}</strong>
-            <small>Invoices entered</small>
-          </li>
-          <li>
-            <span>Exception screening</span>
-            <strong>{scenario.eligibleForRule}</strong>
-            <small>Resolved by approved rule</small>
-          </li>
-          <li>
-            <span>Human review</span>
-            <strong>
-              {manuallyResolved} <small>of {reviewDemand}</small>
-            </strong>
-            <small>Resolved within the window</small>
-          </li>
-          <li>
+        <div className={styles.correction}>
+          <div className={styles.incoming}>
+            <span>Intake releases batch</span>
+            <strong>{scenario.release}</strong>
+            <small>100 standard · 20 exceptions</small>
+          </div>
+          <div className={styles.confluence} aria-hidden="true">
+            <span /><span /><span />
+          </div>
+          <div className={styles.capacity}>
+            <span>20 exceptions · each tile is one invoice</span>
+            <div className={styles.batchMarks} aria-hidden="true">
+              {Array.from({ length: reviewCount }, (_, marker) => (
+                <span
+                  key={marker}
+                  data-state={
+                    marker < scenario.eligibleForRule
+                      ? "rule"
+                      : marker < reviewCount - held
+                        ? "review"
+                        : "held"
+                  }
+                />
+              ))}
+            </div>
+            <ul className={styles.legend}>
+              <li data-state="rule">{scenario.eligibleForRule} by rule</li>
+              <li data-state="review">{manuallyResolved} by reviewer</li>
+              <li data-state="held">{held} held</li>
+            </ul>
+          </div>
+          <div className={styles.confluence} aria-hidden="true">
+            <span /><span /><span />
+          </div>
+          <div className={styles.finish}>
             <span>Ready at cutoff</span>
-            <strong>
-              {ready} <small>of {invoiceCount}</small>
-            </strong>
-            <small>
-              {held === 0
-                ? "No unresolved invoices"
-                : `${held} invoices on hold`}
-            </small>
-          </li>
-        </ol>
-        <div className={styles.batchMarks} aria-hidden="true">
-          {Array.from({ length: reviewCount }, (_, marker) => (
-            <span
-              key={marker}
-              data-state={
-                marker < scenario.eligibleForRule
-                  ? "rule"
-                  : marker < reviewCount - held
-                    ? "review"
-                    : "held"
-              }
-            />
-          ))}
+            <strong>{ready}<small> / {invoiceCount}</small></strong>
+            <small>{held === 0 ? "No unresolved invoices" : `${held} invoices on hold`}</small>
+          </div>
         </div>
-        <p className={styles.summary}>{scenario.explanation}</p>
       </div>
+
+      <div className={styles.reviewControl}>
+        <SlidersHorizontal size={17} aria-hidden="true" />
+        <label htmlFor="review-block">Reviewer time</label>
+        <input
+          id="review-block"
+          type="range"
+          min={0}
+          max={300}
+          step={15}
+          value={reviewerMinutes}
+          aria-valuetext={`${reviewHours} hours`}
+          onChange={(event) => setReviewerMinutes(event.currentTarget.valueAsNumber)}
+        />
+        <span aria-hidden="true">{reviewHours} h</span>
+        <small>15 minutes per invoice</small>
+      </div>
+
       <details className={styles.assumptions}>
         <summary>See the model assumptions</summary>
         <p>
-          One reviewer, no new arrivals or interruptions, and a fixed review
-          window. The redesign assumes the eligible cases already have the
-          source evidence needed to apply the rule. Ready means eligible to
-          proceed to posting.
+          One reviewer, no new arrivals or interruptions, and a review window
+          that opens after both intake times. The redesign assumes 12 exceptions
+          have matching receipts and fall within the approved tolerance. Ready
+          means eligible to proceed to posting.
         </p>
       </details>
     </figure>

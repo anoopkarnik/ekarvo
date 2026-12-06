@@ -152,7 +152,7 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
           onSubmit={submit}
         >
           <h2 className={styles.formTitle}>Request a private demo</h2>
-          <p className={styles.formIntro}>Additional details are optional.</p>
+          <p className={styles.formIntro}>Tell us a little about the work you want to improve.</p>
           <fieldset
             className={styles.fields}
             disabled={!ready || request.isPending}
@@ -207,7 +207,7 @@ export function PrivateDemoForm({ interest }: { interest: string }) {
             </div>
             <div className={styles.full}>
               <label htmlFor="demo-criteria">
-                Additional details <span>(optional)</span>
+                What would a good outcome look like? <span>(optional)</span>
               </label>
               <textarea
                 id="demo-criteria"

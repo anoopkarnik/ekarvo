@@ -69,7 +69,7 @@ it("requires approval above tolerance and verifies only after inspecting the rec
   expect(screen.queryByText("Accepted and verified")).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Simulate submission" }));
-  expect(screen.getByText(/RCPT-4082 is available for review/)).toBeVisible();
+  expect(screen.getByText(/RCPT-5182 is available for review/)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Verify the receipt" }));
   expect(screen.getByText("Accepted and verified")).toBeVisible();
 });
@@ -92,4 +92,21 @@ it("keeps a missing receipt open and blocks another submission", () => {
   expect(
     screen.queryByRole("button", { name: "Simulate submission" }),
   ).not.toBeInTheDocument();
+});
+
+it("holds a declined approval and keeps evidence for another invoice unresolved", () => {
+  render(<AutonomySpectrum />);
+  fireEvent.click(controls().getByRole("radio", { name: "Execute" }));
+  fireEvent.click(screen.getByRole("button", { name: "Decline approval" }));
+  expect(screen.getByText("Held by controller")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Simulate submission" })).not.toBeInTheDocument();
+
+  fireEvent.change(screen.getByRole("combobox", { name: "Example" }), {
+    target: { value: "mismatch" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Simulate submission" }));
+  fireEvent.click(screen.getByRole("button", { name: "Verify the receipt" }));
+  expect(screen.getByText("Open for reconciliation")).toBeVisible();
+  expect(screen.queryByText("Accepted and verified")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Simulate submission" })).not.toBeInTheDocument();
 });

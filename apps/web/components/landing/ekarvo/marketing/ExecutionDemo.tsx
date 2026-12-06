@@ -23,7 +23,7 @@ import {
   type JourneyState,
 } from "./models/journey";
 const summaries: Record<string, string> = {
-  Draft: "Define a reconciled exception report for 20 synthetic records.",
+  Draft: "Define a reconciled exception report for 20 example records.",
   Ready: "The contract is complete. You can now run the simulation.",
   Running:
     "Classifying 20 records using exact ID, amount and currency matching.",
@@ -100,7 +100,7 @@ export function ExecutionDemo({ compact = false }: { compact?: boolean }) {
   }, [journey, missing, pending, reduce]);
   function download() {
     const report = {
-      label: "Interactive concept · Synthetic data · No live systems connected",
+      label: "Interactive example · No business systems connected",
       contract: "EXAMPLE-020 v1",
       state,
       summary: summaries[state],
@@ -115,7 +115,7 @@ export function ExecutionDemo({ compact = false }: { compact?: boolean }) {
         { id: "SYN-020", reason: "No source match" },
       ],
       receipt: state === "Verified" ? "SYNTHETIC-RECEIPT-020" : null,
-      authority: "One synthetic report after approval; no live writes",
+      authority: "One example report after approval, generated locally",
     };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
@@ -136,13 +136,13 @@ export function ExecutionDemo({ compact = false }: { compact?: boolean }) {
     <div
       className={`demo-shell execution-demo${compact ? " execution-demo-compact" : ""}`}
       role="region"
-      aria-label="Synthetic report execution"
+      aria-label="Report execution example"
       aria-busy={pending}
     >
       <div className="demo-topbar">
         <strong>Ekarvo Drive / Outcome Contract</strong>
         <span className="demo-label">
-          Interactive concept · Synthetic data · No live systems connected
+          Report verification example
         </span>
       </div>
       <div className="demo-content">
@@ -198,19 +198,19 @@ export function ExecutionDemo({ compact = false }: { compact?: boolean }) {
             <dl className="signal-list">
               <dt>Objective and owner</dt>
               <dd>
-                Prepare a report for 20 synthetic records. Owner: demo process
+                Prepare a report for 20 example records. Owner: process
                 owner.
               </dd>
               <dt>Inputs and matching</dt>
               <dd>
-                Two synthetic exports. Match exact record ID, amount and
+                Two example exports. Match exact record ID, amount and
                 currency. 18 match; SYN-019 has an amount difference; SYN-020
                 has no source match.
               </dd>
               <dt>Acceptance and evidence</dt>
               <dd>
                 Classify all 20 records, document exception reasons and verify a
-                receipt in the synthetic report destination. Unmatched records
+                receipt in the example report destination. Unmatched records
                 are valid report contents.
               </dd>
               <dt>Authority and approval</dt>

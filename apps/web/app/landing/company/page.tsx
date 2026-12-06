@@ -7,6 +7,7 @@ import {
   EditorialPage,
   productPaths,
 } from "@/components/landing/ekarvo/editorial/Editorial";
+import { DeliveryPanorama } from "./DeliveryPanorama";
 import styles from "./company.module.css";
 
 export const metadata = createSeoMetadata({
@@ -50,26 +51,17 @@ export default function CompanyPage() {
         />
       </div>
 
-      <figure className={`ed-wrap ${styles.panorama}`}>
-        <picture>
-          <source
-            media="(max-width: 600px)"
-            srcSet="/images/company/delivery-team-mobile.webp"
-            width={640}
-            height={480}
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element -- artwork is pre-sized for each viewport */}
-          <img
-            src="/images/company/delivery-team.webp"
-            alt="Illustrated scene of delivery specialists reviewing records together in an India-based operations centre."
-            width={1536}
-            height={512}
-            fetchPriority="high"
-            decoding="async"
-          />
-        </picture>
-        <figcaption>Illustration of enterprise delivery in India.</figcaption>
-      </figure>
+      <div className="ed-wrap">
+        <DeliveryPanorama />
+        <aside className={styles.marketContext} aria-label="India global capability centre statistics for FY24">
+          <div><strong>1,700+</strong><span>Global capability centres</span></div>
+          <div><strong>~1.9 million</strong><span>Professionals in those centres</span></div>
+          <a href="https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2097889&lang=2&reg=48">
+            India Economic Survey 2024–25 · FY24 figures
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        </aside>
+      </div>
 
       <section
         className={`ed-wrap ed-section ${styles.insight}`}

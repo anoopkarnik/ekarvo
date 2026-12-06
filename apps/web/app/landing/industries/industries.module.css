@@ -1,21 +1,28 @@
 .explorer {
-  background: #102f29;
+  background:
+    radial-gradient(ellipse at 68% 18%, #22483d, transparent 62%),
+    #102f29;
   color: #eff4ef;
 }
-
+.explorer > :global(.ed-section) {
+  padding-block-start: clamp(1.45rem, 3.2vw, 3rem);
+}
 .explorer .heading {
-  max-width: 48rem;
-  margin-bottom: 1.95rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .5rem 1rem;
+  align-items: end;
+  max-width: none;
+  margin-bottom: 1rem;
 }
-
 .explorer .heading h2 {
-  color: #eff4ef;
-}
-
-.explorer .heading p {
-  max-width: 52ch;
   margin: 0;
-  color: #c8ddd0;
+  color: #eff4ef;
+  font-size: clamp(1.65rem, 3.2vw, 2.6rem);
+}
+.explorer .heading p { max-width: 52ch; margin: 0; color: #c8ddd0; font-size: 1rem; }
+@media (max-width: 660px) {
+  .explorer .heading { grid-template-columns: 1fr; }
 }
 
 .pilot {

@@ -250,12 +250,16 @@ describe("Products overview route", () => {
     expect(metadata.alternates?.canonical).toMatch(/\/landing\/products$/);
   });
 
-  it("renders open-canvas Pulse, Drive, Conversation and Outcome chapters on Products", () => {
+  it("connects a capacity decision to invoice evidence and an approval hold", () => {
     render(<ProductsPage />);
-    fireEvent.click(screen.getByRole("tab", { name: "Ekarvo Drive" }));
-    expect(screen.getByText("Put enterprise expertise to work.")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Reconcile an invoice" }));
-    expect(screen.getAllByText(/INV-912/).length).toBeGreaterThan(0);
+    const constraint = screen.getByRole("tab", { name: "Find the constraint" });
+    fireEvent.keyDown(constraint, { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Build the plan" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("1,200 invoices planned")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Verify the work" }));
+    expect(screen.getByText("1 invoice held for review")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "APIs" }));
+    expect(screen.getByText('"HELD"')).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
     expect(screen.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
   });

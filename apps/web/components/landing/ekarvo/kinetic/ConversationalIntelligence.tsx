@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   CheckCircle2,
@@ -14,13 +14,51 @@ import {
 } from "lucide-react";
 import {
   CONVERSATION_TURNS,
-  buildConversationTimeline,
   deriveAnalysisSnapshot,
-  type ConversationAudioManifest,
+  type AnalysisSnapshot,
 } from "./conversationScript";
+import { useConversationRecording } from "./useConversationRecording";
+import styles from "./products-story.module.css";
+
+const analysisViews = [
+  ["analysis", "Operational analysis"],
+  ["queues", "Queue view"],
+  ["interventions", "Interventions"],
+  ["approval", "Plan & approval"],
+] as const;
+
+function CapacityChart({ snapshot }: { snapshot: AnalysisSnapshot }) {
+  const scenarios = [
+    { name: "Demand", base: snapshot.baseCapacity, add: snapshot.demand - snapshot.baseCapacity, automation: 0, kind: "demand" },
+    { name: "Manual capacity", base: snapshot.baseCapacity, add: snapshot.reallocated, automation: 0, kind: "manual" },
+    { name: "Proposed plan", base: snapshot.baseCapacity, add: snapshot.reallocated, automation: snapshot.automated, kind: "plan" },
+  ];
+
+  return (
+    <div className={styles.analysisChart}>
+      <div><strong>Weekly invoice capacity</strong><span>Scale: 0–{snapshot.demand.toLocaleString()}</span></div>
+      <dl>
+        {scenarios.map(({ name, base, add, automation, kind }) => (
+          <div key={kind} data-kind={kind}>
+            <dt>{name}</dt>
+            <dd>
+              <span className={styles.analysisTrack} aria-hidden="true">
+                <i style={{ width: `${100 * base / snapshot.demand}%` }} />
+                <i style={{ width: `${100 * add / snapshot.demand}%` }} />
+                <i style={{ width: `${100 * automation / snapshot.demand}%` }} />
+              </span>
+              <b>{(base + add + automation).toLocaleString()}</b>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p>{snapshot.statusHeadline}</p>
+    </div>
+  );
+}
 
 function formatClock(ms: number): string {
-  const totalSec = Math.max(0, Math.round(ms / 1000));
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
@@ -36,271 +74,38 @@ export function ConversationalIntelligence({
   const prefersReduced = useReducedMotion();
   const reducedMotion = Boolean(forcedReducedMotion || prefersReduced);
 
-  const [manifest, setManifest] = useState<ConversationAudioManifest | null>(null);
-  const [audioStatus, setAudioStatus] = useState<"checking" | "ready" | "timeline-only">("checking");
-  const [loadingAudio, setLoadingAudio] = useState(false);
-  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
-
-  const timeline = useMemo(() => buildConversationTimeline(manifest), [manifest]);
-  // Initial settled state fills the console cleanly with all 8 progressive turns + 1,000 + 120 + 80 = 1,200 build;
-  // pressing Play resets to T = 0 to choreograph Jordan -> pause -> constraint -> Ekarvo -> combined plan live.
-  const [currentTimeMs, setCurrentTimeMs] = useState<number>(
-    forcedTimeMs ?? timeline.totalDurationMs,
-  );
-  const [liveBars, setLiveBars] = useState<number[]>(() =>
-    Array.from({ length: 36 }, (_, i) => 0.22 + ((i * 5) % 6) * 0.11),
-  );
-
-  const currentTimeRef = useRef(currentTimeMs);
-  currentTimeRef.current = currentTimeMs;
-
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const loadedTurnRef = useRef<string | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const lastFrameRef = useRef<number | null>(null);
+  const [analysisTab, setAnalysisTab] = useState<"analysis" | "queues" | "interventions" | "approval">("analysis");
+  const playback = useConversationRecording(forcedTimeMs);
+  const { currentTimeMs, timeline, playing, loading, unavailable, bars } = playback;
   const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/audio/products-conversation/manifest.json", { cache: "no-store", signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: ConversationAudioManifest | null) => {
-        if (controller.signal.aborted) return;
-        if (data && Array.isArray(data.turns) && data.turns.length > 0) {
-          setManifest(data);
-          setAudioStatus("ready");
-        } else {
-          setAudioStatus("timeline-only");
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setAudioStatus("timeline-only");
-      });
-    return () => {
-      controller.abort();
-    };
-  }, []);
+  const analysisId = useId();
 
   const snapshot = useMemo(
     () => deriveAnalysisSnapshot(currentTimeMs, timeline.slots),
     [currentTimeMs, timeline.slots],
   );
-  const activeSlot = timeline.slots[snapshot.activeTurnIndex] ?? timeline.slots[0]!;
-
-  const updateWaveformFrame = useCallback(
-    (timeMs: number, slotIdx: number, isPlayingAudio: boolean) => {
-      const slot = timeline.slots[slotIdx] ?? timeline.slots[0]!;
-      const inPause = timeMs > slot.audioEndMs;
-      if (inPause) {
-        setLiveBars(Array.from({ length: 36 }, (_, i) => 0.14 + Math.sin(i * 0.6 + timeMs / 150) * 0.04));
-        return;
-      }
-
-      if (isPlayingAudio && analyserRef.current) {
-        const freq = new Uint8Array(analyserRef.current.frequencyBinCount);
-        analyserRef.current.getByteFrequencyData(freq);
-        const sampled = Array.from({ length: 36 }, (_, i) => {
-          const val = freq[i % freq.length] ?? 0;
-          return Math.max(0.14, Math.min(1, val / 185));
-        });
-        setLiveBars(sampled);
-        return;
-      }
-
-      const asset = manifest?.turns.find((t) => t.id === slot.turn.id);
-      const ratio = Math.max(0, Math.min(1, (timeMs - slot.startMs) / Math.max(1, slot.durationMs)));
-      const head = ratio * 35;
-      setLiveBars(
-        Array.from({ length: 36 }, (_, i) => {
-          const base =
-            asset?.waveform && asset.waveform.length > 0
-              ? asset.waveform[Math.min(asset.waveform.length - 1, Math.floor((i / 36) * asset.waveform.length))] ?? 0.25
-              : 0.28 + 0.35 * Math.abs(Math.sin(i * 0.7));
-          if (!playing && timeMs <= slot.startMs + 20) {
-            return Math.max(0.16, base);
-          }
-          const dist = Math.abs(i - head);
-          const spotlight = Math.exp(-(dist * dist) / 28);
-          const dynamicVal = base * (0.48 + 0.68 * spotlight) + (playing ? 0.08 * Math.sin(timeMs / 95 + i * 0.9) : 0);
-          return Math.max(0.15, Math.min(0.98, dynamicVal));
-        }),
-      );
-    },
-    [manifest, timeline.slots],
-  );
-
-  const pauseAudioElement = useCallback(() => {
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-    }
-  }, []);
-
-  const playRealAudioForTime = useCallback(
-    async (timeMs: number) => {
-      if (audioStatus !== "ready" || !manifest) return false;
-      const slot = timeline.slots.find((s) => timeMs >= s.startMs && timeMs <= s.slotEndMs) ?? timeline.slots[0]!;
-      if (timeMs > slot.audioEndMs) {
-        pauseAudioElement();
-        return false;
-      }
-      const asset = manifest.turns.find((t) => t.id === slot.turn.id);
-      if (!asset) return false;
-
-      if (!audioElRef.current) {
-        const el = new Audio();
-        el.preload = "auto";
-        audioElRef.current = el;
-      }
-      const el = audioElRef.current;
-      el.muted = muted;
-
-      if (loadedTurnRef.current !== slot.turn.id) {
-        setLoadingAudio(true);
-        loadedTurnRef.current = slot.turn.id;
-        el.src = asset.audioUrl;
-        await new Promise<void>((resolve) => {
-          const done = () => resolve();
-          el.addEventListener("canplay", done, { once: true });
-          el.addEventListener("error", done, { once: true });
-          el.load();
-        });
-        setLoadingAudio(false);
-      }
-
-      if (!analyserRef.current && typeof window !== "undefined" && "AudioContext" in window) {
-        try {
-          const ctx = audioCtxRef.current ?? new AudioContext();
-          audioCtxRef.current = ctx;
-          if (ctx.state === "suspended") await ctx.resume();
-          const src = ctx.createMediaElementSource(el);
-          const analyser = ctx.createAnalyser();
-          analyser.fftSize = 128;
-          src.connect(analyser);
-          analyser.connect(ctx.destination);
-          analyserRef.current = analyser;
-        } catch {
-          // Ignore single-source attachment restriction
-        }
-      }
-
-      const targetSec = Math.max(0, (timeMs - slot.startMs) / 1000);
-      if (Math.abs(el.currentTime - targetSec) > 0.35) {
-        el.currentTime = targetSec;
-      }
-      try {
-        await el.play();
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [audioStatus, manifest, muted, pauseAudioElement, timeline.slots],
-  );
+  const activeSlot = timeline.slots[snapshot.activeTurnIndex]!;
 
   useEffect(() => {
-    if (!playing) {
-      pauseAudioElement();
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      lastFrameRef.current = null;
-      return;
-    }
-
-    let isMounted = true;
-    void playRealAudioForTime(currentTimeRef.current);
-
-    const tick = (now: number) => {
-      if (!isMounted) return;
-      if (lastFrameRef.current === null) {
-        lastFrameRef.current = now;
-      }
-      const dt = Math.min(80, now - lastFrameRef.current);
-      lastFrameRef.current = now;
-
-      let next = currentTimeRef.current + dt;
-      const curSlot = timeline.slots.find((s) => next >= s.startMs && next <= s.slotEndMs);
-      if (audioStatus === "ready" && curSlot && audioElRef.current && !audioElRef.current.paused && next <= curSlot.audioEndMs) {
-        next = curSlot.startMs + audioElRef.current.currentTime * 1000;
-      }
-
-      if (next >= timeline.totalDurationMs) {
-        setCurrentTimeMs(timeline.totalDurationMs);
-        setPlaying(false);
-        pauseAudioElement();
-        updateWaveformFrame(timeline.totalDurationMs, timeline.slots.length - 1, false);
-        return;
-      }
-
-      const slotIndex = timeline.slots.findIndex((s) => next >= s.startMs && next <= s.slotEndMs);
-      const resolvedIdx = slotIndex >= 0 ? slotIndex : 0;
-      const slot = timeline.slots[resolvedIdx]!;
-
-      if (audioStatus === "ready" && next <= slot.audioEndMs && loadedTurnRef.current !== slot.turn.id) {
-        void playRealAudioForTime(next);
-      } else if (audioStatus === "ready" && next > slot.audioEndMs) {
-        pauseAudioElement();
-      }
-
-      setCurrentTimeMs(next);
-      updateWaveformFrame(next, resolvedIdx, Boolean(audioElRef.current && !audioElRef.current.paused));
-      rafRef.current = requestAnimationFrame(tick);
-    };
-
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      isMounted = false;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [audioStatus, pauseAudioElement, playRealAudioForTime, playing, timeline.slots, timeline.totalDurationMs, updateWaveformFrame]);
-
-  useEffect(() => {
-    if (audioElRef.current) {
-      audioElRef.current.muted = muted;
-    }
-  }, [muted]);
-
-  // Keep newest revealed turn scrolled cleanly into view inside the voice console
-  useEffect(() => {
-    if (!playing) return;
-    const el = transcriptContainerRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
+    const transcript = transcriptContainerRef.current;
+    if (playing && transcript) transcript.scrollTop = transcript.scrollHeight;
   }, [playing, snapshot.activeTurnIndex, snapshot.isThinkingPause]);
 
-  const handleTogglePlay = () => {
+  function handleTogglePlay() {
     if (playing) {
-      setPlaying(false);
+      playback.pause();
       return;
     }
-    if (currentTimeMs >= timeline.totalDurationMs - 250) {
-      setCurrentTimeMs(0);
-      setAssumptionsOpen(false);
-      loadedTurnRef.current = null;
-    }
-    setPlaying(true);
-  };
-
-  const handleRestart = () => {
     setAssumptionsOpen(false);
-    loadedTurnRef.current = null;
-    setCurrentTimeMs(0);
-    setPlaying(true);
-  };
+    playback.play();
+  }
 
-  const seekToTime = (ms: number) => {
-    const clamped = Math.max(0, Math.min(timeline.totalDurationMs, ms));
-    loadedTurnRef.current = null;
-    setCurrentTimeMs(clamped);
-    const idx = Math.max(0, timeline.slots.findIndex((s) => clamped >= s.startMs && clamped <= s.slotEndMs));
-    updateWaveformFrame(clamped, idx, false);
-    if (playing) {
-      void playRealAudioForTime(clamped);
-    }
-  };
+  function handleRestart() {
+    setAssumptionsOpen(false);
+    playback.play(true);
+  }
 
   const visibleTurns = useMemo(() => {
     const upto = Math.max(1, snapshot.activeTurnIndex + 1);
@@ -313,17 +118,16 @@ export function ConversationalIntelligence({
 
   return (
     <div style={{ display: "grid", gap: "1.75rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem" }}>
+      <audio ref={playback.audioRef} src={playback.audioUrl} muted={muted} preload="none" onError={playback.fail} onWaiting={playback.onWaiting} onPlaying={playback.onPlaying} onEnded={playback.onEnded} />
+      <div data-conversation-intro style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem" }}>
         <div>
           <h2 style={{ marginBottom: "0.45rem" }}>Ask your operation a question.</h2>
           <p style={{ margin: 0, color: "#495B51", maxWidth: "50ch" }}>
-            Listen to an example planning conversation between Operations and Ekarvo as capacity constraints and delivery options update alongside each response.
+            Can we take 200 more invoices next week? Hear how Jordan and Ekarvo work through the capacity gap and review a plan.
           </p>
         </div>
         <span style={{ fontSize: "0.8125rem", color: "#495B51", fontWeight: 600 }}>
-          {audioStatus === "ready"
-            ? "Voice console · Jordan & Ekarvo (neural voice audio)"
-            : "Synchronized conversation timeline"}
+          Recorded example · {formatClock(timeline.totalDurationMs)}
         </span>
       </div>
 
@@ -439,13 +243,11 @@ export function ConversationalIntelligence({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.75rem" }}>
               <span aria-live="polite" style={{ color: snapshot.isThinkingPause ? "#F2D5A9" : "#8FE2C4", fontWeight: 650 }}>
-                {loadingAudio
-                  ? "Loading speaker track…"
-                  : playing && snapshot.isThinkingPause
-                    ? "Processing constraints…"
-                    : playing
-                      ? `${activeSlot.turn.speakerName} speaking · Turn ${activeSlot.turn.index + 1}/8`
-                      : `Turn ${activeSlot.turn.index + 1} of ${CONVERSATION_TURNS.length} · Ready`}
+                {unavailable ? "Audio unavailable · transcript below"
+                  : loading && playing ? "Buffering recording…"
+                  : playing && snapshot.isThinkingPause ? "Between turns"
+                  : playing ? `${activeSlot.turn.speakerName} speaking`
+                  : "Conversation playback"}
               </span>
               <span style={{ color: "#B9DCCE", fontVariantNumeric: "tabular-nums" }}>
                 {formatClock(currentTimeMs)} / {formatClock(timeline.totalDurationMs)}
@@ -463,19 +265,20 @@ export function ConversationalIntelligence({
                 paddingBlock: 4,
               }}
             >
-              {liveBars.map((amp, i) => (
+              {bars.map((amp, i) => (
                 <span
                   key={i}
                   style={{
                     flex: 1,
-                    height: `${Math.round(Math.max(12, amp * 100))}%`,
+                    height: "100%",
+                    transform: `scaleY(${amp})`,
                     borderRadius: 999,
                     background: snapshot.isThinkingPause
                       ? "#BD9254"
                       : activeSlot.turn.speaker === "jordan"
                         ? "#E8C48B"
                         : "#8FE2C4",
-                    transition: "height 95ms linear, background-color 220ms ease",
+                    transition: reducedMotion ? undefined : "transform 95ms linear, background-color 220ms ease",
                   }}
                 />
               ))}
@@ -503,7 +306,7 @@ export function ConversationalIntelligence({
                 <button
                   key={turn.id}
                   type="button"
-                  onClick={() => seekToTime(slot.startMs)}
+                  onClick={() => playback.seek(slot.startMs)}
                   aria-current={isCurrent ? "step" : undefined}
                   style={{
                     flexShrink: 0,
@@ -549,7 +352,7 @@ export function ConversationalIntelligence({
                   fontWeight: 600,
                 }}
               >
-                Checking donor staffing floor &amp; automation eligibility…
+                Reviewing the question…
               </div>
             )}
           </div>
@@ -563,7 +366,7 @@ export function ConversationalIntelligence({
                 min={0}
                 max={timeline.totalDurationMs}
                 value={Math.round(currentTimeMs)}
-                onChange={(e) => seekToTime(Number(e.target.value))}
+                onChange={(e) => playback.seek(Number(e.target.value))}
                 style={{ width: "100%", accentColor: "#8FE2C4", cursor: "pointer", minHeight: 24 }}
               />
             </label>
@@ -648,118 +451,132 @@ export function ConversationalIntelligence({
           style={{
             background: "#F9FBFA",
             color: "#102F29",
-            padding: "1.35rem 1.5rem",
+            padding: "1.25rem 1.4rem",
             display: "grid",
-            gridTemplateRows: "auto auto 1fr auto",
-            gap: "1rem",
+            gridTemplateRows: "auto auto auto 1fr auto",
+            gap: "0.85rem",
             alignContent: "start",
           }}
         >
-          {/* Analysis Header */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.6rem", borderBottom: "1px solid #E1E9E3", paddingBottom: "0.75rem" }}>
-            <div>
-              <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#176B61", display: "block" }}>
-                Next Week Plan · Accounts Payable Operations
-              </span>
-              <strong aria-live="polite" style={{ fontSize: "1.1rem", color: "#102F29" }}>
-                {snapshot.statusHeadline}
-              </strong>
+          {/* 4-Tab Analysis Navigation Header */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.55rem", borderBottom: "1px solid #DCE4DE", paddingBottom: "0.6rem" }}>
+            <div role="tablist" aria-label="Conversation analysis views" style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+              {analysisViews.map(([id, label], index) => {
+                const active = analysisTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`${analysisId}-${id}`}
+                    aria-controls={`${analysisId}-panel`}
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => setAnalysisTab(id)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                      event.preventDefault();
+                      const next = (index + (event.key === "ArrowRight" ? 1 : -1) + analysisViews.length) % analysisViews.length;
+                      setAnalysisTab(analysisViews[next]![0]);
+                      event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+                    }}
+                    style={{
+                      position: "relative",
+                      padding: "0.42rem 0.72rem",
+                      borderRadius: 7,
+                      border: "none",
+                      background: active ? "#ECF5F1" : "transparent",
+                      color: active ? "#0D2622" : "#45584F",
+                      fontSize: "0.8125rem",
+                      fontWeight: active ? 680 : 540,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
             <span
+              aria-live="polite"
               style={{
-                padding: "0.28rem 0.68rem",
+                padding: "0.24rem 0.65rem",
                 borderRadius: 6,
-                background: snapshot.uncoveredGap === 0 ? "#E3F2EC" : "#FDF6E9",
-                border: `1px solid ${snapshot.uncoveredGap === 0 ? "#176B61" : "#D9B982"}`,
-                color: snapshot.uncoveredGap === 0 ? "#0B5E54" : "#7B5624",
-                fontSize: "0.78rem",
+                background: snapshot.uncoveredGap === 0 ? "#E3F2EC" : "#FDF4E4",
+                border: `1px solid ${snapshot.uncoveredGap === 0 ? "#0B6158" : "#D9B982"}`,
+                color: snapshot.uncoveredGap === 0 ? "#0B6158" : "#7D4B10",
+                fontSize: "0.75rem",
                 fontWeight: 700,
               }}
             >
-              {snapshot.uncoveredGap === 0 ? "1,200 / 1,200 covered" : `−${snapshot.uncoveredGap} invoice gap`}
+              {snapshot.uncoveredGap === 0 ? "1,200 planned · Approval pending" : `${snapshot.uncoveredGap} invoices short`}
             </span>
           </div>
 
-          {/* Stable-Axis SVG Chart Visibly Building 1,000 -> +120 -> +80 = 1,200 */}
-          <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 10, padding: "0.95rem 1.05rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.55rem", fontSize: "0.8125rem" }}>
-              <strong style={{ color: "#102F29" }}>Weekly Demand vs. Capacity Plan (invoices)</strong>
-              <div style={{ display: "flex", gap: "0.85rem", fontSize: "0.75rem", color: "#495B51", flexWrap: "wrap" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                  <i style={{ width: 9, height: 9, borderRadius: 2, background: "#102F29", display: "inline-block" }} /> Existing 1,000
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                  <i style={{ width: 9, height: 9, borderRadius: 2, background: "#176B61", display: "inline-block" }} /> Reallocated +120
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                  <i style={{ width: 9, height: 9, borderRadius: 2, background: "#4D9E8B", display: "inline-block" }} /> Automated +80
-                </span>
-              </div>
+          {/* 4 KPI Summary Strip for 5-Second Comprehension */}
+          <div className={styles.analysisKPIs}>
+            <div style={{ padding: "0.6rem 0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
+              <span style={{ fontSize: "0.72rem", color: "#45584F" }}>Weekly demand</span>
+              <strong style={{ display: "block", fontSize: "1.22rem", color: "#0D2622" }}>1,200</strong>
             </div>
-
-            <svg viewBox="0 0 760 175" width="100%" role="img" aria-label="Demand of 1,200 invoices compared with 1,000 base capacity, 120 reallocated capacity, and 80 automated matching">
-              {[0, 400, 800, 1200].map((tick) => {
-                const y = 140 - (tick / 1280) * 116;
-                return (
-                  <g key={tick}>
-                    <line x1={52} x2={740} y1={y} y2={y} stroke={tick === 1200 ? "#BD9254" : "#E5ECE7"} strokeDasharray={tick === 1200 ? "4 3" : undefined} />
-                    <text x={44} y={y + 4} textAnchor="end" fill="#495B51" fontSize={11.5}>
-                      {tick.toLocaleString()}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Demand Bar */}
-              <g>
-                <rect x={96} y={140 - (1000 / 1280) * 116} width={114} height={(1000 / 1280) * 116} rx={4} fill="#364C45" />
-                <rect x={96} y={140 - (1200 / 1280) * 116} width={114} height={(200 / 1280) * 116} rx={4} fill="#BD9254" />
-                <text x={153} y={160} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={650}>
-                  Forecast Demand (1,200)
-                </text>
-              </g>
-
-              {/* Manual Counterfactual / Baseline */}
-              <g>
-                <rect x={324} y={140 - (1000 / 1280) * 116} width={114} height={(1000 / 1280) * 116} rx={4} fill="#102F29" />
-                {snapshot.reallocated > 0 && snapshot.highlightManualRisk && (
-                  <rect x={324} y={140 - (1120 / 1280) * 116} width={114} height={(120 / 1280) * 116} rx={3} fill="#176B61" />
-                )}
-                <text x={381} y={160} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={650}>
-                  {snapshot.highlightManualRisk ? "Manual Realloc (1,120)" : "Manual Capacity (1,000)"}
-                </text>
-              </g>
-
-              {/* Animated Proposed Coverage Build (1,000 -> +120 -> +80) */}
-              <g>
-                <rect x={552} y={140 - (snapshot.baseCapacity / 1280) * 116} width={114} height={(snapshot.baseCapacity / 1280) * 116} rx={4} fill="#102F29" />
-                {snapshot.reallocated > 0 && (
-                  <rect
-                    x={552}
-                    y={140 - ((snapshot.baseCapacity + snapshot.reallocated) / 1280) * 116}
-                    width={114}
-                    height={(snapshot.reallocated / 1280) * 116}
-                    fill="#176B61"
-                  />
-                )}
-                {snapshot.automated > 0 && (
-                  <rect
-                    x={552}
-                    y={140 - ((snapshot.baseCapacity + snapshot.reallocated + snapshot.automated) / 1280) * 116}
-                    width={114}
-                    height={(snapshot.automated / 1280) * 116}
-                    rx={4}
-                    fill="#4D9E8B"
-                  />
-                )}
-                <text x={609} y={160} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={700}>
-                  Proposed Plan ({totalCovered.toLocaleString()})
-                </text>
-              </g>
-            </svg>
+            <div style={{ padding: "0.6rem 0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
+              <span style={{ fontSize: "0.72rem", color: "#45584F" }}>Base capacity</span>
+              <strong style={{ display: "block", fontSize: "1.22rem", color: "#0D2622" }}>1,000</strong>
+            </div>
+            <div style={{ padding: "0.6rem 0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
+              <span style={{ fontSize: "0.72rem", color: "#45584F" }}>Added cover</span>
+              <strong style={{ display: "block", fontSize: "1.22rem", color: "#0B6158" }}>+{snapshot.reallocated + snapshot.automated}</strong>
+            </div>
+            <div style={{ padding: "0.6rem 0.75rem", borderRadius: 8, background: snapshot.uncoveredGap === 0 ? "#ECF5F1" : "#FFF8EE", border: `1px solid ${snapshot.uncoveredGap === 0 ? "#0B6158" : "#D99B4E"}` }}>
+              <span style={{ fontSize: "0.72rem", color: snapshot.uncoveredGap === 0 ? "#0B6158" : "#7D4B10" }}>Uncovered</span>
+              <strong style={{ display: "block", fontSize: "1.22rem", color: snapshot.uncoveredGap === 0 ? "#0B6158" : "#7D4B10" }}>{snapshot.uncoveredGap}</strong>
+            </div>
           </div>
 
-          {/* Synchronized Operational Cards */}
+          <div role="tabpanel" id={`${analysisId}-panel`} aria-labelledby={`${analysisId}-${analysisTab}`}>
+          {analysisTab === "analysis" && <CapacityChart snapshot={snapshot} />}
+
+          {analysisTab === "queues" && (
+            <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 10, padding: "1rem", display: "grid", gap: "0.55rem" }}>
+              <strong style={{ fontSize: "0.9rem", color: "#0D2622" }}>Demand and planned capacity by queue</strong>
+              {([
+                ["Invoice matching", `1,200 / ${totalCovered.toLocaleString()}`, snapshot.uncoveredGap === 0 ? "Approval pending" : `${snapshot.uncoveredGap} at risk`],
+                ["Payment posting", "180 / 180", "Existing plan"],
+                ["Exceptions review", "64 / 64", "Existing plan"],
+              ] as const).map(([q, cap, st]) => (
+                <div key={q} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", padding: "0.55rem 0.7rem", borderRadius: 7, background: "#FAFBF9", border: "1px solid #E2EAE5" }}>
+                  <strong>{q}</strong>
+                  <span style={{ color: "#45584F" }}>{cap}</span>
+                  <strong style={{ color: st.includes("risk") ? "#7D4B10" : "#0B6158" }}>{st}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {analysisTab === "interventions" && (
+            <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 10, padding: "1rem", display: "grid", gap: "0.6rem" }}>
+              <strong style={{ fontSize: "0.9rem", color: "#0D2622" }}>Combined Recommendation Breakdown</strong>
+              <div style={{ padding: "0.7rem", borderRadius: 8, background: "#ECF5F1", border: "1px solid #0B6158", fontSize: "0.84rem" }}>
+                <strong>Reassign capacity for 120 invoices</strong> — Confirm that transferring qualified AP reviewers preserves commitments in the source queues.
+              </div>
+              <div style={{ padding: "0.7rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE", fontSize: "0.84rem" }}>
+                <strong>Match up to 80 routine invoices</strong> — Confirm invoice eligibility and route unlisted charges to an authorized reviewer.
+              </div>
+            </div>
+          )}
+
+          {analysisTab === "approval" && (
+            <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 10, padding: "1rem", display: "grid", gap: "0.5rem" }}>
+              <strong style={{ fontSize: "0.9rem", color: "#0D2622" }}>Proposed Delivery Plan Verification</strong>
+              <div style={{ fontSize: "0.84rem", color: "#0B6158", fontWeight: 650 }}>{totalCovered.toLocaleString()} of 1,200 invoices in the current plan</div>
+              <div style={{ fontSize: "0.84rem", color: "#0D2622" }}>Verify existing queue commitments before authorizing a transfer.</div>
+              <div style={{ fontSize: "0.84rem", color: "#0D2622" }}>Hold posting for any unlisted freight until authorized review.</div>
+            </div>
+          )}
+
+          </div>
+
+          {/* Synchronized operational constraints and interventions */}
           <div className="ek-split-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.9rem", alignItems: "stretch" }}>
             <motion.div
               layout
@@ -840,7 +657,7 @@ export function ConversationalIntelligence({
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.84rem" }}>
               {snapshot.reviewReady ? <CheckCircle2 size={17} color="#0E796E" aria-hidden="true" /> : <ShieldCheck size={17} color="#176B61" aria-hidden="true" />}
               <span>
-                <strong>Approval boundary:</strong> Donor SLA ≥ 102%, PO quantity match and 2% freight variance review remain enforced.
+                <strong>Approval boundary:</strong> Confirm source queue commitments, purchase order match and exception review before approving the plan.
               </span>
             </div>
 
@@ -885,9 +702,9 @@ export function ConversationalIntelligence({
                   <strong style={{ color: "#8FE2C4" }}>Assumptions &amp; Approval Checklist Before Commit</strong>
                   <span style={{ color: "#B9DCCE" }}>1,000 + 120 + 80 = 1,200</span>
                 </div>
-                <div>• Qualified transfer (+120): Donor accounts keep ≥ 102% minimum SLA staffing headroom.</div>
-                <div>• Drive automation (+80): Limited to PO-backed invoices matching price and ≤ 2% freight tolerance.</div>
-                <div>• Exception hold: Any variance above 2% pauses automatically for Financial Controller sign-off.</div>
+                <div>• Qualified transfer (+120): Source queues retain the staffing needed to meet their commitments.</div>
+                <div>• Drive automation (+80): Only eligible invoices with matching purchase orders enter the matching workflow.</div>
+                <div>• Exception hold: Unlisted charges stay on hold for authorized review before posting.</div>
               </motion.div>
             )}
           </AnimatePresence>
