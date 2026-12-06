@@ -21,7 +21,6 @@ const SCENARIOS: readonly {
   workId: string;
   title: string;
   status: string;
-  owner: string;
   appName: string;
   appQuery: string;
   appReturn: string;
@@ -39,15 +38,13 @@ const SCENARIOS: readonly {
   assistRule: string;
   assistQuestion: string;
   assistGuidance: string;
-  activeObjects: readonly [boolean, boolean, boolean, boolean, boolean];
 }[] = [
   {
     id: "customer",
     label: "Resolve a customer request",
     workId: "CX-310",
-    title: "Billing dispute & adjustment request",
+    title: "Billing dispute & credit resolution",
     status: "Verified · Ready for operator send",
-    owner: "Customer Ops · Tier 2",
     appName: "CRM · Customer Ledger",
     appQuery: "Account C-44821",
     appReturn: "Contract Tier: Outcome Retainer · Active",
@@ -59,26 +56,24 @@ const SCENARIOS: readonly {
     convoMeta: "Accent-adapted transcript",
     convoQuote: "Our September statement still carries two identical support charges.",
     apiEndpoint: "POST /customer/resolve",
-    apiRecord: "Account #AC-8824",
+    apiRecord: "AC-8824",
     apiStatus: "200 OK · Verified",
     apiAmount: "₹4,200 credit eligible",
     assistRule: "Credit Controls v3.1",
     assistQuestion: "Suggested response ready",
     assistGuidance: "Up to ₹5,000 approved by SOP. Attach credit receipt before closing.",
-    activeObjects: [true, true, true, true, true],
   },
   {
     id: "invoice",
     label: "Reconcile an invoice",
     workId: "INV-912",
-    title: "Three-way PO, GRN & tax schedule match",
+    title: "Three-way PO, GRN & tax match",
     status: "Exception paused at +₹500 freight",
-    owner: "Finance Ops · AP Close",
     appName: "SAP ERP · Purchase Ledger",
     appQuery: "PO #PO-8841",
     appReturn: "Received: 120 / 120 units (GRN-408)",
-    docTitle: "Invoice #INV-912",
-    docMeta: "PDF · Line items verified",
+    docTitle: "Invoice #INV-912.pdf",
+    docMeta: "Line items verified",
     docLines: ["Transportation · ₹48,000", "Freight surcharge · +₹500", "GST Schedule · 18%"],
     docExtract: "Freight line > 2.0% ceiling",
     convoSpeaker: "Vendor call · Clarified",
@@ -91,20 +86,18 @@ const SCENARIOS: readonly {
     assistRule: "AP Controls v4.1",
     assistQuestion: "Apply AP controls v4.1",
     assistGuidance: "Route freight surcharge exception directly to Financial Controller queue.",
-    activeObjects: [true, true, true, true, true],
   },
   {
     id: "claim",
     label: "Investigate a claim",
     workId: "CLM-408",
-    title: "Payer denial adjudication & CARC audit",
+    title: "Payer denial & CARC audit",
     status: "Receipt attached · 448 batch complete",
-    owner: "Healthcare Ops · Meridian",
     appName: "EHR · Payer Claims Desk",
     appQuery: "Payer Claim #408",
     appReturn: "Policy Active · Timely filing safe",
-    docTitle: "EOB #EOB-408",
-    docMeta: "Adjudication · Addendum matched",
+    docTitle: "EOB #EOB-408.pdf",
+    docMeta: "Adjudication matched",
     docLines: ["CARC Code 16 · Missing info", "Billed · $1,240.00", "Filing Cutoff · 17:00"],
     docExtract: "Updated attachment matched",
     convoSpeaker: "Payer portal · Follow-up",
@@ -117,7 +110,6 @@ const SCENARIOS: readonly {
     assistRule: "Payer Denial v2.3",
     assistQuestion: "Confirm EOB attachment",
     assistGuidance: "Submit missing EOB attachment via payer portal and store receipt ID.",
-    activeObjects: [true, true, true, true, true],
   },
 ] as const;
 
@@ -179,85 +171,110 @@ export function ExecutionFabric({
         </div>
       </div>
 
-      {/* Desktop Asymmetric Open Forest Canvas (no outer bordered architecture table!) */}
+      {/* Asymmetric Spatial Enterprise Composition directly on Dark Forest */}
       <div className="ek-k-viewport--desktop-only">
         <div
           style={{
             position: "relative",
             width: "100%",
             maxWidth: 1220,
-            minHeight: 470,
+            minHeight: 500,
             marginInline: "auto",
             background:
-              "radial-gradient(circle at 50% 48%, rgba(23, 107, 97, 0.24) 0%, rgba(13, 38, 34, 0) 62%)",
+              "radial-gradient(circle at 50% 48%, rgba(23, 107, 97, 0.28) 0%, rgba(13, 38, 34, 0) 64%)",
           }}
         >
-          {/* Ambient Topographic Contour Waves & Signal Pathways */}
+          {/* Ambient Contour Waves & Animated Pathways with Traveling Pulses */}
           <svg
-            viewBox="0 0 1220 470"
+            viewBox="0 0 1220 500"
             width="100%"
-            height="470"
+            height="500"
             preserveAspectRatio="none"
             aria-hidden="true"
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
           >
-            <path d="M 0 385 Q 310 340 610 390 T 1220 355" fill="none" stroke="rgba(185,220,206,0.08)" strokeWidth={1.2} />
-            <path d="M 0 420 Q 340 375 640 425 T 1220 395" fill="none" stroke="rgba(185,220,206,0.06)" strokeWidth={1.2} />
-            <SignalPath d="M 495 235 C 395 235, 375 125, 305 125" active={sc.activeObjects[0]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 595 162 C 595 110, 560 95, 515 95" active={sc.activeObjects[1]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 725 235 C 790 235, 815 125, 895 125" active={sc.activeObjects[2]} tone="teal" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 495 275 C 395 275, 375 355, 305 355" active={sc.activeObjects[3]} tone="teal" strokeWidth={2} pulseOffset={p * 2.5} />
-            <SignalPath d="M 725 275 C 790 275, 815 360, 895 360" active={sc.activeObjects[4]} tone="sage" strokeWidth={2} pulseOffset={p * 2.5} />
+            <path d="M 0 405 Q 310 355 610 410 T 1220 370" fill="none" stroke="rgba(185,220,206,0.09)" strokeWidth={1.3} />
+            <path d="M 0 445 Q 340 400 640 450 T 1220 418" fill="none" stroke="rgba(185,220,206,0.07)" strokeWidth={1.3} />
+            <SignalPath d="M 490 250 C 390 250, 365 130, 295 130" active tone="sage" strokeWidth={2.2} pulseOffset={p * 3.2} />
+            <SignalPath d="M 605 168 C 605 112, 570 95, 530 95" active tone="sage" strokeWidth={2.2} pulseOffset={p * 3.2} />
+            <SignalPath d="M 730 250 C 800 250, 825 130, 905 130" active tone="teal" strokeWidth={2.2} pulseOffset={p * 3.2} />
+            <SignalPath d="M 490 292 C 390 292, 365 378, 295 378" active tone="teal" strokeWidth={2.2} pulseOffset={p * 3.2} />
+            <SignalPath d="M 730 292 C 800 292, 825 385, 905 385" active tone="sage" strokeWidth={2.2} pulseOffset={p * 3.2} />
           </svg>
 
-          {/* 1. UPPER LEFT: Enterprise Application */}
-          <div
+          {/* 1. UPPER LEFT: Layered Enterprise Application Window */}
+          <motion.div
+            key={`app-${sc.id}`}
+            initial={lifecycle.reducedMotion ? false : { y: 4 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.32 }}
             style={{
               position: "absolute",
-              left: "2%",
-              top: 32,
-              width: "24.5%",
-              minHeight: 162,
+              left: "1.8%",
+              top: 28,
+              width: "25%",
+              minHeight: 174,
               background: "#12342E",
               color: "#FFFFFF",
-              borderRadius: 10,
+              borderRadius: 11,
               border: "1.5px solid #4D8074",
-              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
+              boxShadow: "0 24px 48px rgba(0, 0, 0, 0.3)",
+              transform: "perspective(1400px) rotateY(2deg)",
               overflow: "hidden",
             }}
           >
-            <div style={{ padding: "0.48rem 0.75rem", background: "#0A1E1B", borderBottom: "1px solid #264B43", fontSize: "0.78rem", fontWeight: 700, color: "#B9DCCE", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-              <Globe size={13} aria-hidden="true" /> {sc.appName}
+            <div style={{ padding: "0.48rem 0.78rem", background: "#091B18", borderBottom: "1px solid #264B43", fontSize: "0.78rem", fontWeight: 700, color: "#B9DCCE", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+                <Globe size={13} aria-hidden="true" /> {sc.appName}
+              </span>
+              <span aria-hidden="true" style={{ fontSize: "0.65rem", color: "#8FE2C4" }}>● LIVE</span>
             </div>
-            <div style={{ padding: "0.72rem", display: "grid", gap: "0.42rem", fontSize: "0.8125rem" }}>
-              <div style={{ padding: "0.32rem 0.5rem", borderRadius: 5, background: "#0D2622", border: "1px solid #2E5950", color: "#E6F0EC" }}>
+            <div style={{ padding: "0.78rem", display: "grid", gap: "0.45rem", fontSize: "0.8125rem" }}>
+              <div style={{ padding: "0.35rem 0.55rem", borderRadius: 5, background: "#0D2622", border: "1px solid #2E5950", color: "#E6F0EC" }}>
                 {sc.appQuery}
               </div>
               <div style={{ color: "#FFFFFF", fontWeight: 650 }}>{sc.appReturn}</div>
-              <div style={{ color: "#8FE2C4", fontSize: "0.75rem", fontWeight: 600 }}>● Source record synchronized</div>
+              <div style={{ color: "#8FE2C4", fontSize: "0.75rem", fontWeight: 600 }}>Source ledger synchronized</div>
             </div>
-          </div>
+          </motion.div>
 
-          {/* 2. TOP CENTER: Extracted Business Document */}
-          <div
+          {/* 2. TOP CENTER: Paper Document with Folded Corner & Extracted Field Highlights */}
+          <motion.div
+            key={`doc-${sc.id}`}
+            initial={lifecycle.reducedMotion ? false : { y: -4 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.32 }}
             style={{
               position: "absolute",
-              left: "37.5%",
-              top: 16,
-              width: "22%",
-              minHeight: 148,
+              left: "37.8%",
+              top: 10,
+              width: "21.5%",
+              minHeight: 162,
               background: "#FFFFFF",
               color: "#102F29",
-              borderRadius: 9,
+              borderRadius: "8px 20px 8px 8px",
               border: "1.5px solid #B9DCCE",
-              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.22)",
-              padding: "0.72rem 0.85rem",
+              boxShadow: "0 24px 48px rgba(0, 0, 0, 0.28)",
+              padding: "0.78rem 0.88rem",
               display: "grid",
-              gap: "0.34rem",
+              gap: "0.36rem",
               alignContent: "start",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E5ECE7", paddingBottom: "0.28rem" }}>
+            {/* Visual dog-ear fold crease accent */}
+            <span
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                width: 18,
+                height: 18,
+                background: "linear-gradient(225deg, #D5E4DC 50%, #EDF4F0 50%)",
+                borderBottomLeftRadius: 5,
+              }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E5ECE7", paddingBottom: "0.3rem", paddingRight: "1rem" }}>
               <strong style={{ fontSize: "0.8125rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
                 <FileText size={13} color="#176B61" aria-hidden="true" /> {sc.docTitle}
               </strong>
@@ -269,7 +286,7 @@ export function ExecutionFabric({
                 style={{
                   fontSize: "0.78rem",
                   lineHeight: 1.3,
-                  padding: "0.2rem 0.35rem",
+                  padding: "0.22rem 0.38rem",
                   borderRadius: 4,
                   background: i === 1 ? "#E6F4ED" : "#F7F9F8",
                   borderLeft: i === 1 ? "2.5px solid #176B61" : "2.5px solid transparent",
@@ -279,143 +296,151 @@ export function ExecutionFabric({
               </div>
             ))}
             <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0B5E54" }}>
-              {sc.docExtract}
+              ✓ {sc.docExtract}
             </div>
-          </div>
+          </motion.div>
 
-          {/* 3. UPPER RIGHT: Voice AI / Conversation Waveform */}
-          <div
+          {/* 3. UPPER RIGHT: Voice AI Conversation Spectral Object */}
+          <motion.div
+            key={`convo-${sc.id}`}
+            initial={lifecycle.reducedMotion ? false : { y: 4 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.32 }}
             style={{
               position: "absolute",
-              left: "72.5%",
-              top: 32,
-              width: "25.5%",
-              minHeight: 162,
+              left: "72%",
+              top: 28,
+              width: "26%",
+              minHeight: 174,
               background: "#12342E",
               color: "#FFFFFF",
-              borderRadius: 10,
+              borderRadius: 11,
               border: "1.5px solid #4D8074",
-              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
-              padding: "0.75rem 0.88rem",
+              boxShadow: "0 24px 48px rgba(0, 0, 0, 0.3)",
+              transform: "perspective(1400px) rotateY(-2deg)",
+              padding: "0.82rem 0.92rem",
               display: "grid",
-              gap: "0.45rem",
+              gap: "0.48rem",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
               <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#8FE2C4", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                <Headphones size={13} aria-hidden="true" /> {sc.convoSpeaker}
+                <Headphones size={14} aria-hidden="true" /> {sc.convoSpeaker}
               </span>
-              <svg viewBox="0 0 64 18" width="64" height="18" aria-hidden="true">
-                {[5, 11, 16, 8, 14, 17, 9, 13, 6].map((h, i) => (
-                  <rect key={i} x={i * 7} y={(18 - h) / 2} width={3.5} height={h} rx={1.5} fill="#B9DCCE" />
+              <svg viewBox="0 0 84 22" width="84" height="22" aria-hidden="true">
+                {[5, 11, 18, 9, 15, 20, 11, 16, 7, 13, 19, 8].map((h, i) => (
+                  <rect key={i} x={i * 7} y={(22 - h) / 2} width={4} height={h} rx={2} fill="#8FE2C4" />
                 ))}
               </svg>
             </div>
             <span style={{ fontSize: "0.72rem", color: "#B9DCCE" }}>{sc.convoMeta}</span>
-            <p style={{ margin: 0, fontSize: "0.8125rem", color: "#F3F1EB", lineHeight: 1.4 }}>
+            <p style={{ margin: 0, fontSize: "0.8125rem", color: "#F3F1EB", lineHeight: 1.44 }}>
               “{sc.convoQuote}”
             </p>
-          </div>
+          </motion.div>
 
-          {/* 4. CENTER FOCAL RECORD */}
+          {/* 4. CENTER FOCAL RECORD (Elevated Work Object) */}
           <motion.div
             key={sc.workId}
-            initial={lifecycle.reducedMotion ? false : { opacity: 0.7, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={lifecycle.reducedMotion ? false : { scale: 0.96 }}
+            animate={{ scale: 1 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             style={{
               position: "absolute",
-              left: "39.5%",
-              top: 200,
-              width: "21%",
-              minHeight: 145,
-              background: "#0B201C",
+              left: "39%",
+              top: 210,
+              width: "22%",
+              minHeight: 152,
+              background: "linear-gradient(160deg, #0D2924 0%, #071915 100%)",
               color: "#FFFFFF",
-              borderRadius: 11,
+              borderRadius: 12,
               border: "2px solid #8FE2C4",
-              padding: "0.85rem 0.95rem",
+              padding: "0.95rem 1.05rem",
               display: "grid",
-              gap: "0.35rem",
-              boxShadow: "0 24px 56px rgba(0, 0, 0, 0.38)",
+              gap: "0.38rem",
+              boxShadow: "0 28px 64px rgba(0, 0, 0, 0.45)",
               zIndex: 4,
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#8FE2C4" }}>Work record · {sc.workId}</span>
-              <Sparkles size={14} color="#8FE2C4" aria-hidden="true" />
+              <Sparkles size={15} color="#8FE2C4" aria-hidden="true" />
             </div>
-            <strong style={{ fontSize: "0.9rem", lineHeight: 1.25 }}>{sc.title}</strong>
-            <span style={{ fontSize: "0.78rem", color: "#D6ECE3", marginTop: "0.18rem" }}>{sc.status}</span>
+            <strong style={{ fontSize: "0.95rem", lineHeight: 1.25 }}>{sc.title}</strong>
+            <span style={{ fontSize: "0.78rem", color: "#D6ECE3", marginTop: "0.2rem" }}>{sc.status}</span>
           </motion.div>
 
-          {/* 5. LOWER LEFT: Structured API Connectivity */}
-          <div
+          {/* 5. LOWER LEFT: Structured JSON API Exchange Object */}
+          <motion.div
+            key={`api-${sc.id}`}
+            initial={lifecycle.reducedMotion ? false : { y: 4 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.32 }}
             style={{
               position: "absolute",
-              left: "3%",
-              top: 295,
-              width: "24%",
-              minHeight: 136,
-              background: "#12342E",
+              left: "2.5%",
+              top: 315,
+              width: "24.5%",
+              minHeight: 150,
+              background: "#091B18",
               color: "#F3F1EB",
               borderRadius: 10,
               border: "1.5px solid #4D8074",
-              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
-              padding: "0.72rem 0.85rem",
+              boxShadow: "0 24px 48px rgba(0, 0, 0, 0.3)",
+              padding: "0.78rem 0.9rem",
               display: "grid",
               gap: "0.35rem",
-              fontSize: "0.8125rem",
+              fontSize: "0.8rem",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <strong style={{ color: "#8FE2C4", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                <Cpu size={13} aria-hidden="true" /> API Exchange
+                <Cpu size={13} aria-hidden="true" /> Structured API
               </strong>
-              <span style={{ fontSize: "0.72rem", padding: "0.12rem 0.45rem", borderRadius: 4, background: "#0B201C", color: "#8FE2C4", fontWeight: 700 }}>
+              <span style={{ fontSize: "0.72rem", padding: "0.14rem 0.48rem", borderRadius: 4, background: "#143A32", color: "#8FE2C4", fontWeight: 700 }}>
                 {sc.apiEndpoint}
               </span>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ color: "#CBE0D6" }}>Record</span>
-              <strong>{sc.apiRecord}</strong>
+            <div style={{ fontFamily: "ui-monospace, monospace", fontSize: "0.75rem", color: "#DCECE5", display: "grid", gap: "0.22rem", padding: "0.38rem 0.5rem", background: "#061310", borderRadius: 6 }}>
+              <div>&quot;record&quot;: &quot;{sc.apiRecord}&quot;,</div>
+              <div>&quot;status&quot;: &quot;{sc.apiStatus}&quot;,</div>
+              <div>&quot;value&quot;: &quot;{sc.apiAmount}&quot;</div>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ color: "#CBE0D6" }}>Status</span>
-              <strong style={{ color: "#8FE2C4" }}>{sc.apiStatus}</strong>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ color: "#CBE0D6" }}>Value</span>
-              <strong>{sc.apiAmount}</strong>
-            </div>
-          </div>
+          </motion.div>
 
-          {/* 6. LOWER RIGHT: Real-Time Employee Assistance + Reusable Expertise */}
-          <div
+          {/* 6. LOWER RIGHT: Real-Time Employee Assistance */}
+          <motion.div
+            key={`assist-${sc.id}`}
+            initial={lifecycle.reducedMotion ? false : { y: 4 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.32 }}
             style={{
               position: "absolute",
-              left: "72%",
-              top: 285,
-              width: "26%",
-              minHeight: 150,
+              left: "71.5%",
+              top: 305,
+              width: "26.5%",
+              minHeight: 158,
               background: "#FFFFFF",
               color: "#102F29",
-              borderRadius: 10,
+              borderRadius: 11,
               border: "1.5px solid #B9DCCE",
-              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.24)",
-              padding: "0.75rem 0.9rem",
+              boxShadow: "0 24px 48px rgba(0, 0, 0, 0.28)",
+              padding: "0.82rem 0.95rem",
               display: "grid",
-              gap: "0.38rem",
+              gap: "0.4rem",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
               <strong style={{ fontSize: "0.8125rem", color: "#0B5E54", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
                 <MessageSquare size={13} aria-hidden="true" /> Employee Assistance
               </strong>
-              <span style={{ fontSize: "0.72rem", fontWeight: 650, color: "#176B61" }}>{sc.assistRule}</span>
+              <span style={{ fontSize: "0.72rem", fontWeight: 700, padding: "0.14rem 0.48rem", borderRadius: 4, background: "#EAF4EF", color: "#0B5E54" }}>
+                {sc.assistRule}
+              </span>
             </div>
-            <div style={{ fontSize: "0.8125rem", fontWeight: 700 }}>{sc.assistQuestion}</div>
-            <div style={{ fontSize: "0.78rem", color: "#495B51", lineHeight: 1.38 }}>{sc.assistGuidance}</div>
-          </div>
+            <div style={{ fontSize: "0.84rem", fontWeight: 700 }}>{sc.assistQuestion}</div>
+            <div style={{ fontSize: "0.78rem", color: "#495B51", lineHeight: 1.4 }}>{sc.assistGuidance}</div>
+          </motion.div>
         </div>
       </div>
 

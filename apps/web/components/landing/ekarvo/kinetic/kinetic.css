@@ -38,41 +38,49 @@
   color: #52645a;
 }
 
-/* Open overlapping hero composition on Products page (1280x570 exact desktop coordinates) */
+/* Open overlapping hero composition on Products page (1280x605 exact desktop coordinates) */
 .ek-hero-canvas-1280 {
   position: relative;
   width: 100%;
   max-width: 1280px;
-  height: 575px;
+  height: 605px;
   margin-inline: auto;
 }
 
 .ek-hero-pulse-abs {
   position: absolute;
-  left: 16px;
-  top: 12px;
-  width: 930px;
-  height: 545px;
+  left: 14px;
+  top: 14px;
+  width: 938px;
+  height: 556px;
   z-index: 1;
   background: #ffffff;
-  border: 1px solid #d2dcd6;
-  border-radius: 10px;
-  box-shadow: 0 24px 60px rgba(16, 47, 41, 0.08), 0 4px 14px rgba(16, 47, 41, 0.05);
+  border: 1px solid #cdd9d2;
+  border-radius: 11px;
+  transform: perspective(2000px) rotateY(1.35deg) rotateX(0.5deg);
+  transform-origin: left center;
+  box-shadow:
+    0 34px 72px -18px rgba(13, 38, 34, 0.16),
+    0 12px 28px -8px rgba(13, 38, 34, 0.08);
   overflow: hidden;
 }
 
 .ek-hero-drive-abs {
   position: absolute;
-  left: 620px;
-  top: 175px;
-  width: 646px;
-  height: 382px;
+  left: 618px;
+  top: 184px;
+  width: 648px;
+  height: 392px;
   z-index: 5;
   background: #ffffff;
   color: #102f29;
-  border: 1px solid #c6d4cc;
-  border-radius: 10px;
-  box-shadow: 0 32px 76px rgba(13, 38, 34, 0.24), 0 8px 22px rgba(13, 38, 34, 0.14);
+  border: 1px solid #c2d2c9;
+  border-radius: 11px;
+  transform: perspective(2000px) rotateY(-1.15deg) translateZ(14px);
+  transform-origin: right center;
+  box-shadow:
+    0 42px 92px -16px rgba(13, 38, 34, 0.3),
+    0 14px 32px -8px rgba(13, 38, 34, 0.16);
   overflow: hidden;
 }
 

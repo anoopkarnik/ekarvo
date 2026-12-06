@@ -103,7 +103,33 @@ export function ConnectedHeroScene({
       aria-label="Ekarvo Pulse operations command center connected to Drive invoice reconciliation"
     >
       <div className="ek-hero-canvas-1280">
-        {/* LEFT / BACKGROUND: Genuine Pulse Operations Command Center (930 x 540) */}
+        {/* Subtle Procedural Backdrop Waves & Ground Contact Shadow Plane behind Windows */}
+        <svg
+          viewBox="0 0 1280 605"
+          aria-hidden="true"
+          className="ek-hero-conduit-svg"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 0 }}
+        >
+          <defs>
+            <radialGradient id="ek-hero-ambient" cx="52%" cy="56%" r="55%">
+              <stop offset="0%" stopColor="#CBE0D6" stopOpacity="0.48" />
+              <stop offset="65%" stopColor="#DDE9E0" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#F3F1EB" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="ek-hero-wave-fill" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#C7DFD3" stopOpacity="0.34" />
+              <stop offset="50%" stopColor="#8BC2AF" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#C7DFD3" stopOpacity="0.3" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="640" cy="360" rx="590" ry="230" fill="url(#ek-hero-ambient)" />
+          <path d="M 0 515 Q 320 455 640 505 T 1280 468 L 1280 605 L 0 605 Z" fill="url(#ek-hero-wave-fill)" />
+          <path d="M 0 538 Q 360 486 700 532 T 1280 498" fill="none" stroke="rgba(23, 107, 97, 0.22)" strokeWidth="1.5" />
+          <ellipse cx="475" cy="566" rx="415" ry="18" fill="rgba(13, 38, 34, 0.1)" />
+          <ellipse cx="940" cy="582" rx="310" ry="16" fill="rgba(13, 38, 34, 0.16)" />
+        </svg>
+
+        {/* LEFT / BACKGROUND: Genuine Pulse Operations Command Center (938 x 556) */}
         <section
           aria-label="Ekarvo Pulse Operations Command Center"
           className="ek-hero-pulse-abs"
@@ -264,6 +290,28 @@ export function ConnectedHeroScene({
                   >
                     AS
                   </span>
+                  {!lifecycle.reducedMotion && (
+                    <button
+                      type="button"
+                      onClick={lifecycle.replay}
+                      aria-label="Replay sequence"
+                      title="Replay sequence"
+                      style={{
+                        minWidth: 44,
+                        minHeight: 44,
+                        borderRadius: 7,
+                        border: "1px solid #C8D6CE",
+                        background: "#FFFFFF",
+                        color: "#102F29",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -294,16 +342,16 @@ export function ConnectedHeroScene({
                 ))}
               </div>
 
-              {/* Middle Row: Demand vs. Qualified Capacity Combo Chart + Service Risk (safely left of Drive overlay) */}
-              <div className="ek-hero-mid-2" style={{ display: "grid", gridTemplateColumns: "1.55fr 0.72fr", gap: "0.65rem", maxWidth: 660 }}>
-                <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 7, padding: "0.55rem 0.72rem" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem", fontSize: "0.75rem" }}>
+              {/* Middle Row: Demand vs. Qualified Capacity Combo Chart + Compact Service Risk Strip (left of Drive overlay) */}
+              <div className="ek-hero-mid-2" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.45rem", maxWidth: 416 }}>
+                <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 7, padding: "0.52rem 0.68rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.22rem", fontSize: "0.74rem" }}>
                     <strong style={{ color: "#102F29" }}>Demand vs. qualified capacity</strong>
                     <span style={{ color: "#0E796E", fontWeight: 650 }}>6-week outlook</span>
                   </div>
-                  <svg viewBox="0 0 430 132" width="100%" role="img" aria-label="Demand versus qualified capacity and utilization trend across six weeks">
+                  <svg viewBox="0 0 430 112" width="100%" role="img" aria-label="Demand versus qualified capacity and utilization trend across six weeks">
                     {[3000, 5000, 7000].map((v) => {
-                      const y = 104 - ((v - 2500) / 5200) * 86;
+                      const y = 88 - ((v - 2500) / 5200) * 72;
                       return (
                         <g key={v}>
                           <line x1={32} x2={422} y1={y} y2={y} stroke="#E8EEEA" strokeWidth={1} />
@@ -313,14 +361,14 @@ export function ConnectedHeroScene({
                     })}
                     {CHART_WEEKS.map((w, idx) => {
                       const gx = 46 + idx * 62;
-                      const demH = ((w.demand - 2500) / 5200) * 86;
+                      const demH = ((w.demand - 2500) / 5200) * 72;
                       const capVal = idx === 3 && transferActive ? w.capacity + 120 : w.capacity;
-                      const capH = ((capVal - 2500) / 5200) * 86;
+                      const capH = ((capVal - 2500) / 5200) * 72;
                       return (
                         <g key={w.label}>
-                          <rect x={gx} y={104 - demH} width={15} height={demH} rx={2.5} fill="#102F29" />
-                          <rect x={gx + 18} y={104 - capH} width={15} height={capH} rx={2.5} fill="#176B61" />
-                          <text x={gx + 16} y={118} textAnchor="middle" fill="#495B51" fontSize={9.5}>{w.label}</text>
+                          <rect x={gx} y={88 - demH} width={15} height={demH} rx={2.5} fill="#102F29" />
+                          <rect x={gx + 18} y={88 - capH} width={15} height={capH} rx={2.5} fill="#176B61" />
+                          <text x={gx + 16} y={103} textAnchor="middle" fill="#495B51" fontSize={9.5}>{w.label}</text>
                         </g>
                       );
                     })}
@@ -331,29 +379,28 @@ export function ConnectedHeroScene({
                       strokeWidth={1.8}
                       points={CHART_WEEKS.map((w, idx) => {
                         const x = 62 + idx * 62;
-                        const y = 104 - ((w.util - 2500) / 5200) * 86;
+                        const y = 88 - ((w.util - 2500) / 5200) * 72;
                         return `${x},${y}`;
                       }).join(" ")}
                     />
                     {CHART_WEEKS.map((w, idx) => {
                       const x = 62 + idx * 62;
-                      const y = 104 - ((w.util - 2500) / 5200) * 86;
+                      const y = 88 - ((w.util - 2500) / 5200) * 72;
                       return <circle key={w.label} cx={x} cy={y} r={3} fill="#FFFFFF" stroke="#176B61" strokeWidth={1.6} />;
                     })}
                   </svg>
                 </div>
 
-                {/* Service Risk List (strictly left of Drive overlap at x=560) */}
-                <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 7, padding: "0.55rem 0.65rem", display: "grid", gap: "0.35rem", alignContent: "start" }}>
-                  <strong style={{ fontSize: "0.75rem", color: "#102F29" }}>Service risk</strong>
+                {/* Single Clean Service Risk Strip */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.4rem" }}>
                   {[
                     { name: "AP close – North", pill: settled ? "Covered" : "At risk", warn: !settled },
                     { name: "Vendor queries", pill: "On track", warn: false },
                     { name: "Payment posting", pill: "On track", warn: false },
                   ].map((r) => (
-                    <div key={r.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.3rem", fontSize: "0.72rem", padding: "0.3rem 0.4rem", borderRadius: 5, background: "#F7FAF8" }}>
-                      <span style={{ color: "#102F29", fontWeight: 550 }}>{r.name}</span>
-                      <span style={{ padding: "0.1rem 0.38rem", borderRadius: 4, background: r.warn ? "#F5EDE0" : "#E3F2EC", color: r.warn ? "#7B5624" : "#0E796E", fontWeight: 700, fontSize: "0.68rem" }}>
+                    <div key={r.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.25rem", fontSize: "0.68rem", padding: "0.28rem 0.42rem", borderRadius: 5, background: "#FFFFFF", border: "1px solid #DAE3DD" }}>
+                      <span style={{ color: "#102F29", fontWeight: 550, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
+                      <span style={{ padding: "0.08rem 0.3rem", borderRadius: 4, background: r.warn ? "#F5EDE0" : "#E3F2EC", color: r.warn ? "#7B5624" : "#0E796E", fontWeight: 700, fontSize: "0.64rem", whiteSpace: "nowrap" }}>
                         {r.pill}
                       </span>
                     </div>
@@ -626,24 +673,6 @@ export function ConnectedHeroScene({
             </div>
           </div>
         </section>
-      </div>
-
-      {/* Sequence Replay Strip */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", maxWidth: 1280, margin: "0.65rem auto 0", fontSize: "0.84rem", color: "#495B51" }}>
-        <span aria-live="polite">
-          {STAGES[lifecycle.stageIndex]?.caption}
-        </span>
-        {!lifecycle.reducedMotion && (
-          <button
-            type="button"
-            onClick={lifecycle.replay}
-            className="ek-seg-btn ek-seg-btn--light"
-            style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", minHeight: 44 }}
-          >
-            <RotateCcw size={14} aria-hidden="true" />
-            Replay sequence
-          </button>
-        )}
       </div>
     </div>
   );

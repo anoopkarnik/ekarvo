@@ -44,15 +44,14 @@ export function ConversationalIntelligence({
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
 
   const timeline = useMemo(() => buildConversationTimeline(manifest), [manifest]);
-  // Default to full settled state on first paint for reduced-motion, or T=0 waiting for user play (with interactive scrub/turn selection).
-  // Wait: if someone lands and inspects visually without clicking Play first, showing Turn 1-2 or allowing instant play + scrubbed final preview?
-  // Let's default initial preview position to end if reducedMotion, otherwise start at full Turn 8 preview OR 0ms?
-  // Check prompt: "On user-initiated playback: 1. Load audio... 2. Play Jordan's question... 8. End with Review assumptions".
-  // Starting at Turn 2 baseline preview (or initial settled Turn 8 / clickable Turn 1..8) before pressing Play makes initial visual screenshot rich like Ref Image 2, while hitting Play restarts/runs cleanly from 0ms through all 8 turns!
+  // Initial settled state fills the console cleanly with all 8 progressive turns + 1,000 + 120 + 80 = 1,200 build;
+  // pressing Play resets to T = 0 to choreograph Jordan -> pause -> constraint -> Ekarvo -> combined plan live.
   const [currentTimeMs, setCurrentTimeMs] = useState<number>(
-    forcedTimeMs ?? (reducedMotion ? timeline.totalDurationMs : 12800),
+    forcedTimeMs ?? timeline.totalDurationMs,
   );
-  const [liveBars, setLiveBars] = useState<number[]>(() => Array.from({ length: 28 }, (_, i) => 0.2 + ((i * 7) % 5) * 0.12));
+  const [liveBars, setLiveBars] = useState<number[]>(() =>
+    Array.from({ length: 36 }, (_, i) => 0.22 + ((i * 5) % 6) * 0.11),
+  );
 
   const currentTimeRef = useRef(currentTimeMs);
   currentTimeRef.current = currentTimeMs;
@@ -63,8 +62,8 @@ export function ConversationalIntelligence({
   const loadedTurnRef = useRef<string | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastFrameRef = useRef<number | null>(null);
+  const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Discover pre-generated Gemini audio manifest without fabricating audio if absent
   useEffect(() => {
     const controller = new AbortController();
     fetch("/audio/products-conversation/manifest.json", { cache: "no-store", signal: controller.signal })
@@ -92,38 +91,37 @@ export function ConversationalIntelligence({
   );
   const activeSlot = timeline.slots[snapshot.activeTurnIndex] ?? timeline.slots[0]!;
 
-  // Sync Web Audio AnalyserNode or manifest waveform envelope
   const updateWaveformFrame = useCallback(
     (timeMs: number, slotIdx: number, isPlayingAudio: boolean) => {
       const slot = timeline.slots[slotIdx] ?? timeline.slots[0]!;
       const inPause = timeMs > slot.audioEndMs;
       if (inPause) {
-        setLiveBars(Array.from({ length: 28 }, () => 0.14));
+        setLiveBars(Array.from({ length: 36 }, (_, i) => 0.14 + Math.sin(i * 0.6 + timeMs / 150) * 0.04));
         return;
       }
 
       if (isPlayingAudio && analyserRef.current) {
         const freq = new Uint8Array(analyserRef.current.frequencyBinCount);
         analyserRef.current.getByteFrequencyData(freq);
-        const sampled = Array.from({ length: 28 }, (_, i) => {
+        const sampled = Array.from({ length: 36 }, (_, i) => {
           const val = freq[i % freq.length] ?? 0;
-          return Math.max(0.14, Math.min(1, val / 195));
+          return Math.max(0.14, Math.min(1, val / 185));
         });
         setLiveBars(sampled);
         return;
       }
 
-      // Sample manifest RMS envelope or speech cadence curve aligned to exact currentTimeMs
       const asset = manifest?.turns.find((t) => t.id === slot.turn.id);
       const ratio = Math.max(0, Math.min(1, (timeMs - slot.startMs) / Math.max(1, slot.durationMs)));
-      const head = Math.floor(ratio * 28);
+      const head = Math.floor(ratio * 36);
       setLiveBars(
-        Array.from({ length: 28 }, (_, i) => {
-          if (asset?.waveform?.[i] !== undefined) {
-            return Math.max(0.16, asset.waveform[i]!);
+        Array.from({ length: 36 }, (_, i) => {
+          if (asset?.waveform && asset.waveform.length > 0) {
+            const mapped = asset.waveform[Math.min(asset.waveform.length - 1, Math.floor((i / 36) * asset.waveform.length))] ?? 0.25;
+            return Math.max(0.16, mapped);
           }
           const dist = Math.abs(i - head);
-          const cadence = 0.25 + 0.58 * Math.exp(-(dist * dist) / 14) * (0.65 + 0.35 * Math.sin(i * 1.9 + timeMs / 180));
+          const cadence = 0.25 + 0.62 * Math.exp(-(dist * dist) / 18) * (0.65 + 0.35 * Math.sin(i * 1.7 + timeMs / 160));
           return Math.max(0.16, Math.min(0.95, cadence));
         }),
       );
@@ -131,14 +129,12 @@ export function ConversationalIntelligence({
     [manifest, timeline.slots],
   );
 
-  // Stop & clean up audio playback
   const pauseAudioElement = useCallback(() => {
     if (audioElRef.current) {
       audioElRef.current.pause();
     }
   }, []);
 
-  // Load & play specific turn when generated Gemini MP3 files exist
   const playRealAudioForTime = useCallback(
     async (timeMs: number) => {
       if (audioStatus !== "ready" || !manifest) return false;
@@ -178,12 +174,12 @@ export function ConversationalIntelligence({
           if (ctx.state === "suspended") await ctx.resume();
           const src = ctx.createMediaElementSource(el);
           const analyser = ctx.createAnalyser();
-          analyser.fftSize = 64;
+          analyser.fftSize = 128;
           src.connect(analyser);
           analyser.connect(ctx.destination);
           analyserRef.current = analyser;
         } catch {
-          // MediaElementAudioSource may only attach once or in restricted environments
+          // Ignore single-source attachment restriction
         }
       }
 
@@ -201,7 +197,6 @@ export function ConversationalIntelligence({
     [audioStatus, manifest, muted, pauseAudioElement, timeline.slots],
   );
 
-  // Master synchronized playback clock loop
   useEffect(() => {
     if (!playing) {
       pauseAudioElement();
@@ -222,7 +217,6 @@ export function ConversationalIntelligence({
       lastFrameRef.current = now;
 
       let next = currentTimeRef.current + dt;
-      // If playing real audio track during active turn (before pause), synchronize clock cleanly with element.currentTime
       const curSlot = timeline.slots.find((s) => next >= s.startMs && next <= s.slotEndMs);
       if (audioStatus === "ready" && curSlot && audioElRef.current && !audioElRef.current.paused && next <= curSlot.audioEndMs) {
         next = curSlot.startMs + audioElRef.current.currentTime * 1000;
@@ -240,7 +234,6 @@ export function ConversationalIntelligence({
       const resolvedIdx = slotIndex >= 0 ? slotIndex : 0;
       const slot = timeline.slots[resolvedIdx]!;
 
-      // Switch audio track cleanly when entering a new turn
       if (audioStatus === "ready" && next <= slot.audioEndMs && loadedTurnRef.current !== slot.turn.id) {
         void playRealAudioForTime(next);
       } else if (audioStatus === "ready" && next > slot.audioEndMs) {
@@ -265,13 +258,21 @@ export function ConversationalIntelligence({
     }
   }, [muted]);
 
+  // Keep newest revealed turn scrolled cleanly into view inside the voice console
+  useEffect(() => {
+    if (!playing) return;
+    const el = transcriptContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [playing, snapshot.activeTurnIndex, snapshot.isThinkingPause]);
+
   const handleTogglePlay = () => {
     if (playing) {
       setPlaying(false);
       return;
     }
-    if (currentTimeMs >= timeline.totalDurationMs - 200 || currentTimeMs === 12800) {
-      // User-initiated start begins cleanly from Jordan's first question at T = 0
+    if (currentTimeMs >= timeline.totalDurationMs - 250) {
       setCurrentTimeMs(0);
       setAssumptionsOpen(false);
       loadedTurnRef.current = null;
@@ -303,132 +304,191 @@ export function ConversationalIntelligence({
   }, [snapshot.activeTurnIndex]);
 
   const totalCovered = snapshot.baseCapacity + snapshot.reallocated + snapshot.automated;
+  const jordanSpeaking = activeSlot.turn.speaker === "jordan" && !snapshot.isThinkingPause;
+  const ekarvoSpeaking = activeSlot.turn.speaker === "ekarvo" && !snapshot.isThinkingPause;
 
   return (
     <div style={{ display: "grid", gap: "1.75rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem" }}>
         <div>
           <h2 style={{ marginBottom: "0.45rem" }}>Ask your operation a question.</h2>
-          <p style={{ margin: 0, color: "#495B51", maxWidth: "48ch" }}>
-            Follow an example planning conversation between Operations and Ekarvo to see how assumptions and live analysis move together.
+          <p style={{ margin: 0, color: "#495B51", maxWidth: "50ch" }}>
+            Listen to an example planning conversation between Operations and Ekarvo as capacity constraints and delivery options update alongside each response.
           </p>
         </div>
         <span style={{ fontSize: "0.8125rem", color: "#495B51", fontWeight: 600 }}>
           {audioStatus === "ready"
-            ? "Synchronized conversation audio · Jordan & Ekarvo"
-            : "Synchronized conversation timeline · Example planning session"}
+            ? "Voice console · Jordan & Ekarvo (neural voice audio)"
+            : "Synchronized conversation timeline"}
         </span>
       </div>
 
-      {/* Centerpiece ~1280 x 650 Software Workspace (35% Dark Forest Conversation / 65% Light Analysis) */}
+      {/* Showpiece ~1280 x 655 Voice Console & Live Operational Analysis */}
       <section
         aria-label="Conversational intelligence planning workspace"
         className="ek-convo-layout"
         style={{
           maxWidth: 1280,
           width: "100%",
-          minHeight: 635,
+          minHeight: 655,
           marginInline: "auto",
-          borderRadius: 12,
-          border: "1px solid #C6D4CC",
-          boxShadow: "0 26px 68px rgba(13, 38, 34, 0.14)",
+          borderRadius: 14,
+          border: "1px solid #C2D2C9",
+          boxShadow: "0 30px 76px -14px rgba(13, 38, 34, 0.18)",
           overflow: "hidden",
           display: "grid",
-          gridTemplateColumns: "minmax(330px, 35%) minmax(0, 65%)",
+          gridTemplateColumns: "minmax(345px, 36%) minmax(0, 64%)",
         }}
       >
-        {/* LEFT 35%: Dark Forest Conversation Region */}
+        {/* LEFT 36%: Dark Forest Voice Console */}
         <div
           style={{
-            background: "#0D2622",
+            background: "linear-gradient(180deg, #0D2622 0%, #091B18 100%)",
             color: "#F3F1EB",
             padding: "1.15rem",
-            display: "flex",
-            flexDirection: "column",
-            gap: "0.9rem",
-            justifyContent: "space-between",
+            display: "grid",
+            gridTemplateRows: "auto auto 1fr auto",
+            gap: "0.85rem",
           }}
         >
-          {/* Speaker Identities & Processing Status */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", borderBottom: "1px solid rgba(185,220,206,0.16)", paddingBottom: "0.7rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+          {/* Distinct Speaker Identities */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.55rem" }}>
+            <div
+              style={{
+                padding: "0.55rem 0.68rem",
+                borderRadius: 9,
+                background: jordanSpeaking && playing ? "rgba(232, 196, 139, 0.14)" : "rgba(255, 255, 255, 0.04)",
+                border: `1.5px solid ${jordanSpeaking && playing ? "#E8C48B" : "rgba(185,220,206,0.16)"}`,
+                display: "flex",
+                alignItems: "center",
+                gap: "0.55rem",
+              }}
+            >
               <span
                 style={{
-                  width: 30,
-                  height: 30,
+                  width: 34,
+                  height: 34,
                   borderRadius: 999,
-                  background: "#20493F",
-                  border: "1px solid #8FE2C4",
+                  background: "#263B35",
+                  border: `1.5px solid ${jordanSpeaking ? "#E8C48B" : "#5F8378"}`,
+                  color: "#FFFFFF",
+                  fontSize: "0.78rem",
+                  fontWeight: 700,
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "0.75rem",
-                  fontWeight: 700,
-                  color: "#FFFFFF",
+                  flexShrink: 0,
                 }}
               >
                 JM
               </span>
-              <span
-                style={{
-                  width: 30,
-                  height: 30,
-                  marginLeft: -10,
-                  borderRadius: 999,
-                  background: "#176B61",
-                  border: "1px solid #B9DCCE",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#FFFFFF",
-                }}
-              >
-                <Sparkles size={13} aria-hidden="true" />
-              </span>
-              <div style={{ fontSize: "0.78rem", lineHeight: 1.2 }}>
-                <strong style={{ display: "block", color: "#FFFFFF" }}>Jordan &amp; Ekarvo</strong>
-                <span style={{ color: "#B9DCCE" }}>
-                  {loadingAudio
-                    ? "Loading audio…"
-                    : playing && snapshot.isThinkingPause
-                      ? "Evaluating response…"
-                      : `Turn ${activeSlot.turn.index + 1} of ${CONVERSATION_TURNS.length}`}
-                </span>
+              <div style={{ minWidth: 0, fontSize: "0.75rem", lineHeight: 1.2 }}>
+                <strong style={{ display: "block", color: "#FFFFFF" }}>Jordan</strong>
+                <span style={{ color: "#C8DCD3" }}>Operations Lead</span>
               </div>
             </div>
 
-            <span
-              aria-live="polite"
+            <div
               style={{
-                fontSize: "0.72rem",
-                fontWeight: 650,
-                padding: "0.22rem 0.55rem",
-                borderRadius: 999,
-                background: playing && snapshot.isThinkingPause ? "#2D2516" : "rgba(185,220,206,0.12)",
-                border: `1px solid ${playing && snapshot.isThinkingPause ? "#BD9254" : "rgba(185,220,206,0.28)"}`,
-                color: playing && snapshot.isThinkingPause ? "#F2D5A9" : "#B9DCCE",
+                padding: "0.55rem 0.68rem",
+                borderRadius: 9,
+                background: ekarvoSpeaking && playing ? "rgba(143, 226, 196, 0.15)" : "rgba(255, 255, 255, 0.04)",
+                border: `1.5px solid ${ekarvoSpeaking && playing ? "#8FE2C4" : "rgba(185,220,206,0.16)"}`,
+                display: "flex",
+                alignItems: "center",
+                gap: "0.55rem",
               }}
             >
-              {loadingAudio
-                ? "Buffering"
-                : playing && snapshot.isThinkingPause
-                  ? "Thinking"
-                  : playing
-                    ? `${activeSlot.turn.speakerName} speaking`
-                    : "Example conversation"}
-            </span>
+              <span
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 999,
+                  background: "#176B61",
+                  border: `1.5px solid ${ekarvoSpeaking ? "#8FE2C4" : "#6DA99B"}`,
+                  color: "#FFFFFF",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Sparkles size={15} aria-hidden="true" />
+              </span>
+              <div style={{ minWidth: 0, fontSize: "0.75rem", lineHeight: 1.2 }}>
+                <strong style={{ display: "block", color: "#FFFFFF" }}>Ekarvo</strong>
+                <span style={{ color: "#C8DCD3" }}>Intelligence</span>
+              </div>
+            </div>
           </div>
 
-          {/* Progressively Revealed Transcript */}
+          {/* Large Audio-Reactive Voice Waveform Console */}
           <div
-            aria-label="Conversation transcript"
             style={{
+              background: "#061512",
+              border: "1px solid #20453D",
+              borderRadius: 11,
+              padding: "0.85rem 0.95rem",
               display: "grid",
               gap: "0.55rem",
-              maxHeight: 365,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.75rem" }}>
+              <span aria-live="polite" style={{ color: snapshot.isThinkingPause ? "#F2D5A9" : "#8FE2C4", fontWeight: 650 }}>
+                {loadingAudio
+                  ? "Loading speaker track…"
+                  : playing && snapshot.isThinkingPause
+                    ? "Processing constraints…"
+                    : playing
+                      ? `${activeSlot.turn.speakerName} speaking · Turn ${activeSlot.turn.index + 1}/8`
+                      : `Turn ${activeSlot.turn.index + 1} of ${CONVERSATION_TURNS.length} · Ready`}
+              </span>
+              <span style={{ color: "#B9DCCE", fontVariantNumeric: "tabular-nums" }}>
+                {formatClock(currentTimeMs)} / {formatClock(timeline.totalDurationMs)}
+              </span>
+            </div>
+
+            {/* 78px High-Resolution Reactive Spectral Bars */}
+            <div
+              aria-hidden="true"
+              style={{
+                height: 76,
+                display: "flex",
+                alignItems: "center",
+                gap: 3.5,
+                paddingBlock: 4,
+              }}
+            >
+              {liveBars.map((amp, i) => (
+                <span
+                  key={i}
+                  style={{
+                    flex: 1,
+                    height: `${Math.round(Math.max(12, amp * 100))}%`,
+                    borderRadius: 999,
+                    background: snapshot.isThinkingPause
+                      ? "#BD9254"
+                      : activeSlot.turn.speaker === "jordan"
+                        ? "#E8C48B"
+                        : "#8FE2C4",
+                    transition: "height 95ms linear, background-color 220ms ease",
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Readable Progressive Transcript Thread */}
+          <div
+            ref={transcriptContainerRef}
+            aria-label="Conversation transcript"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.55rem",
+              maxHeight: 275,
               overflowY: "auto",
-              paddingRight: "0.2rem",
-              alignContent: "start",
+              paddingRight: "0.3rem",
             }}
           >
             {visibleTurns.map((turn, i) => {
@@ -442,76 +502,57 @@ export function ConversationalIntelligence({
                   onClick={() => seekToTime(slot.startMs)}
                   aria-current={isCurrent ? "step" : undefined}
                   style={{
+                    flexShrink: 0,
+                    width: "100%",
                     minHeight: 44,
+                    height: "auto",
                     textAlign: "left",
-                    border: `1px solid ${isCurrent ? "#8FE2C4" : "rgba(185,220,206,0.16)"}`,
+                    border: `1px solid ${isCurrent ? (isEkarvo ? "#8FE2C4" : "#E8C48B") : "rgba(185,220,206,0.16)"}`,
                     borderRadius: 9,
-                    padding: "0.58rem 0.75rem",
+                    padding: "0.62rem 0.78rem",
                     background: isEkarvo
-                      ? isCurrent ? "#174239" : "#12342E"
-                      : isCurrent ? "#1B3B34" : "#0A1E1B",
+                      ? isCurrent ? "#164239" : "#10312A"
+                      : isCurrent ? "#1C3B34" : "#0A1E1B",
                     color: "#FFFFFF",
                     cursor: "pointer",
-                    display: "grid",
-                    gap: "0.22rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.24rem",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", width: "100%" }}>
-                    <strong style={{ color: isEkarvo ? "#8FE2C4" : "#F3F1EB" }}>
-                      {turn.speakerName} · <span style={{ fontWeight: 500, color: "#B9DCCE" }}>{turn.speakerRole}</span>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.74rem", width: "100%" }}>
+                    <strong style={{ color: isEkarvo ? "#8FE2C4" : "#E8C48B" }}>
+                      {turn.speakerName}
                     </strong>
-                    <span style={{ color: "#9CC2B3", fontVariantNumeric: "tabular-nums" }}>{formatClock(slot.startMs)}</span>
+                    <span style={{ color: "#B9DCCE", fontVariantNumeric: "tabular-nums" }}>{formatClock(slot.startMs)}</span>
                   </div>
-                  <span style={{ fontSize: "0.8125rem", lineHeight: 1.42, color: isCurrent ? "#FFFFFF" : "#D6E6DF" }}>
+                  <span style={{ fontSize: "0.84rem", lineHeight: 1.46, color: "#FFFFFF" }}>
                     {turn.text}
                   </span>
                 </button>
               );
             })}
-          </div>
 
-          {/* Live Audio Waveform + Player Controls (Play/Pause, Restart, Mute, Scrubber) */}
-          <div
-            style={{
-              background: "#081A17",
-              border: "1px solid #264B43",
-              borderRadius: 10,
-              padding: "0.75rem 0.85rem",
-              display: "grid",
-              gap: "0.6rem",
-            }}
-          >
-            {/* Audio-driven Waveform + Scrubber */}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+            {playing && snapshot.isThinkingPause && (
               <div
-                aria-hidden="true"
                 style={{
-                  flex: 1,
-                  height: 30,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 3,
+                  padding: "0.5rem 0.75rem",
+                  borderRadius: 8,
+                  background: "#1B2E29",
+                  border: "1px dashed #BD9254",
+                  color: "#F2D5A9",
+                  fontSize: "0.78rem",
+                  fontWeight: 600,
                 }}
               >
-                {liveBars.map((amp, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      flex: 1,
-                      height: `${Math.round(Math.max(16, amp * 100))}%`,
-                      borderRadius: 999,
-                      background: snapshot.isThinkingPause ? "#BD9254" : "#8FE2C4",
-                      transition: "height 110ms linear",
-                    }}
-                  />
-                ))}
+                Checking donor staffing floor &amp; automation eligibility…
               </div>
-              <span style={{ fontSize: "0.75rem", color: "#B9DCCE", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                {formatClock(currentTimeMs)} / {formatClock(timeline.totalDurationMs)}
-              </span>
-            </div>
+            )}
+          </div>
 
-            <label style={{ display: "grid", gap: "0.2rem" }}>
+          {/* Unified Scrubber + Transport Controls */}
+          <div style={{ display: "grid", gap: "0.5rem", borderTop: "1px solid rgba(185,220,206,0.14)", paddingTop: "0.65rem" }}>
+            <label style={{ display: "grid" }}>
               <span className="sr-only">Seek conversation playback</span>
               <input
                 type="range"
@@ -523,21 +564,21 @@ export function ConversationalIntelligence({
               />
             </label>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.45rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
                 <button
                   type="button"
                   onClick={handleTogglePlay}
                   aria-label={playing ? "Pause conversation" : "Play conversation"}
                   style={{
-                    minWidth: 108,
+                    minWidth: 112,
                     minHeight: 44,
-                    padding: "0.45rem 0.9rem",
-                    borderRadius: 7,
+                    padding: "0.45rem 0.95rem",
+                    borderRadius: 8,
                     border: 0,
                     background: "#B9DCCE",
                     color: "#0D2622",
-                    fontSize: "0.84rem",
+                    fontSize: "0.85rem",
                     fontWeight: 700,
                     cursor: "pointer",
                     display: "inline-flex",
@@ -557,7 +598,7 @@ export function ConversationalIntelligence({
                   style={{
                     minWidth: 44,
                     minHeight: 44,
-                    borderRadius: 7,
+                    borderRadius: 8,
                     border: "1px solid #355C53",
                     background: "#12342E",
                     color: "#FFFFFF",
@@ -578,7 +619,7 @@ export function ConversationalIntelligence({
                   style={{
                     minWidth: 44,
                     minHeight: 44,
-                    borderRadius: 7,
+                    borderRadius: 8,
                     border: "1px solid #355C53",
                     background: "#12342E",
                     color: "#FFFFFF",
@@ -591,19 +632,19 @@ export function ConversationalIntelligence({
                   {muted ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
                 </button>
               </div>
-              <span style={{ fontSize: "0.72rem", color: "#B9DCCE" }}>
-                {audioStatus === "ready" ? "Gemini Voice" : "Click any turn"}
+              <span style={{ fontSize: "0.74rem", color: "#B9DCCE" }}>
+                Click any message to jump
               </span>
             </div>
           </div>
         </div>
 
-        {/* RIGHT 65%: Light Operational-Analysis Region */}
+        {/* RIGHT 64%: Light Operational-Analysis Region */}
         <div
           style={{
             background: "#F9FBFA",
             color: "#102F29",
-            padding: "1.3rem 1.45rem",
+            padding: "1.35rem 1.5rem",
             display: "grid",
             gridTemplateRows: "auto auto 1fr auto",
             gap: "1rem",
@@ -616,47 +657,45 @@ export function ConversationalIntelligence({
               <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#176B61", display: "block" }}>
                 Next Week Plan · Accounts Payable Operations
               </span>
-              <strong aria-live="polite" style={{ fontSize: "1.0625rem", color: "#102F29" }}>
+              <strong aria-live="polite" style={{ fontSize: "1.1rem", color: "#102F29" }}>
                 {snapshot.statusHeadline}
               </strong>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <span
-                style={{
-                  padding: "0.26rem 0.65rem",
-                  borderRadius: 6,
-                  background: snapshot.uncoveredGap === 0 ? "#E3F2EC" : "#FDF6E9",
-                  border: `1px solid ${snapshot.uncoveredGap === 0 ? "#176B61" : "#D9B982"}`,
-                  color: snapshot.uncoveredGap === 0 ? "#0E796E" : "#7B5624",
-                  fontSize: "0.78rem",
-                  fontWeight: 700,
-                }}
-              >
-                {snapshot.uncoveredGap === 0 ? "1,200 / 1,200 covered" : `−${snapshot.uncoveredGap} invoice gap`}
-              </span>
-            </div>
+            <span
+              style={{
+                padding: "0.28rem 0.68rem",
+                borderRadius: 6,
+                background: snapshot.uncoveredGap === 0 ? "#E3F2EC" : "#FDF6E9",
+                border: `1px solid ${snapshot.uncoveredGap === 0 ? "#176B61" : "#D9B982"}`,
+                color: snapshot.uncoveredGap === 0 ? "#0B5E54" : "#7B5624",
+                fontSize: "0.78rem",
+                fontWeight: 700,
+              }}
+            >
+              {snapshot.uncoveredGap === 0 ? "1,200 / 1,200 covered" : `−${snapshot.uncoveredGap} invoice gap`}
+            </span>
           </div>
 
-          {/* Stable-Geometry SVG Demand vs. Capacity Chart (1,000 + 120 + 80 = 1,200) */}
-          <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 9, padding: "0.9rem 1rem" }}>
+          {/* Stable-Axis SVG Chart Visibly Building 1,000 -> +120 -> +80 = 1,200 */}
+          <div style={{ background: "#FFFFFF", border: "1px solid #DAE3DD", borderRadius: 10, padding: "0.95rem 1.05rem" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.55rem", fontSize: "0.8125rem" }}>
               <strong style={{ color: "#102F29" }}>Weekly Demand vs. Capacity Plan (invoices)</strong>
-              <div style={{ display: "flex", gap: "0.85rem", fontSize: "0.75rem", color: "#495B51" }}>
+              <div style={{ display: "flex", gap: "0.85rem", fontSize: "0.75rem", color: "#495B51", flexWrap: "wrap" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                  <i style={{ width: 9, height: 9, borderRadius: 2, background: "#102F29", display: "inline-block" }} /> Base 1,000
+                  <i style={{ width: 9, height: 9, borderRadius: 2, background: "#102F29", display: "inline-block" }} /> Existing 1,000
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
                   <i style={{ width: 9, height: 9, borderRadius: 2, background: "#176B61", display: "inline-block" }} /> Reallocated +120
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                  <i style={{ width: 9, height: 9, borderRadius: 2, background: "#4D9E8B", display: "inline-block" }} /> Drive Auto +80
+                  <i style={{ width: 9, height: 9, borderRadius: 2, background: "#4D9E8B", display: "inline-block" }} /> Automated +80
                 </span>
               </div>
             </div>
 
-            <svg viewBox="0 0 760 170" width="100%" role="img" aria-label="Demand of 1,200 invoices compared with 1,000 base capacity, 120 reallocated capacity, and 80 automated matching">
+            <svg viewBox="0 0 760 175" width="100%" role="img" aria-label="Demand of 1,200 invoices compared with 1,000 base capacity, 120 reallocated capacity, and 80 automated matching">
               {[0, 400, 800, 1200].map((tick) => {
-                const y = 136 - (tick / 1280) * 112;
+                const y = 140 - (tick / 1280) * 116;
                 return (
                   <g key={tick}>
                     <line x1={52} x2={740} y1={y} y2={y} stroke={tick === 1200 ? "#BD9254" : "#E5ECE7"} strokeDasharray={tick === 1200 ? "4 3" : undefined} />
@@ -667,64 +706,64 @@ export function ConversationalIntelligence({
                 );
               })}
 
-              {/* Column 1: Demand (1,000 base + 200 added) */}
+              {/* Demand Bar */}
               <g>
-                <rect x={96} y={136 - (1000 / 1280) * 112} width={112} height={(1000 / 1280) * 112} rx={4} fill="#364C45" />
-                <rect x={96} y={136 - (1200 / 1280) * 112} width={112} height={(200 / 1280) * 112} rx={4} fill="#BD9254" />
-                <text x={152} y={156} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={650}>
+                <rect x={96} y={140 - (1000 / 1280) * 116} width={114} height={(1000 / 1280) * 116} rx={4} fill="#364C45" />
+                <rect x={96} y={140 - (1200 / 1280) * 116} width={114} height={(200 / 1280) * 116} rx={4} fill="#BD9254" />
+                <text x={153} y={160} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={650}>
                   Forecast Demand (1,200)
                 </text>
               </g>
 
-              {/* Column 2: Manual-only counterfactual / Existing Capacity */}
+              {/* Manual Counterfactual / Baseline */}
               <g>
-                <rect x={324} y={136 - (1000 / 1280) * 112} width={112} height={(1000 / 1280) * 112} rx={4} fill="#102F29" />
+                <rect x={324} y={140 - (1000 / 1280) * 116} width={114} height={(1000 / 1280) * 116} rx={4} fill="#102F29" />
                 {snapshot.reallocated > 0 && snapshot.highlightManualRisk && (
-                  <rect x={324} y={136 - (1120 / 1280) * 112} width={112} height={(120 / 1280) * 112} rx={3} fill="#176B61" />
+                  <rect x={324} y={140 - (1120 / 1280) * 116} width={114} height={(120 / 1280) * 116} rx={3} fill="#176B61" />
                 )}
-                <text x={380} y={156} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={650}>
+                <text x={381} y={160} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={650}>
                   {snapshot.highlightManualRisk ? "Manual Realloc (1,120)" : "Manual Capacity (1,000)"}
                 </text>
               </g>
 
-              {/* Column 3: Proposed Delivery Plan */}
+              {/* Animated Proposed Coverage Build (1,000 -> +120 -> +80) */}
               <g>
-                <rect x={552} y={136 - (snapshot.baseCapacity / 1280) * 112} width={112} height={(snapshot.baseCapacity / 1280) * 112} rx={4} fill="#102F29" />
+                <rect x={552} y={140 - (snapshot.baseCapacity / 1280) * 116} width={114} height={(snapshot.baseCapacity / 1280) * 116} rx={4} fill="#102F29" />
                 {snapshot.reallocated > 0 && (
                   <rect
                     x={552}
-                    y={136 - ((snapshot.baseCapacity + snapshot.reallocated) / 1280) * 112}
-                    width={112}
-                    height={(snapshot.reallocated / 1280) * 112}
+                    y={140 - ((snapshot.baseCapacity + snapshot.reallocated) / 1280) * 116}
+                    width={114}
+                    height={(snapshot.reallocated / 1280) * 116}
                     fill="#176B61"
                   />
                 )}
                 {snapshot.automated > 0 && (
                   <rect
                     x={552}
-                    y={136 - ((snapshot.baseCapacity + snapshot.reallocated + snapshot.automated) / 1280) * 112}
-                    width={112}
-                    height={(snapshot.automated / 1280) * 112}
+                    y={140 - ((snapshot.baseCapacity + snapshot.reallocated + snapshot.automated) / 1280) * 116}
+                    width={114}
+                    height={(snapshot.automated / 1280) * 116}
                     rx={4}
                     fill="#4D9E8B"
                   />
                 )}
-                <text x={608} y={156} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={700}>
+                <text x={609} y={160} textAnchor="middle" fill="#102F29" fontSize={12.5} fontWeight={700}>
                   Proposed Plan ({totalCovered.toLocaleString()})
                 </text>
               </g>
             </svg>
           </div>
 
-          {/* Dynamic Analysis Breakdown Cards (Commitments, Constraint, Interventions, Combined Math) */}
-          <div className="ek-split-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem", alignItems: "stretch" }}>
+          {/* Synchronized Operational Cards */}
+          <div className="ek-split-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.9rem", alignItems: "stretch" }}>
             <motion.div
               layout
               style={{
                 background: "#FFFFFF",
                 border: "1px solid #DAE3DD",
                 borderRadius: 9,
-                padding: "0.85rem 1rem",
+                padding: "0.9rem 1.05rem",
                 display: "grid",
                 gap: "0.45rem",
                 alignContent: "start",
@@ -752,7 +791,7 @@ export function ConversationalIntelligence({
                 background: snapshot.showCombinedPlan ? "#EAF4EF" : "#FFFFFF",
                 border: `1.5px solid ${snapshot.showCombinedPlan ? "#176B61" : "#DAE3DD"}`,
                 borderRadius: 9,
-                padding: "0.85rem 1rem",
+                padding: "0.9rem 1.05rem",
                 display: "grid",
                 gap: "0.45rem",
                 alignContent: "start",
@@ -780,7 +819,7 @@ export function ConversationalIntelligence({
             </motion.div>
           </div>
 
-          {/* Closing Action Bar: Review assumptions */}
+          {/* Final Approval & Review Action */}
           <div
             style={{
               display: "flex",
@@ -788,7 +827,7 @@ export function ConversationalIntelligence({
               alignItems: "center",
               flexWrap: "wrap",
               gap: "0.75rem",
-              padding: "0.75rem 0.95rem",
+              padding: "0.8rem 1rem",
               borderRadius: 9,
               background: "#FFFFFF",
               border: "1px solid #C6D4CC",

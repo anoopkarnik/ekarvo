@@ -43,7 +43,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Conversational Indian English male",
     text: "Hey, can we take on another two hundred invoices next week without pushing our existing work back?",
     pauseAfterMs: 750,
-    defaultDurationMs: 4900,
+    defaultDurationMs: 6088,
     analysisStage: "intake",
   },
   {
@@ -55,7 +55,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Calm, articulate female advisor",
     text: "We're a little tight. We've got capacity for a thousand invoices, and that would take us to twelve hundred. But there is a way to make it work.",
     pauseAfterMs: 450,
-    defaultDurationMs: 7100,
+    defaultDurationMs: 7653,
     analysisStage: "capacity_gap",
     cueBeatRatio: 0.25,
   },
@@ -68,7 +68,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Conversational Indian English male",
     text: "Okay, what would you change?",
     pauseAfterMs: 720,
-    defaultDurationMs: 2100,
+    defaultDurationMs: 1712,
     analysisStage: "capacity_gap",
   },
   {
@@ -80,7 +80,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Calm, articulate female advisor",
     text: "We could move qualified capacity across to cover another hundred and twenty. That leaves eighty invoices. Those are suitable for automated matching, subject to the usual approval checks.",
     pauseAfterMs: 480,
-    defaultDurationMs: 8900,
+    defaultDurationMs: 10940,
     analysisStage: "automation",
     cueBeatRatio: 0.42,
   },
@@ -93,7 +93,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Conversational Indian English male",
     text: "And if we keep everything manual?",
     pauseAfterMs: 750,
-    defaultDurationMs: 2200,
+    defaultDurationMs: 1929,
     analysisStage: "manual_risk",
   },
   {
@@ -105,7 +105,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Calm, articulate female advisor",
     text: "Then we'd still be eighty short. We'd need additional capacity or we'd have to revisit the delivery date.",
     pauseAfterMs: 480,
-    defaultDurationMs: 5600,
+    defaultDurationMs: 6038,
     analysisStage: "manual_risk",
   },
   {
@@ -117,7 +117,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Conversational Indian English male",
     text: "Right. Show me the combined option.",
     pauseAfterMs: 720,
-    defaultDurationMs: 2300,
+    defaultDurationMs: 2873,
     analysisStage: "combined_plan",
   },
   {
@@ -129,7 +129,7 @@ export const CONVERSATION_TURNS: readonly ConversationTurn[] = [
     voicePersona: "Calm, articulate female advisor",
     text: "Here it is. Existing capacity, the proposed reallocation, and the eighty invoices eligible for automation. You can review the assumptions before approving anything.",
     pauseAfterMs: 0,
-    defaultDurationMs: 7900,
+    defaultDurationMs: 10232,
     analysisStage: "combined_plan",
   },
 ] as const;

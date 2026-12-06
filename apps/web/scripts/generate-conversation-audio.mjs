@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * Generate, trim, loudness-normalize (-16 LUFS), and compress cached Gemini TTS
- * speech tracks for the /landing/products conversational intelligence demo.
+ * Generate, trim, loudness-normalize (-16 LUFS), and compress cached spoken audio
+ * tracks for /landing/products Conversational Intelligence.
  *
- * Requires:
- *   - GEMINI_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY in environment (never exposed to browser)
- *   - ffmpeg and ffprobe on PATH
+ * Supports:
+ *   1. Open Neural Speech via `edge-tts` (`--provider edge`, default when GEMINI_API_KEY is absent)
+ *   2. Gemini Speech Generation (`GEMINI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY`)
  *
- * Usage:
- *   GEMINI_API_KEY=... node apps/web/scripts/generate-conversation-audio.mjs
+ * Requires: `ffmpeg`, `ffprobe`, and either Gemini API key or `edge-tts` binary.
  */
 
 import fs from "node:fs";
@@ -26,10 +25,7 @@ const MODEL_PRIORITY = [
   "gemini-3.8-flash-lite-tts",
 ];
 
-// Auditioned distinct personas matching prompt voice casting:
-// Jordan: warm conversational Indian English male
-// Ekarvo: calm, articulate confident female operational advisor
-const VOICES = {
+const GEMINI_VOICES = {
   jordan: {
     voiceName: "Charon",
     direction:
@@ -40,6 +36,11 @@ const VOICES = {
     direction:
       "Speak in a calm, clear, articulate female voice, naturally paced and confident like an experienced operational advisor—warm and precise, never robotic or like a narrator.",
   },
+};
+
+const EDGE_VOICES = {
+  jordan: { voice: "en-IN-PrabhatNeural", rate: "+4%" },
+  ekarvo: { voice: "en-US-AvaMultilingualNeural", rate: "-2%" },
 };
 
 const TURNS = [
@@ -85,16 +86,16 @@ const TURNS = [
   },
 ];
 
-function loadEnvFallback() {
-  for (const candidate of [path.join(ROOT, ".env"), path.join(ROOT, ".env.local")]) {
-    if (!fs.existsSync(candidate)) continue;
-    for (const line of fs.readFileSync(candidate, "utf8").split(/\r?\n/)) {
-      const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-      if (m && !process.env[m[1]]) {
-        process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, "");
-      }
+function findEdgeTtsBin() {
+  for (const candidate of ["/tmp/venv-tts/bin/edge-tts", "edge-tts"]) {
+    try {
+      execFileSync(candidate, ["--version"], { stdio: "ignore" });
+      return candidate;
+    } catch {
+      // try next
     }
   }
+  return null;
 }
 
 function pcmToWavBuffer(pcmBuf, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
@@ -117,8 +118,8 @@ function pcmToWavBuffer(pcmBuf, sampleRate = 24000, channels = 1, bitsPerSample 
   return Buffer.concat([header, pcmBuf]);
 }
 
-async function generateTurnAudio(apiKey, model, turn) {
-  const persona = VOICES[turn.speaker];
+async function generateWithGemini(apiKey, model, turn, rawPath) {
+  const persona = GEMINI_VOICES[turn.speaker];
   const promptText = `[Style direction: ${persona.direction}]\n\n${turn.text}`;
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -138,35 +139,41 @@ async function generateTurnAudio(apiKey, model, turn) {
       }),
     },
   );
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Gemini TTS ${model} HTTP ${res.status}: ${body.slice(0, 300)}`);
-  }
+  if (!res.ok) throw new Error(`Gemini TTS ${model} HTTP ${res.status}`);
   const json = await res.json();
   const inline = json?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData)?.inlineData;
-  if (!inline?.data) {
-    throw new Error(`Gemini TTS ${model} returned no inlineData audio for ${turn.id}`);
-  }
+  if (!inline?.data) throw new Error(`No audio data returned for ${turn.id}`);
   const raw = Buffer.from(inline.data, "base64");
-  const mime = inline.mimeType || "audio/L16;codec=pcm;rate=24000";
-  if (mime.includes("wav")) return raw;
-  const rateMatch = mime.match(/rate=(\d+)/);
-  const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-  return pcmToWavBuffer(raw, sampleRate, 1, 16);
+  const rateMatch = (inline.mimeType || "").match(/rate=(\d+)/);
+  const wav = (inline.mimeType || "").includes("wav") ? raw : pcmToWavBuffer(raw, rateMatch ? Number(rateMatch[1]) : 24000);
+  fs.writeFileSync(rawPath, wav);
 }
 
-function processAndMeasure(rawWavPath, outMp3Path) {
-  const normWav = rawWavPath.replace(/\.wav$/, ".norm.wav");
-  // Trim leading/trailing silence and normalize integrated loudness across Jordan & Ekarvo
+function generateWithEdge(edgeBin, turn, rawMp3Path) {
+  const cfg = EDGE_VOICES[turn.speaker];
+  execFileSync(edgeBin, [
+    "--voice",
+    cfg.voice,
+    "--rate",
+    cfg.rate,
+    "--text",
+    turn.text,
+    "--write-media",
+    rawMp3Path,
+  ]);
+}
+
+function processAndMeasure(rawInputPath, outMp3Path) {
+  const normWav = rawInputPath.replace(/\.(wav|mp3)$/, ".norm.wav");
   execFileSync("ffmpeg", [
     "-y",
     "-i",
-    rawWavPath,
+    rawInputPath,
     "-af",
     [
-      "silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB",
+      "silenceremove=start_periods=1:start_silence=0.03:start_threshold=-45dB",
       "areverse",
-      "silenceremove=start_periods=1:start_silence=0.08:start_threshold=-45dB",
+      "silenceremove=start_periods=1:start_silence=0.06:start_threshold=-45dB",
       "areverse",
       "loudnorm=I=-16:TP=-1.5:LRA=9",
     ].join(","),
@@ -175,7 +182,7 @@ function processAndMeasure(rawWavPath, outMp3Path) {
     "-ac",
     "1",
     normWav,
-  ]);
+  ], { stdio: "ignore" });
   execFileSync("ffmpeg", [
     "-y",
     "-i",
@@ -185,7 +192,8 @@ function processAndMeasure(rawWavPath, outMp3Path) {
     "-b:a",
     "96k",
     outMp3Path,
-  ]);
+  ], { stdio: "ignore" });
+
   const probe = execFileSync("ffprobe", [
     "-v",
     "quiet",
@@ -199,11 +207,13 @@ function processAndMeasure(rawWavPath, outMp3Path) {
     .trim();
   const durationMs = Math.round(Number(probe) * 1000);
 
-  // Extract 28 RMS bins directly from normalized WAV samples
+  // Extract 32 RMS speech amplitude bins directly from normalized WAV samples
   const buf = fs.readFileSync(normWav);
-  const pcm = buf.subarray(44);
+  const dataIdx = buf.indexOf("data");
+  const pcmOffset = dataIdx >= 0 ? dataIdx + 8 : 44;
+  const pcm = buf.subarray(pcmOffset);
   const totalSamples = Math.floor(pcm.length / 2);
-  const bins = 28;
+  const bins = 32;
   const step = Math.max(1, Math.floor(totalSamples / bins));
   const waveform = [];
   for (let b = 0; b < bins; b++) {
@@ -215,65 +225,53 @@ function processAndMeasure(rawWavPath, outMp3Path) {
       sumSq += sample * sample;
     }
     const rms = Math.sqrt(sumSq / Math.max(1, end - start));
-    waveform.push(Number(Math.min(1, rms * 3.6).toFixed(3)));
+    waveform.push(Number(Math.min(1, rms * 3.8).toFixed(3)));
   }
   return { durationMs, waveform };
 }
 
 async function main() {
-  loadEnvFallback();
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  if (!apiKey) {
-    console.error(
-      "Missing credential: set GEMINI_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY before running generate-conversation-audio.mjs.",
-    );
+  const edgeBin = findEdgeTtsBin();
+  const forceEdge = process.argv.includes("--provider=edge") || !apiKey;
+
+  if (!apiKey && !edgeBin) {
+    console.error("Neither GEMINI_API_KEY nor edge-tts is available.");
     process.exit(2);
   }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.mkdirSync(TMP_DIR, { recursive: true });
 
-  let selectedModel = null;
-  for (const m of MODEL_PRIORITY) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${m}?key=${encodeURIComponent(apiKey)}`,
-      );
-      if (res.ok) {
-        selectedModel = m;
-        break;
-      }
-    } catch {
-      // try next model
-    }
-  }
-  selectedModel ||= MODEL_PRIORITY[0];
-
   const assets = [];
+  const providerLabel = forceEdge ? "neural-speech-edge-tts" : MODEL_PRIORITY[0];
+
   for (const turn of TURNS) {
-    const rawWav = path.join(TMP_DIR, `${turn.id}.wav`);
     const outMp3 = path.join(OUT_DIR, `${turn.id}.mp3`);
-    const wavBuf = await generateTurnAudio(apiKey, selectedModel, turn);
-    fs.writeFileSync(rawWav, wavBuf);
-    const { durationMs, waveform } = processAndMeasure(rawWav, outMp3);
-    assets.push({
-      id: turn.id,
-      audioUrl: `/audio/products-conversation/${turn.id}.mp3`,
-      durationMs,
-      waveform,
-    });
-    console.log(`Generated ${turn.id} (${turn.speaker}): ${durationMs}ms -> ${outMp3}`);
+    if (forceEdge && edgeBin) {
+      const rawMp3 = path.join(TMP_DIR, `${turn.id}.raw.mp3`);
+      generateWithEdge(edgeBin, turn, rawMp3);
+      const { durationMs, waveform } = processAndMeasure(rawMp3, outMp3);
+      assets.push({ id: turn.id, audioUrl: `/audio/products-conversation/${turn.id}.mp3`, durationMs, waveform });
+      console.log(`Generated ${turn.id} (${EDGE_VOICES[turn.speaker].voice}): ${durationMs}ms`);
+    } else {
+      const rawWav = path.join(TMP_DIR, `${turn.id}.wav`);
+      await generateWithGemini(apiKey, MODEL_PRIORITY[0], turn, rawWav);
+      const { durationMs, waveform } = processAndMeasure(rawWav, outMp3);
+      assets.push({ id: turn.id, audioUrl: `/audio/products-conversation/${turn.id}.mp3`, durationMs, waveform });
+      console.log(`Generated ${turn.id} (Gemini ${GEMINI_VOICES[turn.speaker].voiceName}): ${durationMs}ms`);
+    }
   }
 
   fs.writeFileSync(
     path.join(OUT_DIR, "manifest.json"),
     JSON.stringify(
       {
-        model: selectedModel,
-        voices: {
-          jordan: VOICES.jordan.voiceName,
-          ekarvo: VOICES.ekarvo.voiceName,
-        },
+        status: "ready",
+        model: providerLabel,
+        voices: forceEdge
+          ? { jordan: EDGE_VOICES.jordan.voice, ekarvo: EDGE_VOICES.ekarvo.voice }
+          : { jordan: GEMINI_VOICES.jordan.voiceName, ekarvo: GEMINI_VOICES.ekarvo.voiceName },
         generatedAt: new Date().toISOString(),
         turns: assets,
       },
@@ -282,7 +280,7 @@ async function main() {
     ),
   );
   fs.rmSync(TMP_DIR, { recursive: true, force: true });
-  console.log("Wrote manifest.json cleanly.");
+  console.log("manifest.json updated with measured turn durations and RMS waveforms.");
 }
 
 main().catch((err) => {
