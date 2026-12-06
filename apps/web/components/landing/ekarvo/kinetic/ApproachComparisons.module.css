@@ -180,20 +180,32 @@
 
 .rulebook {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 0.72fr) auto minmax(0, 1.28fr);
   align-items: center;
   gap: 1rem;
   margin: 0;
   padding: clamp(1rem, 2.6vw, 2rem);
   background: #e3ebe1;
   border: 1px solid #a2b7aa;
+  border-radius: 6px;
 }
 .ruleSource {
-  padding: 0.75rem;
+  padding: 0.9rem;
   background: #102f29;
   color: #f3f1eb;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  border-radius: 4px;
+}
+.policyTag {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid #4d7b6d;
+  border-radius: 3px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.7rem;
+  color: #b9dcce;
 }
 .ruleSource svg,
 .ruleArrow,
@@ -206,8 +218,13 @@
 }
 .ruleSource p,
 .ruleSteps p {
-  margin: 0.3rem 0 0;
-  font-size: 0.88rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.86rem;
+}
+.rulePanelWrap {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
 }
 .ruleSteps {
   list-style: none;
@@ -215,11 +232,57 @@
   padding: 0;
 }
 .ruleSteps li {
+  border-bottom: 1px solid #a2b7aa;
+}
+.ruleStepBtn {
+  width: 100%;
   display: flex;
   align-items: start;
   gap: 0.6rem;
-  padding: 0.65rem 0;
-  border-bottom: 1px solid #a2b7aa;
+  padding: 0.65rem 0.55rem;
+  text-align: left;
+  background: transparent;
+  color: #102f29;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 160ms ease;
+}
+.ruleStepBtn:hover {
+  background: #d7e3d4;
+}
+.ruleStepBtn[aria-pressed="true"] {
+  background: #102f29;
+  color: #f3f1eb;
+}
+.ruleStepBtn[aria-pressed="true"] svg {
+  color: #b9dcce;
+}
+.ruleStepBtn[aria-pressed="true"] p {
+  color: #d0e1d7;
+}
+.rulePreview {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #86a395;
+  border-radius: 4px;
+  background: #f5f7f1;
+  color: #102f29;
+}
+.rulePreview span {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: #176b61;
+  margin-bottom: 0.2rem;
+}
+.rulePreview strong {
+  display: block;
+  font-size: 0.88rem;
+}
+.rulePreview p {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: #465d53;
 }
 .rulebook figcaption {
   grid-column: 1 / -1;
@@ -245,5 +308,219 @@
 @media (prefers-reduced-motion: reduce) {
   .batchMarks span {
     transition: none;
+  }
+}
+
+.timelineBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.15rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #355e51;
+  border-radius: 6px;
+  background: #0b241e;
+}
+
+.timelineControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.playBtn,
+.resetClockBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 630;
+  cursor: pointer;
+}
+
+.playBtn {
+  background: #b9dcce;
+  border: 1px solid #b9dcce;
+  color: #102f29;
+}
+
+.resetClockBtn {
+  background: transparent;
+  border: 1px solid #678e7f;
+  color: #e4f0e8;
+}
+
+.clockScrub {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.clockScrub label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 620;
+  color: #b9dcce;
+  white-space: nowrap;
+}
+
+.clockScrub input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  accent-color: #b9dcce;
+  cursor: pointer;
+}
+
+.clockReadout {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  color: #f3f1eb;
+  min-width: 3.3rem;
+  text-align: right;
+}
+
+.flowDiagram {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #31574b;
+  border-radius: 7px;
+  background: #0a221d;
+}
+
+.flowSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.flowNote {
+  margin: 0.45rem 0 0;
+  font-size: 0.83rem;
+  color: #c5dad0;
+}
+
+.gateSpec {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.gateTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.gateTabs button {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid #b3c3b9;
+  border-radius: 5px;
+  background: #f8f7f2;
+  color: #102f29;
+  text-align: left;
+  cursor: pointer;
+  min-height: 54px;
+}
+
+.gateTabs button span {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  color: #176b61;
+  font-weight: 650;
+}
+
+.gateTabs button strong {
+  font-size: 0.88rem;
+}
+
+.gateTabs button[aria-selected="true"] {
+  background: #102f29;
+  border-color: #102f29;
+  color: #f3f1eb;
+}
+
+.gateTabs button[aria-selected="true"] span {
+  color: #b9dcce;
+}
+
+.gateBody {
+  padding: clamp(0.9rem, 2.2vw, 1.4rem);
+  border: 1px solid #a2b7aa;
+  border-radius: 6px;
+  background: #e7eee7;
+  color: #102f29;
+}
+
+.gateHead {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.4rem;
+  color: #102f29;
+}
+
+.gateHead svg {
+  color: #176b61;
+  flex-shrink: 0;
+}
+
+.gateBody > p {
+  margin: 0 0 0.85rem;
+  color: #41594f;
+  font-size: 0.93rem;
+}
+
+.gateFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.gateFields > div {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #c3d1c7;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.gateFields dt {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: #52645a;
+}
+
+.gateFields dd {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 630;
+  color: #102f29;
+}
+
+@media (max-width: 720px) {
+  .rulebook {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .ruleArrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+  .gateTabs,
+  .gateFields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

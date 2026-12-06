@@ -7,7 +7,6 @@ import {
   Activity,
   BarChart3,
   CheckCircle2,
-  ClipboardList,
   Headphones,
   Layers,
   ShieldAlert,
@@ -20,7 +19,8 @@ const ROLES: readonly {
   id: RoleId;
   role: string;
   title: string;
-  navLabel: string;
+  sidebarItems: readonly string[];
+  activeNavIdx: number;
   Icon: typeof Layers;
   shortDesc: string;
   commitment: string;
@@ -32,78 +32,82 @@ const ROLES: readonly {
   {
     id: "leadership",
     role: "Leadership",
-    title: "Executive View",
-    navLabel: "Enterprise",
+    title: "Enterprise Performance",
+    sidebarItems: ["Overview", "Performance", "Commitments", "Economics", "Risks"],
+    activeNavIdx: 2,
     Icon: BarChart3,
-    shortDesc: "Delivery, risk and commercial impact across accounts",
+    shortDesc: "Tracks delivery, risk and commercial impact across the operation.",
     commitment: "AP Close North · 1,200 invoices",
-    focusMetricLabel: "Proposed delivery commitment",
-    focusMetricValue: "1,200 invoices · Approval pending",
+    focusMetricLabel: "Portfolio commitment",
+    focusMetricValue: "1,200 invoices · Review pending",
     highlights: [
-      ["Account commitment", "1,200 invoices · Next week"],
-      ["Delivery outlook", "200 beyond existing capacity"],
-      ["Commercial impact", "Review transfer cost before approval"],
+      ["Invoice processing", "1,200 invoices · Due Apr 13"],
+      ["Claims review", "920 items · 98.4% SLA"],
+      ["Vendor reconciliation", "680 accounts · On track"],
     ],
     note: "Portfolio owners verify SLA protection and commercial margin before approving additional volume.",
   },
   {
     id: "ops-lead",
     role: "Operations Lead",
-    title: "Plan & Allocate",
-    navLabel: "Deliver",
+    title: "Operations Command Center",
+    sidebarItems: ["Operations", "Work queues", "Capacity", "Commitments", "Exceptions"],
+    activeNavIdx: 0,
     Icon: Layers,
-    shortDesc: "Execution, capacity and staffing interventions",
-    commitment: "1,200 demand vs. 1,000 base capacity",
-    focusMetricLabel: "Combined recovery",
-    focusMetricValue: "+120 flex + 80 automation",
+    shortDesc: "Manages capacity, work queues and the operating decision.",
+    commitment: "1,200 demand vs. 1,080 qualified",
+    focusMetricLabel: "Capacity & risk",
+    focusMetricValue: "−120 gap · 24 invoices at risk",
     highlights: [
-      ["Source queue", "Confirm minimum coverage before moving staff"],
-      ["Qualified move", "+2 operators (+120 inv.)"],
-      ["Residual exposure", "80 eligible for approved matching rules"],
+      ["Invoice matching", "720 req · 720 alloc · 92%"],
+      ["Payment posting", "300 req · 240 alloc · At risk"],
+      ["Exceptions (review)", "180 req · 120 alloc · Action"],
     ],
     note: "Operations leads close queue bottlenecks while strictly protecting donor-team minimums.",
   },
   {
     id: "senior-op",
     role: "Senior Operator",
-    title: "Queues & Quality",
-    navLabel: "QA Desk",
+    title: "Team Execution",
+    sidebarItems: ["My work", "Team queues", "Quality", "Exceptions", "Knowledge"],
+    activeNavIdx: 1,
     Icon: Headphones,
-    shortDesc: "Work progress, exceptions and sample quality",
-    commitment: "Exception Desk · 6 items held",
-    focusMetricLabel: "Match QA pass rate",
+    shortDesc: "Runs the team, clears exceptions and ensures quality.",
+    commitment: "Invoice processing · 1,200 due Apr 13",
+    focusMetricLabel: "Sample QA pass rate",
     focusMetricValue: "99.2% (+0.6 pp)",
     highlights: [
-      ["INV-4082 · Freight line", "₹500 unlisted · approval required"],
-      ["INV-4091 · Review queue", "Carrier docket verification"],
-      ["Team queue balance", "112 items processed cleanly"],
+      ["Open items", "428 active in queue"],
+      ["In progress", "312 verified cleanly"],
+      ["Review / At risk", "96 review · 24 at risk"],
     ],
     note: "Senior operators supervise daily cutoffs, clear escalated exceptions and safeguard sample QA.",
   },
   {
     id: "operator",
     role: "Operator",
-    title: "My Queue & Rules",
-    navLabel: "My Day",
+    title: "My Work & Rules",
+    sidebarItems: ["My queue", "Assigned work", "Guidance", "References"],
+    activeNavIdx: 0,
     Icon: UserCheck,
-    shortDesc: "Assigned items executed with built-in guidance",
+    shortDesc: "Processes individual invoices with context and built-in guidance.",
     commitment: "Active Item · INV-4082",
-    focusMetricLabel: "Invoice subtotal",
+    focusMetricLabel: "Base subtotal match",
     focusMetricValue: "₹48,000 matched PO-8841",
     highlights: [
-      ["Supplier verified", "Northstar Logistics Pvt. Ltd."],
-      ["Policy attached", "Invoice matching v3.2 §4.3"],
-      ["Next action", "Hold ₹500 freight for L2 sign-off"],
+      ["INV-4082 · Northstar", "₹500 freight · hold L2 sign-off"],
+      ["INV-4083 · Eastline", "₹72,000 · PO matched"],
+      ["INV-4084 · Meridian", "₹36,500 · Ready to post"],
     ],
     note: "Operators execute individual items with contextual rules and receipts surfaced automatically.",
   },
 ] as const;
 
 const SLOT_POSITIONS = [
-  { left: "0%", top: 44, width: "44%", scale: 0.91, zIndex: 2 },
-  { left: "14%", top: 18, width: "57%", scale: 1, zIndex: 20 },
-  { left: "58%", top: 36, width: "33%", scale: 0.94, zIndex: 8 },
-  { left: "73%", top: 58, width: "27%", scale: 0.89, zIndex: 4 },
+  { left: "0%", top: 46, width: "38%", scale: 0.9, zIndex: 2 },
+  { left: "12%", top: 14, width: "58%", scale: 1, zIndex: 20 },
+  { left: "58%", top: 34, width: "32%", scale: 0.93, zIndex: 8 },
+  { left: "73%", top: 56, width: "27%", scale: 0.88, zIndex: 4 },
 ] as const;
 
 export function PulseRolePerspectives() {
@@ -118,13 +122,13 @@ export function PulseRolePerspectives() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.25rem" }}>
           <div>
             <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#0B6158" }}>
-              ROLE-BASED PERSPECTIVE
+              EKARVO PULSE · ROLE PERSPECTIVE
             </span>
             <h2 id="pulse-roles-heading" style={{ marginTop: "0.35rem", marginBottom: "0.45rem" }}>
               Four perspectives on the same operation.
             </h2>
-            <p style={{ margin: 0, color: "#45584F", maxWidth: "52ch" }}>
-              Follow the 1,200-invoice commitment from the leadership review to the operator’s work queue.
+            <p style={{ margin: 0, color: "#45584F", maxWidth: "56ch" }}>
+              See how a single operational commitment — processing 1,200 invoices — is planned, managed, executed and monitored across different roles in Pulse.
             </p>
           </div>
 
@@ -163,13 +167,12 @@ export function PulseRolePerspectives() {
           </div>
         </div>
 
-        {/* Desktop Panoramic Multi-Window Depth Stage */}
+        {/* Desktop Panoramic Overlapping Workspace Stage (Ref 05) */}
         <div className="pd-desktop-only">
-          <div style={{ position: "relative", minHeight: 430, maxWidth: 1240, marginInline: "auto" }}>
+          <div style={{ position: "relative", minHeight: 420, maxWidth: 1240, marginInline: "auto" }}>
             {ROLES.map((win, idx) => {
               const isFront = focused === win.id;
               const activeIdx = ROLES.findIndex((r) => r.id === focused);
-              // Map active role cleanly into front focal slot (index 1) and fan others left/right
               let slotIdx = 1;
               if (!isFront) {
                 if (idx < activeIdx) {
@@ -188,6 +191,7 @@ export function PulseRolePerspectives() {
               return (
                 <motion.div
                   key={win.id}
+                  layout
                   role="button"
                   tabIndex={0}
                   aria-pressed={isFront}
@@ -212,8 +216,8 @@ export function PulseRolePerspectives() {
                     cursor: "pointer",
                   }}
                 >
-                  {/* Floating Label Pill Above Each Window */}
-                  <div style={{ marginBottom: "0.45rem", display: "flex", justifyContent: isFront ? "flex-start" : "center" }}>
+                  {/* Floating Role Pill */}
+                  <div style={{ marginBottom: "0.42rem", display: "flex", justifyContent: isFront ? "flex-start" : "center" }}>
                     <span
                       style={{
                         display: "inline-flex",
@@ -234,12 +238,12 @@ export function PulseRolePerspectives() {
                     </span>
                   </div>
 
-                  {/* Solid Opaque Application Frame (zero ghosting) */}
+                  {/* Solid Application Frame with Dark-Emerald Sidebar on Every Window */}
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: isFront ? "132px minmax(0, 1fr)" : "minmax(0, 1fr)",
-                      background: isFront ? "#FFFFFF" : "#F1F5F2",
+                      gridTemplateColumns: isFront ? "132px minmax(0, 1fr)" : "94px minmax(0, 1fr)",
+                      background: isFront ? "#FFFFFF" : "#F3F6F4",
                       color: "#0D2622",
                       borderRadius: 12,
                       border: `1.5px solid ${isFront ? "#0B6158" : "#C4D3CB"}`,
@@ -250,79 +254,122 @@ export function PulseRolePerspectives() {
                       minHeight: 332,
                     }}
                   >
-                    {/* Authentic Pulse Left Navigation Sidebar */}
-                    {isFront && (
-                      <div
-                        style={{
-                          background: "linear-gradient(180deg, #0D2622 0%, #091D1A 100%)",
-                          color: "#E4EFEA",
-                          padding: "0.85rem 0.65rem",
-                          display: "grid",
-                          alignContent: "start",
-                          gap: "0.65rem",
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                          <Activity size={15} color="#8FE2C4" aria-hidden="true" />
-                          <strong style={{ fontSize: "0.875rem", color: "#FFFFFF" }}>Pulse</strong>
-                        </div>
-                        <div style={{ display: "grid", gap: "0.2rem", fontSize: "0.74rem" }}>
-                          {["Plan", "Deliver", "Perform", "Assure", "Economics"].map((n, i) => (
-                            <div
-                              key={n}
-                              style={{
-                                padding: "0.36rem 0.5rem",
-                                borderRadius: 5,
-                                background: i === 1 ? "rgba(23,107,97,0.65)" : "transparent",
-                                color: i === 1 ? "#FFFFFF" : "#B8CEC5",
-                                fontWeight: i === 1 ? 650 : 500,
-                              }}
-                            >
-                              {n}
-                            </div>
-                          ))}
+                    <div
+                      style={{
+                        background: "linear-gradient(180deg, #0D2622 0%, #091D1A 100%)",
+                        color: "#E4EFEA",
+                        padding: "0.8rem 0.55rem",
+                        display: "grid",
+                        alignContent: "start",
+                        gap: "0.6rem",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                        <Activity size={14} color="#8FE2C4" aria-hidden="true" />
+                        <div>
+                          <strong style={{ display: "block", fontSize: "0.82rem", color: "#FFFFFF", lineHeight: 1.05 }}>Pulse</strong>
+                          <span style={{ fontSize: "0.62rem", color: "#9CBAB0" }}>{win.role}</span>
                         </div>
                       </div>
-                    )}
+                      <div style={{ display: "grid", gap: "0.18rem", fontSize: "0.7rem" }}>
+                        {win.sidebarItems.map((n, i) => (
+                          <div
+                            key={n}
+                            style={{
+                              padding: "0.3rem 0.45rem",
+                              borderRadius: 5,
+                              background: i === win.activeNavIdx ? "rgba(23,107,97,0.68)" : "transparent",
+                              color: i === win.activeNavIdx ? "#FFFFFF" : "#B8CEC5",
+                              fontWeight: i === win.activeNavIdx ? 650 : 500,
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {n}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
 
-                    {/* Main Role Workspace Body */}
-                    <div style={{ padding: "0.95rem 1.05rem", display: "grid", gap: "0.75rem", alignContent: "start" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", borderBottom: "1px solid #E2EAE5", paddingBottom: "0.55rem" }}>
+                    {/* Distinct Role-Specific Workspace Body */}
+                    <div style={{ padding: "0.9rem 1rem", display: "grid", gap: "0.68rem", alignContent: "start" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", borderBottom: "1px solid #E2EAE5", paddingBottom: "0.45rem" }}>
                         <div>
-                          <strong style={{ display: "block", fontSize: "0.94rem", color: "#0D2622" }}>{win.role} · {win.title}</strong>
-                          <span style={{ fontSize: "0.74rem", color: "#45584F" }}>{win.commitment}</span>
+                          <strong style={{ display: "block", fontSize: "0.92rem", color: "#0D2622" }}>{win.title}</strong>
+                          <span style={{ fontSize: "0.72rem", color: "#45584F" }}>{win.commitment}</span>
                         </div>
                         {isFront ? (
-                          <span style={{ padding: "0.2rem 0.55rem", borderRadius: 5, background: "#ECF5F1", color: "#094A43", fontSize: "0.74rem", fontWeight: 700 }}>
+                          <span style={{ padding: "0.18rem 0.52rem", borderRadius: 5, background: "#ECF5F1", color: "#094A43", fontSize: "0.72rem", fontWeight: 700 }}>
                             Focused
                           </span>
                         ) : (
-                          <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#094A43" }}>
-                            Select →
-                          </span>
+                          <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#094A43" }}>Select →</span>
                         )}
                       </div>
 
-                      <div style={{ padding: "0.65rem 0.8rem", borderRadius: 8, background: "#ECF5F1", border: "1px solid #B9DCCE", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.3rem" }}>
-                        <span style={{ fontSize: "0.75rem", color: "#354940" }}>{win.focusMetricLabel}</span>
-                        <strong style={{ fontSize: "0.92rem", color: "#094A43" }}>{win.focusMetricValue}</strong>
+                      {/* Role-Specific Miniature Visualization */}
+                      {win.id === "leadership" && (
+                        <svg viewBox="0 0 260 66" width="100%" aria-hidden="true">
+                          <line x1={12} y1={52} x2={248} y2={52} stroke="#DCE4DE" />
+                          <path d="M 16 44 L 68 38 L 122 30 L 178 24 L 236 16" fill="none" stroke="#0B6158" strokeWidth={2.2} />
+                          {[16, 68, 122, 178, 236].map((x, i) => (
+                            <circle key={x} cx={x} cy={[44, 38, 30, 24, 16][i]} r={3} fill="#FFFFFF" stroke="#0B6158" strokeWidth={2} />
+                          ))}
+                          <text x={16} y={62} fontSize="8" fill="#45584F">85% SLA</text>
+                          <text x={215} y={13} fontSize="8" fill="#0B6158" fontWeight="700">98.4%</text>
+                        </svg>
+                      )}
+
+                      {win.id === "ops-lead" && (
+                        <svg viewBox="0 0 340 72" width="100%" aria-hidden="true">
+                          {[35, 42, 48, 52, 56, 60].map((h, i) => (
+                            <g key={i}>
+                              <rect x={16 + i * 52} y={60 - h} width={28} height={h} rx={2.5} fill={i === 5 ? "#7AC1A7" : "#0D4B43"} />
+                              <text x={30 + i * 52} y={70} fontSize="8" fill="#45584F" textAnchor="middle">
+                                {["Mar 3", "Mar 10", "Mar 17", "Mar 24", "Mar 31", "Apr 13"][i]}
+                              </text>
+                            </g>
+                          ))}
+                          <path d="M 30 34 L 82 28 L 134 22 L 186 18 L 238 14 L 290 10" fill="none" stroke="#0B6158" strokeWidth={1.8} />
+                        </svg>
+                      )}
+
+                      {win.id === "senior-op" && (
+                        <svg viewBox="0 0 260 66" width="100%" aria-hidden="true">
+                          {[28, 34, 42, 48].map((h, i) => (
+                            <rect key={i} x={24 + i * 56} y={56 - h} width={32} height={h} rx={2.5} fill="#0B6158" />
+                          ))}
+                          <text x={130} y={64} fontSize="8" fill="#45584F" textAnchor="middle">Team weekly throughput</text>
+                        </svg>
+                      )}
+
+                      {win.id === "operator" && (
+                        <div style={{ padding: "0.48rem 0.65rem", borderRadius: 7, background: "#FDF4E4", border: "1px solid #E0B677", fontSize: "0.74rem", color: "#6D4110", fontWeight: 600 }}>
+                          Rule v3.2 §4.3 active · Hold ₹500 freight for L2 approval
+                        </div>
+                      )}
+
+                      <div style={{ padding: "0.52rem 0.72rem", borderRadius: 8, background: "#ECF5F1", border: "1px solid #B9DCCE", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.3rem" }}>
+                        <span style={{ fontSize: "0.74rem", color: "#354940" }}>{win.focusMetricLabel}</span>
+                        <strong style={{ fontSize: "0.88rem", color: "#094A43" }}>{win.focusMetricValue}</strong>
                       </div>
 
-                      <div style={{ display: "grid", gridTemplateColumns: isFront ? "repeat(3, minmax(0, 1fr))" : "1fr", gap: "0.55rem" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: isFront ? "repeat(3, minmax(0, 1fr))" : "1fr", gap: "0.5rem" }}>
                         {win.highlights.slice(0, isFront ? 3 : 2).map(([label, desc]) => (
-                          <div key={label} style={{ padding: "0.62rem 0.72rem", borderRadius: 7, background: "#FAFBF9", border: "1px solid #DCE4DE" }}>
-                            <strong style={{ display: "block", fontSize: "0.78rem", color: "#0D2622" }}>{label}</strong>
-                            <span style={{ display: "block", marginTop: "0.2rem", fontSize: "0.74rem", color: "#45584F", lineHeight: 1.38 }}>{desc}</span>
+                          <div key={label} style={{ padding: "0.52rem 0.65rem", borderRadius: 7, background: "#FAFBF9", border: "1px solid #DCE4DE" }}>
+                            <strong style={{ display: "block", fontSize: "0.76rem", color: "#0D2622" }}>{label}</strong>
+                            <span style={{ display: "block", marginTop: "0.15rem", fontSize: "0.72rem", color: "#45584F", lineHeight: 1.35 }}>{desc}</span>
                           </div>
                         ))}
                       </div>
 
                       {isFront && (
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", color: "#354940", marginTop: "0.15rem" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.78rem", color: "#354940" }}>
                           {win.id === "senior-op" ? (
-                            <ShieldAlert size={15} color="#9E5E16" aria-hidden="true" />
+                            <ShieldAlert size={14} color="#9E5E16" aria-hidden="true" />
                           ) : (
-                            <CheckCircle2 size={15} color="#0B6158" aria-hidden="true" />
+                            <CheckCircle2 size={14} color="#0B6158" aria-hidden="true" />
                           )}
                           <span>{win.note}</span>
                         </div>
@@ -344,14 +391,14 @@ export function PulseRolePerspectives() {
               border: "1px solid #D5E0D9",
               padding: "0.75rem 1rem",
               display: "grid",
-              gridTemplateColumns: "1.15fr repeat(4, minmax(0, 1fr))",
+              gridTemplateColumns: "1.1fr repeat(4, minmax(0, 1fr))",
               gap: "0.65rem",
               alignItems: "stretch",
             }}
           >
             <div style={{ padding: "0.35rem 0.5rem", display: "grid", alignContent: "center" }}>
-              <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0B6158", textTransform: "uppercase" }}>Shared commitment</span>
-              <strong style={{ fontSize: "0.84rem", color: "#0D2622", marginTop: "0.15rem" }}>Invoice Matching · 1,200 u</strong>
+              <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0B6158", textTransform: "uppercase" }}>The same commitment</span>
+              <strong style={{ fontSize: "0.84rem", color: "#0D2622", marginTop: "0.15rem" }}>Process 1,200 invoices</strong>
             </div>
             {ROLES.map((r) => {
               const Icon = r.Icon;

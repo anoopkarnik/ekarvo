@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowUpRight, CheckCircle2, FileCheck2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, CheckCircle2, FileText, ShieldCheck } from "lucide-react";
 import { DriveMechanismExample } from "@/components/landing/ekarvo/editorial/DriveMechanismExample";
 
 type TraceId = "supplier-po" | "subtotal" | "freight-gate";
@@ -10,41 +10,41 @@ type TraceId = "supplier-po" | "subtotal" | "freight-gate";
 const TRACES: readonly {
   id: TraceId;
   requirementTitle: string;
-  policyRef: string;
-  executionStep: string;
-  executionTime: string;
+  requirementSub: string;
+  observedTitle: string;
+  observedSub: string;
   evidenceTitle: string;
-  evidenceBody: string;
+  evidenceSub: string;
   isException: boolean;
 }[] = [
   {
     id: "supplier-po",
-    requirementTitle: "Verify Supplier GSTIN & PO reference",
-    policyRef: "Invoice matching v3.2 · Rule §3.4",
-    executionStep: "Cross-checked GSTIN 29AABCN1123F1ZK against vendor master for PO-8841.",
-    executionTime: "09:14:03 IST · Clear",
-    evidenceTitle: "PO #PO-8841 Registry Match",
-    evidenceBody: "Confirmed exact match between supplier tax record and approved vendor schedule.",
+    requirementTitle: "Match supplier",
+    requirementSub: "Northstar Logistics",
+    observedTitle: "Supplier verified",
+    observedSub: "Matches purchase order",
+    evidenceTitle: "Purchase order",
+    evidenceSub: "PO-8841 · supplier field",
     isException: false,
   },
   {
     id: "subtotal",
-    requirementTitle: "Confirm unit rate & ₹48,000 base total",
-    policyRef: "Invoice matching v3.2 · Rule §3.8",
-    executionStep: "Compared 1 unit Transportation @ ₹48,000 against approved PO line item.",
-    executionTime: "09:14:04 IST · 0.0% delta",
-    evidenceTitle: "Line-Item Tolerance Log #VAL-8841",
-    evidenceBody: "0.0% price variance within ±2.0% ceiling; base portion staged safely.",
+    requirementTitle: "Match approved amount",
+    requirementSub: "₹48,000",
+    observedTitle: "Base amount verified",
+    observedSub: "Invoice and PO agree",
+    evidenceTitle: "Invoice + purchase order",
+    evidenceSub: "Line-item amount comparison",
     isException: false,
   },
   {
     id: "freight-gate",
-    requirementTitle: "Hold unlisted ₹500 freight surcharge for L2 review",
-    policyRef: "Invoice matching v3.2 · Rule §4.3",
-    executionStep: "Detected unlisted ₹500 freight surcharge and paused ledger posting prior to approval.",
-    executionTime: "09:14:05 IST · Paused at L2 gate",
-    evidenceTitle: "Exception Dossier #INV-4082 + GRN-408",
-    evidenceBody: "Carrier dispatch receipt GRN-408 attached for Financial Controller / Operations Lead review.",
+    requirementTitle: "Review unlisted freight",
+    requirementSub: "₹500 additional charge",
+    observedTitle: "Posting held",
+    observedSub: "Awaiting authorized review",
+    evidenceTitle: "Review decision",
+    evidenceSub: "Pending · no posting receipt",
     isException: true,
   },
 ] as const;
@@ -54,171 +54,288 @@ export function DriveVerificationWorkspace() {
   const [exceptionOpen, setExceptionOpen] = useState(true);
   const [resolution, setResolution] = useState<"pending" | "approved" | "returned">("pending");
 
-  const activeTrace = TRACES.find((t) => t.id === selectedId) ?? TRACES[2]!;
-
   return (
     <section className="ek-band-ivory" id="verify-invoice" aria-labelledby="drive-verify-heading">
       <div className="ed-wrap" style={{ display: "grid", gap: "3.25rem" }}>
-        {/* Three-Pane Traceability Workspace */}
+        {/* Connected 3-Column Traceability Matrix (Ref 10) */}
         <div style={{ display: "grid", gap: "1.65rem" }}>
           <div className="ed-detail-section-intro" style={{ marginBlockEnd: 0 }}>
             <div>
               <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#0B6158" }}>
-                VERIFICATION &amp; AUDIT TRAIL
+                OUTCOME ASSURANCE
               </span>
               <h2 id="drive-verify-heading" style={{ marginTop: "0.35rem" }}>
-                Intelligence that verifies its work.
+                Done is not the same as verified.
               </h2>
             </div>
             <p>
-              Select a requirement to see how it was checked and what evidence supports it. This example has no posting receipt.
+              Connect every outcome to its requirements, observed actions and supporting evidence. No accepted outcome until the required evidence exists.
             </p>
           </div>
 
-          <div className="pd-three-pane">
-            {/* Pane 1: Business Requirement */}
-            <div style={{ background: "#FFFFFF", borderRadius: 11, border: "1px solid #C5D4CC", padding: "1rem", display: "grid", gap: "0.6rem", alignContent: "start" }}>
-              <strong style={{ fontSize: "0.875rem", color: "#0B6158", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                1 · Business requirement
-              </strong>
-              {TRACES.map((t) => {
-                const active = t.id === selectedId;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setSelectedId(t.id)}
-                    aria-pressed={active}
-                    style={{
-                      textAlign: "left",
-                      padding: "0.75rem 0.85rem",
-                      borderRadius: 8,
-                      border: `1.5px solid ${active ? "#0B6158" : "#DCE4DE"}`,
-                      background: active ? "#ECF5F1" : "#FAFBF9",
-                      cursor: "pointer",
-                      display: "grid",
-                      gap: "0.18rem",
-                    }}
-                  >
-                    <strong style={{ fontSize: "0.85rem", color: "#0D2622" }}>{t.requirementTitle}</strong>
-                    <span style={{ fontSize: "0.75rem", color: "#45584F" }}>{t.policyRef}</span>
-                  </button>
-                );
-              })}
+          <div
+            style={{
+              background: "#FFFFFF",
+              borderRadius: 13,
+              border: "1px solid #C5D4CC",
+              boxShadow: "0 24px 60px rgba(13, 38, 34, 0.09)",
+              overflow: "hidden",
+            }}
+          >
+            {/* Dark-Emerald Card Header */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.5rem 1rem",
+                padding: "0.85rem 1.25rem",
+                background: "#0D2622",
+                color: "#FFFFFF",
+              }}
+            >
+              <strong style={{ fontSize: "0.98rem" }}>Invoice INV-4082 / Evidence review</strong>
+              <span
+                style={{
+                  padding: "0.22rem 0.72rem",
+                  borderRadius: 999,
+                  background: resolution === "approved" ? "rgba(143, 226, 196, 0.2)" : "rgba(197, 126, 34, 0.3)",
+                  color: resolution === "approved" ? "#8FE2C4" : "#F6D49B",
+                  fontSize: "0.78rem",
+                  fontWeight: 680,
+                }}
+              >
+                {resolution === "approved"
+                  ? "Approval previewed · receipt still required"
+                  : resolution === "returned"
+                    ? "Return previewed · posting held"
+                    : "Approval pending"}
+              </span>
             </div>
 
-            {/* Pane 2: Observed Execution */}
-            <div style={{ background: "#FFFFFF", borderRadius: 11, border: "1px solid #C5D4CC", padding: "1rem", display: "grid", gap: "0.75rem", alignContent: "start" }}>
-              <strong style={{ fontSize: "0.875rem", color: "#0B6158", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                2 · Observed execution
-              </strong>
-              <div style={{ padding: "0.9rem", borderRadius: 9, background: activeTrace.isException && resolution === "pending" ? "#FDF4E4" : "#FAFBF9", border: `1px solid ${activeTrace.isException && resolution === "pending" ? "#C57E22" : "#DCE4DE"}`, display: "grid", gap: "0.45rem" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.82rem", fontWeight: 700, color: activeTrace.isException && resolution === "pending" ? "#7D4B10" : "#0B6158" }}>
-                  {activeTrace.isException && resolution === "pending" ? (
-                    <AlertTriangle size={15} aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 size={15} aria-hidden="true" />
-                  )}
-                  <span>{activeTrace.executionTime}</span>
-                </div>
-                <p style={{ margin: 0, fontSize: "0.85rem", color: "#0D2622", lineHeight: 1.45 }}>
-                  {activeTrace.executionStep}
-                </p>
+            <div style={{ padding: "clamp(1.1rem, 2.5vw, 1.55rem)", display: "grid", gap: "1rem" }}>
+              {/* Column Headers (Desktop) */}
+              <div
+                className="pd-desktop-only"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 48px 1fr 48px 1fr",
+                  fontSize: "0.88rem",
+                  fontWeight: 700,
+                  color: "#0D2622",
+                }}
+              >
+                <span>Business requirements</span>
+                <span aria-hidden="true" />
+                <span>Observed execution</span>
+                <span aria-hidden="true" />
+                <span>Supporting evidence</span>
               </div>
 
-              {activeTrace.isException && (
-                <div style={{ borderTop: "1px solid #E5ECE8", paddingTop: "0.65rem", display: "grid", gap: "0.55rem" }}>
-                  <button
-                    type="button"
-                    onClick={() => setExceptionOpen((o) => !o)}
-                    style={{
-                      width: "fit-content",
-                      padding: "0.42rem 0.8rem",
-                      borderRadius: 6,
-                      border: "1px solid #C57E22",
-                      background: "#FDF4E4",
-                      color: "#7D4B10",
-                      fontSize: "0.8rem",
-                      fontWeight: 650,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {exceptionOpen ? "Hide exception inspector" : "Inspect unresolved ₹500 exception"}
-                  </button>
+              {/* 3 Connected Traceability Rows */}
+              <div style={{ display: "grid", gap: "0.7rem" }}>
+                {TRACES.map((row) => {
+                  const selected = row.id === selectedId;
+                  const isAmber = row.isException && resolution === "pending";
+                  const borderCol = isAmber ? "#C57E22" : selected ? "#0B6158" : "#C5D4CC";
+                  const bgCol = isAmber ? "#F9ECD6" : selected ? "#E7F4EE" : "#EFF5F1";
+                  const strokeCol = isAmber ? "#C57E22" : "#78A894";
 
-                  {exceptionOpen && (
-                    <div style={{ padding: "0.85rem", borderRadius: 8, background: "#0D2622", color: "#FFFFFF", display: "grid", gap: "0.55rem" }}>
-                      <strong style={{ fontSize: "0.85rem", color: "#8FE2C4" }}>Exception Review Options · INV-4082</strong>
-                      <span style={{ fontSize: "0.78rem", color: "#C6D9D0" }}>
-                        Carrier receipt GRN-408 supports the ₹500 dispatch fee under Rule §4.3.
-                      </span>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
-                        <button
-                          type="button"
-                          onClick={() => setResolution("approved")}
-                          style={{
-                            padding: "0.38rem 0.72rem",
-                            borderRadius: 6,
-                            border: "none",
-                            background: "#8FE2C4",
-                            color: "#0D2622",
-                            fontSize: "0.78rem",
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          {resolution === "approved" ? "Approval previewed" : "Preview approval"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setResolution("returned")}
-                          style={{
-                            padding: "0.38rem 0.72rem",
-                            borderRadius: 6,
-                            border: "1px solid rgba(255,255,255,0.3)",
-                            background: "transparent",
-                            color: "#FFFFFF",
-                            fontSize: "0.78rem",
-                            fontWeight: 600,
-                            cursor: "pointer",
-                          }}
-                        >
-                          {resolution === "returned" ? "Return previewed" : "Preview return"}
-                        </button>
+                  return (
+                    <div
+                      key={row.id}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                        gap: "0.55rem",
+                        alignItems: "center",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(row.id)}
+                        aria-pressed={selected}
+                        style={{
+                          textAlign: "left",
+                          padding: "0.78rem 0.9rem",
+                          borderRadius: 9,
+                          border: `1.5px solid ${borderCol}`,
+                          background: bgCol,
+                          cursor: "pointer",
+                          display: "grid",
+                          gap: "0.14rem",
+                        }}
+                      >
+                        <strong style={{ fontSize: "0.88rem", color: "#0D2622" }}>{row.requirementTitle}</strong>
+                        <span style={{ fontSize: "0.78rem", color: "#45584F" }}>{row.requirementSub}</span>
+                      </button>
+
+                      <div
+                        style={{
+                          padding: "0.78rem 0.9rem",
+                          borderRadius: 9,
+                          border: `1.5px solid ${borderCol}`,
+                          background: bgCol,
+                          display: "grid",
+                          gap: "0.14rem",
+                          position: "relative",
+                        }}
+                      >
+                        <strong style={{ fontSize: "0.88rem", color: "#0D2622", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                          {isAmber ? (
+                            <AlertTriangle size={14} color="#8A5311" aria-hidden="true" />
+                          ) : (
+                            <CheckCircle2 size={14} color="#0B6158" aria-hidden="true" />
+                          )}
+                          <span>{row.observedTitle}</span>
+                        </strong>
+                        <span style={{ fontSize: "0.78rem", color: "#45584F" }}>{row.observedSub}</span>
+                      </div>
+
+                      <div
+                        style={{
+                          padding: "0.78rem 0.9rem",
+                          borderRadius: 9,
+                          border: `1.5px solid ${borderCol}`,
+                          background: isAmber ? "#F9ECD6" : "#FFFFFF",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.65rem",
+                          boxShadow: `inset 3px 0 0 ${strokeCol}`,
+                        }}
+                      >
+                        <FileText size={18} color={isAmber ? "#8A5311" : "#0B6158"} style={{ flexShrink: 0 }} aria-hidden="true" />
+                        <div>
+                          <strong style={{ display: "block", fontSize: "0.88rem", color: "#0D2622" }}>{row.evidenceTitle}</strong>
+                          <span style={{ fontSize: "0.78rem", color: "#45584F" }}>
+                            {row.isException && resolution !== "pending"
+                              ? resolution === "approved"
+                                ? "Approval previewed · ledger receipt still required"
+                                : "Return previewed · posting stays on hold"
+                              : row.evidenceSub}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  )}
+                  );
+                })}
+              </div>
+
+              {/* Interactive Exception Review Controls */}
+              {exceptionOpen && (
+                <div
+                  style={{
+                    padding: "0.9rem 1rem",
+                    borderRadius: 9,
+                    background: "#0D2622",
+                    color: "#FFFFFF",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "0.75rem",
+                  }}
+                >
+                  <div>
+                    <strong style={{ display: "block", fontSize: "0.88rem", color: "#8FE2C4" }}>
+                      Unresolved Exception · INV-4082 (+₹500 freight)
+                    </strong>
+                    <span style={{ fontSize: "0.78rem", color: "#C6D9D0" }}>
+                      Carrier receipt GRN-408 supports the ₹500 dispatch fee under Rule §4.3.
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+                    <button
+                      type="button"
+                      onClick={() => setResolution("approved")}
+                      style={{
+                        minHeight: 40,
+                        padding: "0.42rem 0.85rem",
+                        borderRadius: 6,
+                        border: "none",
+                        background: "#8FE2C4",
+                        color: "#0D2622",
+                        fontSize: "0.8rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {resolution === "approved" ? "Approval previewed" : "Preview approval"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setResolution("returned")}
+                      style={{
+                        minHeight: 40,
+                        padding: "0.42rem 0.85rem",
+                        borderRadius: 6,
+                        border: "1px solid rgba(255,255,255,0.34)",
+                        background: "transparent",
+                        color: "#FFFFFF",
+                        fontSize: "0.8rem",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {resolution === "returned" ? "Return previewed" : "Preview return"}
+                    </button>
+                  </div>
                 </div>
               )}
-            </div>
 
-            {/* Pane 3: Supporting Evidence */}
-            <div style={{ background: "#FFFFFF", borderRadius: 11, border: "1px solid #C5D4CC", padding: "1rem", display: "grid", gap: "0.75rem", alignContent: "start" }}>
-              <strong style={{ fontSize: "0.875rem", color: "#0B6158", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                3 · Supporting evidence
-              </strong>
-              <div style={{ padding: "0.9rem", borderRadius: 9, background: "#ECF5F1", border: "1px solid #0B6158", display: "grid", gap: "0.45rem" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 700, color: "#0D2622", fontSize: "0.9rem" }}>
-                  <FileCheck2 size={16} color="#0B6158" aria-hidden="true" />
-                  <span>{activeTrace.evidenceTitle}</span>
+              {resolution !== "pending" && (
+                <div role="status" style={{ fontSize: "0.84rem", fontWeight: 680, color: "#0B6158" }}>
+                  {resolution === "approved"
+                    ? "An approval would allow posting. A matching ledger receipt would still be required."
+                    : "A return would send the case back for an amended purchase order. Posting stays on hold."}
                 </div>
-                <p style={{ margin: 0, fontSize: "0.84rem", color: "#102F29", lineHeight: 1.45 }}>
-                  {activeTrace.evidenceBody}
+              )}
+
+              {/* Bottom Open Exception Status Bar */}
+              <div
+                style={{
+                  padding: "0.78rem 1rem",
+                  borderRadius: 8,
+                  background: "#F4E9D7",
+                  borderInlineStart: "3px solid #A46725",
+                  color: "#543819",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "0.65rem",
+                }}
+              >
+                <p style={{ margin: 0, fontSize: "0.88rem" }}>
+                  <strong>2 of 3 requirements verified.</strong> The invoice remains open until an authorized decision is recorded.
                 </p>
-                {activeTrace.isException && resolution !== "pending" && (
-                  <div role="status" style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0B6158", borderTop: "1px solid #BFD0C6", paddingTop: "0.4rem" }}>
-                    {resolution === "approved" ? "An approval would allow posting. A matching ledger receipt would still be required." : "A return would send the case back for an amended purchase order. Posting stays on hold."}
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedId("freight-gate");
+                    setExceptionOpen((o) => !o);
+                  }}
+                  style={{
+                    minHeight: 40,
+                    padding: "0.42rem 0.9rem",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#0B6158",
+                    color: "#FFFFFF",
+                    fontSize: "0.82rem",
+                    fontWeight: 650,
+                    cursor: "pointer",
+                  }}
+                >
+                  {exceptionOpen ? "Hide exception" : "Inspect exception →"}
+                </button>
               </div>
             </div>
           </div>
-          <p style={{ padding: "0.75rem 1rem", margin: 0, borderInlineStart: "3px solid #a46725", background: "#f4e9d7", color: "#543819" }}>
-            <strong>2 of 3 requirements verified.</strong> The freight exception stays open pending an authorized decision and matching evidence.
-          </p>
         </div>
 
-        {/* Preserved Governance Mechanism Selector (#capabilities for E2E parity) */}
+        {/* Governance Mechanism Selector (#capabilities preserved for E2E & unit test parity) */}
         <div
           className="ed-rule ed-example-split"
           id="capabilities"

@@ -7,7 +7,7 @@ import { ArrowRight, ArrowUpRight, CheckCircle2, ShieldCheck } from "lucide-reac
 import { evaluateLab, type LabApprovals, type LabBase, type LabParams } from "@/lib/pulse/decision-lab";
 import { DemoLink } from "@/components/landing/ekarvo/editorial/Editorial";
 
-// Calibrated Pulse portfolio scenario grounded in validated evaluateLab engine
+// Calibrated Pulse portfolio scenario grounded in validated evaluateLab engine (INR unit economics)
 const LAB_PARAMS: LabParams = {
   headcount: 14,
   hours: 37.5,
@@ -38,6 +38,50 @@ const LAB_APPROVALS: LabApprovals = {
   qualityCost: 0,
 };
 
+type CommitmentPlanId = "current" | "reallocate" | "combined";
+
+const COMMITMENT_PLANS: readonly {
+  id: CommitmentPlanId;
+  label: string;
+  sub: string;
+  planned: number;
+  staff: number;
+  eligible: number;
+  gapText: string;
+  note: string;
+}[] = [
+  {
+    id: "current",
+    label: "Keep the current plan",
+    sub: "No additional capacity",
+    planned: 1000,
+    staff: 0,
+    eligible: 0,
+    gapText: "200 short",
+    note: "Current team covers 1,000 invoices, leaving 200 invoices beyond existing plan.",
+  },
+  {
+    id: "reallocate",
+    label: "Reallocate qualified staff",
+    sub: "120 additional invoices",
+    planned: 1120,
+    staff: 120,
+    eligible: 0,
+    gapText: "80 short",
+    note: "Adds 120 invoices only after verifying donor queues maintain their protected floor.",
+  },
+  {
+    id: "combined",
+    label: "Combine people + automation",
+    sub: "120 reassigned + 80 eligible",
+    planned: 1200,
+    staff: 120,
+    eligible: 80,
+    gapText: "0 planned gap",
+    note: "Requires confirmed staff availability, donor floor headroom and approved automation eligibility.",
+  },
+] as const;
+
 type ResponseId = "reallocate" | "overtime" | "schedule" | "hybrid";
 
 const RESPONSES: readonly {
@@ -64,7 +108,7 @@ const RESPONSES: readonly {
     desc: "Approve +2 targeted overtime hours on primary queue; donor team keeps 100% of original pool.",
     scenario: { staff: 0, overtime: 2, scheduleShiftUnits: 0, hybridAutomationUnits: 0 },
     staffMove: "0 donor transfers · +2h targeted OT",
-    scheduleNote: "Same-day SLA preserved at 1.5x labor cost",
+    scheduleNote: "Same-day SLA preserved at 1.5x labor rate",
     hybridNote: "Human-led overtime coverage",
   },
   {
@@ -79,19 +123,21 @@ const RESPONSES: readonly {
   {
     id: "hybrid",
     label: "Evaluate hybrid delivery",
-    desc: "Pair 2 flex operators with Drive straight-through verification on routine items.",
+    desc: "Pair 2 flex operators with Drive rule-eligible matching on 80 deterministic items.",
     scenario: { staff: 2, overtime: 0, scheduleShiftUnits: 0, hybridAutomationUnits: 314 },
-    staffMove: "+2 flex staff · Drive straight-through rules",
-    scheduleNote: "All 2,871 items cleared inside cutoff",
+    staffMove: "+2 flex staff · Drive matching rules",
+    scheduleNote: "Planned cover contingent on rule sign-off",
     hybridNote: "Automated checks handle deterministic matches",
   },
 ] as const;
 
 export function PulseDecisionLab() {
+  const [commitmentPlanId, setCommitmentPlanId] = useState<CommitmentPlanId>("combined");
   const [selectedId, setSelectedId] = useState<ResponseId>("reallocate");
   const [leaveResponse, setLeaveResponse] = useState<"reassign" | "overtime">("reassign");
   const prefersReduced = useReducedMotion() ?? false;
 
+  const activeCommitment = COMMITMENT_PLANS.find((p) => p.id === commitmentPlanId) ?? COMMITMENT_PLANS[2]!;
   const current = RESPONSES.find((r) => r.id === selectedId) ?? RESPONSES[0]!;
 
   const evaluation = evaluateLab(LAB_PARAMS, LAB_BASE, LAB_APPROVALS, {
@@ -107,17 +153,26 @@ export function PulseDecisionLab() {
     Math.round(evaluation.result.capacity + current.scenario.hybridAutomationUnits),
   );
   const effectiveDemand = Math.round(evaluation.result.demand - current.scenario.scheduleShiftUnits);
-  const serviceRiskPct = ((100 * effectiveGap) / Math.max(1, effectiveDemand)).toFixed(1);
+  const serviceRiskPct =
+    effectiveGap === 0
+      ? "Conditional"
+      : `${((100 * effectiveGap) / Math.max(1, effectiveDemand)).toFixed(1)}%`;
+
+  // Strictly consistent Indian Rupee (₹) commercial framing
   const incrementalCost =
     evaluation.incrementalCost + (current.scenario.hybridAutomationUnits > 0 ? 1150 : 0);
   const contributionDelta =
     current.id === "hybrid"
-      ? "+₹4,820 net gain"
-      : incrementalCost === 0
-        ? "₹0 extra cash cost"
-        : `+$${incrementalCost.toLocaleString()} incremental`;
+      ? "+₹1.96L planned lift"
+      : current.id === "reallocate"
+        ? `+₹${incrementalCost.toLocaleString("en-IN")} transfer cost`
+        : current.id === "overtime"
+          ? `+₹${incrementalCost.toLocaleString("en-IN")} overtime cost`
+          : `+₹${incrementalCost.toLocaleString("en-IN")} phased cost`;
 
-  const movedUnits = Math.round(evaluation.result.capacity - evaluation.baseline.capacity + current.scenario.hybridAutomationUnits);
+  const movedUnits = Math.round(
+    evaluation.result.capacity - evaluation.baseline.capacity + current.scenario.hybridAutomationUnits,
+  );
 
   return (
     <section
@@ -125,17 +180,17 @@ export function PulseDecisionLab() {
       id="workflow-example"
       aria-labelledby="decision-lab-heading"
     >
-      <div className="ed-wrap" style={{ display: "grid", gap: "2rem" }}>
+      <div className="ed-wrap" style={{ display: "grid", gap: "1.85rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem 2rem" }}>
-          <div style={{ maxWidth: "42rem" }}>
+          <div style={{ maxWidth: "44rem" }}>
             <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#98C8B8" }}>
-              PULSE DECISION LAB
+              DECISION LABORATORY
             </span>
             <h2 id="decision-lab-heading" style={{ marginTop: "0.45rem", marginBottom: "0.45rem" }}>
-              See the consequences before making the decision.
+              Can we take on 200 more invoices?
             </h2>
             <p style={{ margin: 0, maxWidth: "56ch" }}>
-              Compare operational responses against validated demand, donor protection limits, service exposure and contribution before approving any move.
+              Compare delivery options against validated demand, donor protection limits, service exposure and INR contribution before committing to additional work.
             </p>
           </div>
           <Link
@@ -155,7 +210,146 @@ export function PulseDecisionLab() {
           </Link>
         </div>
 
-        {/* Main Scenario Laboratory */}
+        {/* Benchmark Card (Ref 06): 1,000 -> 1,120 -> 1,200 Planned Comparison */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            color: "#0D2622",
+            borderRadius: 12,
+            border: "1px solid #C5D4CC",
+            boxShadow: "0 24px 56px rgba(3, 12, 10, 0.35)",
+            padding: "clamp(1.1rem, 2.5vw, 1.65rem)",
+            display: "grid",
+            gap: "1.15rem",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "0.5rem" }}>
+            <strong style={{ fontSize: "1.02rem", color: "#0D2622" }}>Next week · Invoice matching</strong>
+            <span style={{ fontSize: "0.8125rem", color: "#45584F" }}>Example planning scenario (1,200-invoice commitment)</span>
+          </div>
+
+          <div className="pd-split-sidebar">
+            <div style={{ display: "grid", gap: "0.55rem" }}>
+              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#45584F", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                Choose a response
+              </span>
+              {COMMITMENT_PLANS.map((plan) => {
+                const active = plan.id === commitmentPlanId;
+                return (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCommitmentPlanId(plan.id)}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "0.6rem",
+                      padding: "0.75rem 0.9rem",
+                      borderRadius: 9,
+                      border: `1.5px solid ${active ? "#0B6158" : "#DCE4DE"}`,
+                      background: active ? "#ECF5F1" : "#FAFBF9",
+                      textAlign: "left",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 16,
+                        height: 16,
+                        marginTop: 2,
+                        borderRadius: 999,
+                        border: `1.5px solid ${active ? "#0B6158" : "#8FA59A"}`,
+                        background: active ? "#0B6158" : "#FFFFFF",
+                        display: "grid",
+                        placeItems: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {active && <i style={{ width: 6, height: 6, borderRadius: 999, background: "#FFFFFF" }} />}
+                    </span>
+                    <span>
+                      <strong style={{ display: "block", fontSize: "0.9rem", color: "#0D2622" }}>{plan.label}</strong>
+                      <span style={{ fontSize: "0.78rem", color: "#45584F" }}>{plan.sub}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "grid", gap: "0.85rem", alignContent: "start" }}>
+              <strong style={{ fontSize: "0.95rem", color: "#0D2622" }}>
+                Capacity against the 1,200-invoice commitment
+              </strong>
+              <div style={{ display: "grid", gap: "0.65rem" }}>
+                {COMMITMENT_PLANS.map((row) => {
+                  const selected = row.id === commitmentPlanId;
+                  return (
+                    <div
+                      key={row.id}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(120px, 145px) minmax(0, 1fr) 105px",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                      }}
+                    >
+                      <span style={{ fontSize: "0.84rem", fontWeight: selected ? 700 : 560, color: selected ? "#0D2622" : "#374940" }}>
+                        {row.id === "current" ? "Current capacity" : row.id === "reallocate" ? "Reallocate staff" : "Combined plan"}
+                      </span>
+                      <div style={{ height: 18, borderRadius: 5, background: "#F3E8D4", overflow: "hidden", display: "flex", opacity: selected ? 1 : 0.78 }}>
+                        <div style={{ width: `${(1000 / 1200) * 100}%`, background: "#0B6158" }} />
+                        {row.staff > 0 && (
+                          <div style={{ width: `${(row.staff / 1200) * 100}%`, background: "#78B397" }} />
+                        )}
+                        {row.eligible > 0 && (
+                          <div style={{ width: `${(row.eligible / 1200) * 100}%`, background: "#B7DACB" }} />
+                        )}
+                      </div>
+                      <strong style={{ fontSize: "0.82rem", color: row.id === "combined" ? "#0B6158" : "#6B3D08", textAlign: "right" }}>
+                        {row.gapText}
+                      </strong>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", borderTop: "1px solid #DCE4DE", paddingTop: "0.75rem" }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: "0.55rem" }}>
+                    <strong style={{ fontSize: "1.85rem", color: "#0D2622", fontVariantNumeric: "tabular-nums" }}>
+                      {activeCommitment.planned.toLocaleString()}
+                    </strong>
+                    <span style={{ fontSize: "0.95rem", color: "#45584F", fontWeight: 600 }}>invoices planned</span>
+                  </div>
+                  <p style={{ margin: "0.2rem 0 0", fontSize: "0.8rem", color: "#45584F" }}>
+                    {activeCommitment.note}
+                  </p>
+                </div>
+                <Link
+                  href="/landing/demo#operations"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                    padding: "0.55rem 0.95rem",
+                    borderRadius: 7,
+                    background: "#0B6158",
+                    color: "#FFFFFF",
+                    fontSize: "0.84rem",
+                    fontWeight: 650,
+                    textDecoration: "none",
+                  }}
+                >
+                  <span>Review assumptions</span>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Portfolio Decision Laboratory + Donor Floor Guardrail + #leave Check */}
         <div
           style={{
             background: "#FFFFFF",
@@ -167,7 +361,6 @@ export function PulseDecisionLab() {
           }}
         >
           <div className="pd-split-sidebar" style={{ padding: "clamp(1.1rem, 2.5vw, 1.75rem)" }}>
-            {/* Left 4 Response Controls */}
             <div style={{ display: "grid", gap: "0.65rem" }}>
               <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#45584F", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Choose operational response
@@ -222,9 +415,7 @@ export function PulseDecisionLab() {
               </div>
             </div>
 
-            {/* Right Synchronized Visual & Consequences Panel */}
             <div style={{ display: "grid", gap: "1rem" }}>
-              {/* Animated Capacity Flow Between Donor Pool & Receiving Queue */}
               <div
                 style={{
                   padding: "1rem 1.15rem",
@@ -244,8 +435,7 @@ export function PulseDecisionLab() {
                   </span>
                 </div>
 
-                {/* SVG Animated Transfer Flow */}
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 120px minmax(0, 1fr)", alignItems: "center", gap: "0.65rem" }}>
+                <div className="pd-flow-trio">
                   <div style={{ padding: "0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #C5D4CC" }}>
                     <div style={{ fontSize: "0.74rem", color: "#45584F", fontWeight: 600 }}>Donor pool · Claims South</div>
                     <strong style={{ display: "block", fontSize: "1.12rem", color: "#0D2622", marginTop: "0.15rem" }}>
@@ -286,12 +476,11 @@ export function PulseDecisionLab() {
                       {coveredCapacity.toLocaleString()} / {effectiveDemand.toLocaleString()} u
                     </strong>
                     <span style={{ fontSize: "0.74rem", color: effectiveGap === 0 ? "#0B6158" : "#7D4B10", fontWeight: 650 }}>
-                      {effectiveGap === 0 ? "0 u uncovered" : `${effectiveGap} u remaining`}
+                      {effectiveGap === 0 ? "0 planned gap (contingent)" : `${effectiveGap} u remaining`}
                     </span>
                   </div>
                 </div>
 
-                {/* Live Capacity Bar */}
                 <div style={{ display: "grid", gap: "0.35rem" }}>
                   <div style={{ height: 14, borderRadius: 7, background: "#E2EAE5", overflow: "hidden", display: "flex" }}>
                     <div
@@ -312,34 +501,35 @@ export function PulseDecisionLab() {
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#45584F" }}>
                     <span>Baseline capacity: {LAB_BASE.capacity.toLocaleString()} u</span>
                     <span>Added cover: +{movedUnits} u</span>
-                    <span>Uncovered: {effectiveGap} u</span>
+                    <span>{effectiveGap === 0 ? "Planned gap: 0 u (subject to rules)" : `Uncovered: ${effectiveGap} u`}</span>
                   </div>
                 </div>
               </div>
 
-              {/* 4 Simultaneous Outcome Metrics */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.65rem" }}>
                 <div style={{ padding: "0.8rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE" }}>
-                  <div style={{ fontSize: "0.75rem", color: "#45584F" }}>Remaining workload</div>
-                  <strong style={{ fontSize: "1.3rem", color: effectiveGap > 180 ? "#7D4B10" : "#0D2622" }}>
-                    {effectiveGap} u
+                  <div style={{ fontSize: "0.75rem", color: "#45584F" }}>Planned shortfall</div>
+                  <strong style={{ fontSize: "1.25rem", color: effectiveGap > 180 ? "#7D4B10" : "#0D2622" }}>
+                    {effectiveGap === 0 ? "0 planned" : `${effectiveGap} u`}
                   </strong>
                 </div>
                 <div style={{ padding: "0.8rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE" }}>
                   <div style={{ fontSize: "0.75rem", color: "#45584F" }}>Service exposure</div>
-                  <strong style={{ fontSize: "1.3rem", color: Number(serviceRiskPct) > 8 ? "#7D4B10" : "#0B6158" }}>
-                    {serviceRiskPct}%
+                  <strong style={{ fontSize: "1.15rem", color: effectiveGap > 240 ? "#7D4B10" : "#0B6158" }}>
+                    {serviceRiskPct}
                   </strong>
                 </div>
                 <div style={{ padding: "0.8rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE" }}>
                   <div style={{ fontSize: "0.75rem", color: "#45584F" }}>Modeled margin</div>
-                  <strong style={{ fontSize: "1.3rem", color: "#0D2622" }}>
+                  <strong style={{ fontSize: "1.25rem", color: "#0D2622" }}>
                     {evaluation.result.margin.toFixed(1)}%
                   </strong>
                 </div>
                 <div style={{ padding: "0.8rem", borderRadius: 8, background: "#ECF5F1", border: "1px solid #B9DCCE" }}>
-                  <div style={{ fontSize: "0.75rem", color: "#45584F" }}>Commercial effect</div>
-                  <strong style={{ fontSize: "1.05rem", color: "#0B6158" }}>{contributionDelta}</strong>
+                  <div style={{ fontSize: "0.75rem", color: "#45584F" }}>
+                    {current.id === "hybrid" ? "Commercial effect" : "Estimated plan cost"}
+                  </div>
+                  <strong style={{ fontSize: "1.02rem", color: "#0B6158" }}>{contributionDelta}</strong>
                 </div>
               </div>
 
@@ -364,7 +554,7 @@ export function PulseDecisionLab() {
                   </strong>
                   <span style={{ fontSize: "0.8rem", color: "#45584F" }}>
                     {leaveResponse === "reassign"
-                      ? "Reassigning qualified staff covers all 240 units while donor team keeps 60 spare units."
+                      ? "Reassigning qualified staff covers 240 units while donor team keeps 60 spare units above floor."
                       : "Overtime adds ₹3,600 and covers 180 units — leaving the donor team untouched."}
                   </span>
                 </div>
@@ -420,7 +610,6 @@ export function PulseDecisionLab() {
             </div>
           </div>
 
-          {/* Compact Private Demo Strip at base of Lab */}
           <div
             style={{
               padding: "1rem clamp(1.1rem, 2.5vw, 1.75rem)",
@@ -434,7 +623,7 @@ export function PulseDecisionLab() {
             }}
           >
             <strong style={{ fontSize: "1rem", color: "#0D2622" }}>
-              Test these calculations against your own queues, donor constraints and commercial terms.
+              Test these calculations against your own queues, donor constraints and INR commercial terms.
             </strong>
             <DemoLink product="pulse" />
           </div>

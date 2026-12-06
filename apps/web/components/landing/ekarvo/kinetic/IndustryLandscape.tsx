@@ -1,6 +1,23 @@
 "use client";
 
-import { ArrowRight, AudioLines, CalendarClock, ClipboardCheck, FileSpreadsheet, Files, Route, SquareActivity, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  AudioLines,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  FileCheck2,
+  FileSpreadsheet,
+  Files,
+  GitCompareArrows,
+  Route,
+  ShieldAlert,
+  SquareActivity,
+  Timer,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import styles from "./industry-landscape.module.css";
@@ -11,25 +28,26 @@ const scenarios = [
     name: "Healthcare RCM",
     title: "Protect the denial follow-up deadline.",
     challenge:
-      "A surge in expiring denials creates more eligible work than the queue can clear before cutoff.",
+      "A surge in expiring denials creates more eligible work than the queue can clear before payer cutoff.",
+    pilotScope: "Single payer denial queue (e.g. CARC 197 / 16) with a daily 17:00 IST submission window.",
     stages: [
       [
         "Triage by filing deadline",
-        "Separate work due today from the rest of the backlog. Confirm which items have enough evidence for follow-up.",
+        "Separate claims due today from the backlog and confirm EOB remittance + prior auth evidence.",
       ],
       [
         "Compare staffing responses",
-        "Use Pulse to compare a time-bound transfer with overtime. Keep qualification, QA time and the donor queue’s service commitment in the decision.",
+        "Use Pulse to weigh a time-bound shift transfer against overtime while keeping donor queue SLAs intact.",
       ],
       [
-        "Verify the disposition",
-        "The supervisor reviews what was accepted before cutoff, what still needs evidence and whether the donor queue stayed on plan.",
+        "Verify clearinghouse receipt",
+        "Supervisor confirms payer acknowledgement IDs before closing each claim in the billing ledger.",
       ],
     ],
     measure:
-      "Work accepted before cutoff, repeat defects and incremental recovery cost.",
+      "Claims accepted before payer cutoff, repeat denials and incremental recovery cost.",
     inputs:
-      "Queue volumes and due dates, shift and qualification records, reviewed work rules and disposition evidence.",
+      "835 EOB remittances, filing deadline register, shift qualification records and reviewed appeal rules.",
     product: "operations-os",
   },
   {
@@ -37,25 +55,26 @@ const scenarios = [
     name: "Managed Services and BPM",
     title: "Price the next client commitment.",
     challenge:
-      "A client wants to expand scope. Available staff also cover other accounts with their own service and margin commitments.",
+      "A client expands scope while L1/L2 engineers cover shared accounts with overlapping SLA breach timers.",
+    pilotScope: "One shared ITSM incident queue with tiered SLA commitments and documented runbooks.",
     stages: [
       [
-        "Build a volume range",
-        "Define the work unit, arrival pattern, required qualifications and service window.",
+        "Triage by breach window",
+        "Rank incoming tickets like INC-4410 by remaining SLA minutes and match against verified runbooks.",
       ],
       [
-        "Compare two delivery plans",
-        "Use Pulse to compare dedicated coverage with a shared team. Check remaining capacity and contribution against the rate card.",
+        "Compare coverage plans",
+        "Use Pulse to compare dedicated pod staffing with pooled escalation capacity against the rate card.",
       ],
       [
-        "Review the first cycle",
-        "Reconcile accepted work, staffing cost and the service impact across the accounts that shared capacity.",
+        "Audit escalation handoffs",
+        "Reconcile resolved incidents, engineer hours and cross-account SLA attainment after the first cycle.",
       ],
     ],
     measure:
-      "Service attainment, cost per accepted unit and variance to planned contribution.",
+      "SLA attainment, cost per resolved ticket and variance to planned account margin.",
     inputs:
-      "Demand assumptions, existing workloads, account boundaries, effective rates and an owner for the decision.",
+      "ITSM arrival patterns, SLA matrix, runbook library, account boundaries and rate card.",
     product: "operations-os",
   },
   {
@@ -63,14 +82,26 @@ const scenarios = [
     name: "BPM contact operations",
     title: "Resolve the repeat call.",
     challenge:
-      "A caller has already shared the same information twice. The next agent needs the previous conversation and the applicable procedure in one place.",
+      "A caller has already shared the same information twice. The next agent needs clarity normalization and policy in one place.",
+    pilotScope: "One high-repeat support queue where policy exceptions drive avoidable callbacks.",
     stages: [
-      ["Find the prior contact", "Open the case history and identify the reason the customer called back."],
-      ["Give the agent a usable answer", "Bring the approved procedure and the relevant conversation excerpt into the agent’s workspace."],
-      ["Record the disposition", "Have the agent confirm the case outcome and carry the reason forward to the next shift."],
+      [
+        "Surface prior contact",
+        "Bring earlier transcript context and multi-region clarity normalization directly into the live console.",
+      ],
+      [
+        "Apply policy card",
+        "Display the exact verified procedure beside the active call timer before asking for duplicate documents.",
+      ],
+      [
+        "Record the disposition",
+        "Confirm case closure with customer acknowledgement and carry reason codes to the next shift.",
+      ],
     ],
-    measure: "Repeat contact by reason and agreement between reviewer and agent disposition.",
-    inputs: "Approved contact history, routing disposition and current procedure.",
+    measure:
+      "Repeat contact rate within 7 days, average hold time and QA disposition agreement.",
+    inputs:
+      "Approved contact history, voice clarity consent rules, routing tags and current SOP cards.",
     product: "platform",
   },
   {
@@ -78,24 +109,26 @@ const scenarios = [
     name: "Global Capability Centres",
     title: "Extend expert coverage across hubs.",
     challenge:
-      "A finance review depends on a few specialists. Another hub has capacity but needs the approved procedure and escalation criteria.",
+      "Month-end intercompany consolidation depends on a handful of specialists in one hub while another hub has capacity.",
+    pilotScope: "One intercompany pair (e.g. Entity IN-01 / UK-04) during the T+3 close checklist.",
     stages: [
       [
-        "Identify transferable work",
-        "Separate documented checks from exceptions that still require specialist judgment.",
+        "Isolate variance gates",
+        "Separate routine reference matches from FX or intercompany differences requiring specialist sign-off.",
       ],
       [
-        "Evaluate a guided handoff",
-        "Use a scoped Drive walkthrough to see how approved instructions could guide a second hub. Add supervised time and qualification checks to the staffing plan.",
+        "Run guided handoff",
+        "Use Drive to attach approved close procedures and escalation thresholds directly to the consolidation pack.",
       ],
       [
-        "Review comparable samples",
-        "Check edge cases, reviewer agreement and unresolved work before expanding the queue or granting additional permissions.",
+        "Verify entity sign-off",
+        "Compare reviewer agreement across hubs before expanding permissions or close scope.",
       ],
     ],
-    measure: "Time to qualify the second hub and agreement on sampled cases.",
+    measure:
+      "Hub qualification time, intercompany close duration and sampled reviewer agreement.",
     inputs:
-      "Approved procedure, trained reviewer, de-identified evaluation cases and role definitions for both hubs.",
+      "Entity trial balances, intercompany policy guide, de-identified evaluation packs and role definitions.",
     product: "platform",
   },
   {
@@ -103,96 +136,250 @@ const scenarios = [
     name: "Enterprise Shared Services",
     title: "Protect the close window.",
     challenge:
-      "Invoice and reconciliation volumes rise before close. Exceptions draw the same reviewers needed to resolve standard cases.",
+      "Invoice and GRN mismatches spike before close. Exceptions pull senior reviewers away from clearing standard payables.",
+    pilotScope: "One vendor payables category with high 3-way match volume and recurring freight/quantity deltas.",
     stages: [
       [
-        "Map the close calendar",
-        "Use due dates and arrival history to see which queues draw on the same reviewers.",
+        "Run 3-way line match",
+        "Compare PO-8910, GRN-3302 and INV-7034 automatically to isolate the exact mismatched line.",
       ],
       [
-        "Protect exception capacity",
-        "Compare staffing scenarios in Pulse. In a Drive walkthrough, evaluate a bounded match step and define which variances must go to a person.",
+        "Protect reviewer capacity",
+        "Clear policy-compliant invoices in parallel and route only variance lines with evidence to controllers.",
       ],
       [
-        "Confirm accepted work",
-        "Reconcile posted items and unresolved exceptions against the close checklist and the receiving system.",
+        "Confirm ledger posting",
+        "Reconcile ERP posting receipts against the AP close checklist before closing the period.",
       ],
     ],
     measure:
-      "Items accepted before close, unresolved exceptions and rework time.",
+      "Invoices cleared before close cutoff, unresolved exception aging and rework hours.",
     inputs:
-      "Cutoff calendar, transaction history, documented variance limits and agreed source evidence.",
+      "PO/GRN exports, invoice PDFs, documented tolerance ceilings and ERP receipt rules.",
     product: "platform",
   },
 ] as const;
 
 type Scenario = (typeof scenarios)[number];
-type Scene = {
-  icon: LucideIcon;
-  application: string;
-  documents: string;
-  rows: readonly (readonly [string, string])[];
-  responses: readonly (readonly [string, string])[];
-};
 
-const scenes: Record<Scenario["id"], Scene> = {
-  healthcare: {
-    icon: SquareActivity,
-    application: "Denials work queue",
-    documents: "Appeal deadline register",
-    rows: [["CLM-2017 · Documentation", "Due today"], ["CLM-2051 · Eligibility", "Due tomorrow"], ["CLM-2062 · Authorization", "Evidence missing"]],
-    responses: [["Sort ready claims", "Group by filing deadline"], ["Compare staffing", "Transfer vs. overtime"], ["Review dispositions", "Check payer acknowledgements"]],
-  },
-  managed: {
-    icon: FileSpreadsheet,
-    application: "Account intake & rate card",
-    documents: "Proposed statement of work",
-    rows: [["New queue", "Order adjustments"], ["Coverage", "Weekday operations"], ["Billing basis", "Per accepted adjustment"]],
-    responses: [["Build the intake range", "Review expected arrivals"], ["Compare coverage", "Dedicated vs. pooled"], ["Review the first cycle", "Match accepted work to the rate card"]],
-  },
-  bpm: {
-    icon: AudioLines,
-    application: "Agent conversation",
-    documents: "Prior-contact summary",
-    rows: [["Customer", "“I’ve already sent the form.”"], ["Prior contact", "Identity confirmed"], ["Procedure", "Check receipt before another request"]],
-    responses: [["Open the earlier case", "Match the contact history"], ["Bring context into the call", "Show procedure and prior notes"], ["Close the contact", "Agent confirms the disposition"]],
-  },
-  gcc: {
-    icon: Files,
-    application: "Procedure & evidence review",
-    documents: "Treasury reconciliation guide",
-    rows: [["Source records", "Bank export and ledger"], ["Delegated check", "Match by reference"], ["Retained judgment", "Unexplained difference"]],
-    responses: [["Map expert judgment", "Separate matching from escalation"], ["Compare a guided handoff", "Run a supervised sample"], ["Assess transfer readiness", "Compare reviewer agreement"]],
-  },
-  shared: {
-    icon: CalendarClock,
-    application: "Month-end close calendar",
-    documents: "Accounts payable close checklist",
-    rows: [["16:00 · Match eligible invoices", "Payables"], ["17:00 · Review variances", "Controller"], ["18:00 · Reconcile postings", "Close lead"]],
-    responses: [["Protect the close window", "Compare shared review demand"], ["Reserve specialist time", "Send variance to named reviewer"], ["Confirm accepted postings", "Reconcile with receiving ledger"]],
-  },
-};
+function HealthcareSurface({ stage }: { stage: number }) {
+  const claims = [
+    { id: "CLM-2017", payer: "Aetna Commercial", carc: "CARC 197 · Precert", amount: "$4,820", due: "Due 17:00 today" },
+    { id: "CLM-2051", payer: "UHC Choice", carc: "CARC 27 · Eligibility", amount: "$2,190", due: "Due tomorrow" },
+    { id: "CLM-2062", payer: "BCBS Federal", carc: "CARC 16 · Missing EOB", amount: "$6,450", due: "Hold · Evidence gap" },
+  ] as const;
+  const activeClaim = claims[stage] ?? claims[0];
 
-function WorkArtifact({ scenario, stage }: { scenario: Scenario; stage: number }) {
-  const { icon: Icon, application, documents, rows, responses } = scenes[scenario.id];
-  const [response, action] = responses[stage] ?? responses[0]!;
   return (
-    <div className={styles.artifact} data-environment={scenario.id}>
-      <header><Icon size={19} aria-hidden="true" /> <span>{application}</span></header>
-      <div className={styles.applicationBody}>
-        <p className={styles.sourceLabel}>{documents}</p>
-        <dl className={styles.record}>
-          {rows.map(([field, value], index) => (
-            <div key={field} data-active={index === stage}>
-              <dt>{field}</dt><dd>{value}</dd>
+    <div className={styles.surfaceRcm}>
+      <div className={styles.surfaceChrome}>
+        <span className={styles.chromeTitle}>
+          <SquareActivity size={16} aria-hidden="true" /> Denials Clearinghouse · EOB Remittance Viewer
+        </span>
+        <span className={styles.countdownPill}>
+          <Timer size={13} aria-hidden="true" /> Payer cutoff: 04h 12m
+        </span>
+      </div>
+      <div className={styles.cutoffTrack} aria-hidden="true">
+        <div className={styles.cutoffFill} style={{ width: stage === 0 ? "62%" : stage === 1 ? "79%" : "94%" }} />
+      </div>
+      <div className={styles.rcmGrid}>
+        <div className={styles.claimList}>
+          {claims.map((c, i) => (
+            <div key={c.id} className={styles.claimRow} data-active={i === stage}>
+              <div>
+                <strong>{c.id}</strong>
+                <span>{c.payer} · {c.carc}</span>
+              </div>
+              <div className={styles.claimRight}>
+                <strong>{c.amount}</strong>
+                <small>{c.due}</small>
+              </div>
             </div>
           ))}
-        </dl>
-        <div className={styles.nextWork} key={response}>
-          <ArrowRight size={19} aria-hidden="true" />
-          <div><strong>{response}</strong><span>{action}</span></div>
+        </div>
+        <aside className={styles.eobPanel}>
+          <span className={styles.monoLabel}>835 EOB Remittance · {activeClaim.id}</span>
+          <dl>
+            <div><dt>Remark</dt><dd>{activeClaim.carc}</dd></div>
+            <div><dt>Billed</dt><dd>{activeClaim.amount}</dd></div>
+            <div>
+              <dt>Action</dt>
+              <dd>
+                {stage === 0 && "Attach prior auth packet"}
+                {stage === 1 && "Route to certified RCM pod"}
+                {stage === 2 && "Verify clearinghouse ACK #8841"}
+              </dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function ManagedSurface({ stage }: { stage: number }) {
+  const tiers = [
+    { tier: "L1 Triage", owner: "Service Desk", status: stage === 0 ? "Active · 04m" : "Cleared" },
+    { tier: "L2 Runbook", owner: "Infra Pod B", status: stage === 1 ? "RB-204 Matched" : stage > 1 ? "Verified" : "Queued" },
+    { tier: "L3 Escalation", owner: "Storage On-Call", status: stage === 2 ? "Closed + Signed" : "Standby" },
+  ];
+
+  return (
+    <div className={styles.surfaceItsm}>
+      <div className={styles.surfaceChrome}>
+        <span className={styles.chromeTitle}>
+          <Activity size={16} aria-hidden="true" /> ITSM Incident Triage &amp; SLA Escalation Matrix
+        </span>
+        <span className={styles.breachPill}>
+          <Clock size={13} aria-hidden="true" /> INC-4410 · Sev-1 · 18m left
+        </span>
+      </div>
+      <div className={styles.itsmBody}>
+        <div className={styles.escalationMatrix}>
+          {tiers.map((t, i) => (
+            <div key={t.tier} className={styles.tierBox} data-active={i === stage}>
+              <span className={styles.monoLabel}>{t.tier}</span>
+              <strong>{t.owner}</strong>
+              <small>{t.status}</small>
+            </div>
+          ))}
+        </div>
+        <div className={styles.runbookCard}>
+          <FileSpreadsheet size={16} aria-hidden="true" />
+          <div>
+            <strong>Runbook RB-204 · Storage Volume Saturation</strong>
+            <p>
+              {stage === 0 && "Correlating INC-4410 telemetry against prior Sev-1 storage incidents."}
+              {stage === 1 && "Comparing dedicated L2 shift allocation vs. pooled cross-account engineer."}
+              {stage === 2 && "Post-incident log verified; SLA attainment 99.4% preserved across donor account."}
+            </p>
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function BpmSurface({ stage }: { stage: number }) {
+  return (
+    <div className={styles.surfaceBpm}>
+      <div className={styles.surfaceChrome}>
+        <span className={styles.chromeTitle}>
+          <AudioLines size={16} aria-hidden="true" /> Live Customer Conversation &amp; Agent Co-pilot
+        </span>
+        <span className={styles.holdPill}>
+          <Timer size={13} aria-hidden="true" /> Hold: 00:42 · Limit 02:00
+        </span>
+      </div>
+      <div className={styles.bpmSplit}>
+        <div className={styles.transcriptStream}>
+          <div className={styles.utterance} data-active={stage === 0}>
+            <span className={styles.monoLabel}>Caller · Multi-region clarity normalized</span>
+            <p>“I sent the KYC declaration form Tuesday morning. Why is the case still asking for upload?”</p>
+          </div>
+          <div className={styles.utterance} data-active={stage >= 1}>
+            <span className={styles.monoLabel}>Co-pilot · Prior contact #8821 linked</span>
+            <p>Receipt CONF-992 verified on Tuesday 10:14 IST. Pending manual reviewer sign-off only.</p>
+          </div>
+        </div>
+        <aside className={styles.policyCard} data-active={stage >= 1}>
+          <span className={styles.monoLabel}>Real-time Policy · CALL-31</span>
+          <strong>Do not request duplicate document upload</strong>
+          <p>
+            {stage === 0 && "Pulling prior call transcript and attachment receipt into active view."}
+            {stage === 1 && "Confirm receipt CONF-992 verbally and trigger expedited back-office release."}
+            {stage === 2 && "Disposition logged: Repeat-contact root cause resolved; follow-up SMS queued."}
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function GccSurface({ stage }: { stage: number }) {
+  return (
+    <div className={styles.surfaceGcc}>
+      <div className={styles.surfaceChrome}>
+        <span className={styles.chromeTitle}>
+          <Building2 size={16} aria-hidden="true" /> Month-End Close &amp; Multi-Entity Consolidation Pack
+        </span>
+        <span className={styles.entityPill}>IN-01 ⇄ UK-04 · T+3 Close</span>
+      </div>
+      <div className={styles.gccGrid}>
+        <div className={styles.entityCard} data-active={stage === 0}>
+          <span className={styles.monoLabel}>Entity IN-01 · Bengaluru</span>
+          <strong>₹4,82,10,000</strong>
+          <small>Intercompany receivable · Matched</small>
+        </div>
+        <div className={styles.entityCard} data-active={stage === 1}>
+          <span className={styles.monoLabel}>Entity UK-04 · London</span>
+          <strong>£4,48,920</strong>
+          <small>Intercompany payable · FX Δ £1,240</small>
+        </div>
+        <div className={styles.varianceGate} data-active={stage === 2}>
+          <ShieldAlert size={16} aria-hidden="true" />
+          <div>
+            <strong>Intercompany variance gate</strong>
+            <small>
+              {stage === 0 && "342 routine ledger pairs auto-reconciled."}
+              {stage === 1 && "UK-04 FX delta (£1,240) routed with Drive close guide to Hub-2."}
+              {stage === 2 && "Cross-hub specialist sign-off recorded · Consolidation pack locked."}
+            </small>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SharedSurface({ stage }: { stage: number }) {
+  const docs = [
+    { doc: "PO-8910", label: "Purchase Order", qty: "120 units", amount: "₹1,84,000", state: "Matched" },
+    { doc: "GRN-3302", label: "Goods Receipt", qty: "120 units", amount: "Received WH-2", state: "Matched" },
+    { doc: "INV-7034", label: "Supplier Invoice", qty: "120 units", amount: "₹1,85,450", state: "+₹1,450 freight" },
+  ];
+
+  return (
+    <div className={styles.surfaceShared}>
+      <div className={styles.surfaceChrome}>
+        <span className={styles.chromeTitle}>
+          <GitCompareArrows size={16} aria-hidden="true" /> Procurement AP &amp; 3-Way Match Desk · INV-7034
+        </span>
+        <span className={styles.matchPill}>
+          <FileCheck2 size={13} aria-hidden="true" /> 3-Way Match
+        </span>
+      </div>
+      <div className={styles.threeWayGrid}>
+        {docs.map((item, i) => (
+          <div key={item.doc} className={styles.matchCard} data-active={i === stage} data-delta={i === 2}>
+            <span className={styles.monoLabel}>{item.label}</span>
+            <strong>{item.doc}</strong>
+            <p>{item.qty} · {item.amount}</p>
+            <small>{item.state}</small>
+          </div>
+        ))}
+      </div>
+      <div className={styles.matchSummary}>
+        <CheckCircle2 size={15} aria-hidden="true" />
+        <span>
+          {stage === 0 && "PO-8910 & GRN-3302 quantities align at 120 units; isolating freight line delta."}
+          {stage === 1 && "Standard lines cleared; +₹1,450 freight variance queued for AP controller."}
+          {stage === 2 && "Variance approved · ERP voucher AP-9014 matched before 18:00 close."}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function WorkArtifact({ scenario, stage }: { scenario: Scenario; stage: number }) {
+  return (
+    <div className={styles.artifact} data-environment={scenario.id}>
+      {scenario.id === "healthcare" && <HealthcareSurface stage={stage} />}
+      {scenario.id === "managed" && <ManagedSurface stage={stage} />}
+      {scenario.id === "bpm" && <BpmSurface stage={stage} />}
+      {scenario.id === "gcc" && <GccSurface stage={stage} />}
+      {scenario.id === "shared" && <SharedSurface stage={stage} />}
     </div>
   );
 }
@@ -232,7 +419,7 @@ export function IndustryLandscape() {
       >
         <header className={styles.workspaceHeader}>
           <p className={styles.context}>
-            Illustrative workflow · {scenario.name}
+            Operating environment · {scenario.name}
           </p>
           <h3 id="industry-example-title" aria-live="polite">
             {scenario.title}
@@ -258,6 +445,10 @@ export function IndustryLandscape() {
         <p className={styles.stageDetail} aria-live="polite">{scenario.stages[stage]?.[1]}</p>
 
         <dl className={styles.requirements}>
+          <div>
+            <dt>Pilot scope</dt>
+            <dd>{scenario.pilotScope}</dd>
+          </div>
           <div>
             <dt>What to measure</dt>
             <dd>{scenario.measure}</dd>

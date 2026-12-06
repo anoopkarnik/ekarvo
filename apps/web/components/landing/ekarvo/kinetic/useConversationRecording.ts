@@ -9,7 +9,7 @@ import {
 
 const recording: ConversationAudioManifest = cachedRecording;
 const timeline = buildConversationTimeline(recording);
-const waveformSamples = 36;
+const waveformSamples = 40;
 const idleBars = Array.from({ length: waveformSamples }, (_, index) => {
   const profile = recording.turns[0]?.waveform ?? [];
   return Math.max(
@@ -24,15 +24,17 @@ function recordedWave(timeMs: number) {
     ({ id }) => id === slot?.turn.id,
   )?.waveform;
   if (!slot || !waveform || timeMs >= slot.audioEndMs) {
-    return idleBars.map(() => 0.12);
+    return idleBars.map((_, i) => 0.12 + (i % 3 === 0 ? 0.04 : 0));
   }
   const position = (timeMs - slot.startMs) / slot.durationMs;
   return idleBars.map((_, index) => {
-    const time = position + (index - 17.5) / 100;
+    const time = position + (index - (waveformSamples - 1) / 2) / 110;
     const sample = waveform[Math.floor(time * waveform.length)] ?? 0.08;
     return Math.max(0.12, sample);
   });
 }
+
+export type PlaybackSpeed = 1 | 1.25 | 1.5;
 
 export function useConversationRecording(forcedTimeMs?: number) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -42,8 +44,17 @@ export function useConversationRecording(forcedTimeMs?: number) {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
-  const [bars, setBars] = useState(idleBars);
+  const [playbackRate, setPlaybackRate] = useState<PlaybackSpeed>(1);
+  const [bars, setBars] = useState(() =>
+    recordedWave(forcedTimeMs ?? timeline.totalDurationMs),
+  );
   const hasStarted = useRef(false);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate]);
 
   useEffect(() => {
     if (!playing) return;
@@ -87,6 +98,7 @@ export function useConversationRecording(forcedTimeMs?: number) {
       setUnavailable(false);
       audio.load();
     }
+    audio.playbackRate = playbackRate;
     if (restart || !hasStarted.current || audio.ended) seek(0);
     setPlaying(true);
     setLoading(audio.readyState < 3);
@@ -101,6 +113,10 @@ export function useConversationRecording(forcedTimeMs?: number) {
     setPlaying(false);
   }
 
+  function cycleSpeed() {
+    setPlaybackRate((prev) => (prev === 1 ? 1.25 : prev === 1.25 ? 1.5 : 1));
+  }
+
   return {
     audioRef,
     audioUrl: recording.audioUrl,
@@ -109,6 +125,8 @@ export function useConversationRecording(forcedTimeMs?: number) {
     playing,
     loading,
     unavailable,
+    playbackRate,
+    cycleSpeed,
     bars,
     seek,
     play,
@@ -120,6 +138,7 @@ export function useConversationRecording(forcedTimeMs?: number) {
       setPlaying(false);
       setLoading(false);
       setCurrentTimeMs(timeline.totalDurationMs);
+      setBars(idleBars.map(() => 0.14));
     },
   };
 }

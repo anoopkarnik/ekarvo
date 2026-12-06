@@ -99,7 +99,7 @@
 
 .requirements {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin-block: 1.15rem;
   padding-top: 0.95rem;
@@ -287,4 +287,365 @@
   .options { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .options span { gap: .26rem; padding: .58rem; font-size: .88rem; }
   .options svg { width: .85rem; }
+}
+
+.surfaceChrome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.72rem 1rem;
+  background: var(--case-ink);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.chromeTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.countdownPill,
+.breachPill,
+.holdPill,
+.entityPill,
+.matchPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.71rem;
+  font-weight: 650;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f3f1eb;
+}
+
+.breachPill {
+  background: #61351c;
+  color: #ffd7b3;
+}
+
+.monoLabel {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--case-accent);
+  margin-bottom: 0.25rem;
+}
+
+.cutoffTrack {
+  height: 4px;
+  background: #cbe0e2;
+}
+
+.cutoffFill {
+  height: 100%;
+  background: #176b61;
+  transition: width 240ms ease;
+}
+
+.rcmGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 0.75rem;
+  padding: 0.9rem;
+}
+
+.claimList {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.claimRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #bfd7da;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #123e4c;
+  font-size: 0.82rem;
+}
+
+.claimRow[data-active="true"] {
+  background: #ffffff;
+  border-color: #176b61;
+  box-shadow: inset 3px 0 #176b61;
+}
+
+.claimRow span,
+.claimRight small {
+  display: block;
+  font-size: 0.74rem;
+  color: #3f636b;
+}
+
+.claimRight {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.eobPanel {
+  padding: 0.75rem;
+  border: 1px solid #96bdc3;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #123e4c;
+}
+
+.eobPanel dl {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.81rem;
+}
+
+.eobPanel dt {
+  font-size: 0.72rem;
+  color: #4b6a72;
+}
+
+.eobPanel dd {
+  margin: 0;
+  font-weight: 630;
+}
+
+.itsmBody {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+}
+
+.escalationMatrix {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.tierBox {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #b5c6da;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.76);
+  color: #173858;
+}
+
+.tierBox[data-active="true"] {
+  background: #ffffff;
+  border-color: #173858;
+  box-shadow: inset 0 3px #376593;
+}
+
+.tierBox strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.tierBox small {
+  font-size: 0.75rem;
+  color: #466380;
+}
+
+.runbookCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #9bb4cf;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #173858;
+  font-size: 0.83rem;
+}
+
+.runbookCard svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: #376593;
+}
+
+.runbookCard p {
+  margin: 0.2rem 0 0;
+  color: #435e78;
+}
+
+.bpmSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 0.75rem;
+  padding: 0.9rem;
+}
+
+.transcriptStream {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.utterance,
+.policyCard {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #ccbfe2;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #30234f;
+  font-size: 0.83rem;
+}
+
+.utterance[data-active="true"],
+.policyCard[data-active="true"] {
+  background: #ffffff;
+  border-color: #674594;
+  box-shadow: inset 3px 0 #674594;
+}
+
+.utterance p,
+.policyCard p {
+  margin: 0.2rem 0 0;
+  line-height: 1.42;
+}
+
+.policyCard strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.gccGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding: 0.9rem;
+}
+
+.entityCard {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #b3c8b4;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #2c4630;
+}
+
+.entityCard[data-active="true"] {
+  background: #ffffff;
+  border-color: #176b61;
+  box-shadow: inset 3px 0 #176b61;
+}
+
+.entityCard strong {
+  display: block;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.entityCard small {
+  font-size: 0.76rem;
+  color: #4c6850;
+}
+
+.varianceGate {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #bd9254;
+  border-radius: 5px;
+  background: #faf4ea;
+  color: #562f17;
+  font-size: 0.83rem;
+}
+
+.varianceGate[data-active="true"] {
+  border-color: #176b61;
+  background: #ffffff;
+  color: #102f29;
+}
+
+.varianceGate svg {
+  flex: none;
+  margin-top: 0.12rem;
+}
+
+.varianceGate strong,
+.varianceGate small {
+  display: block;
+}
+
+.threeWayGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  padding: 0.9rem 0.9rem 0.5rem;
+}
+
+.matchCard {
+  padding: 0.65rem 0.72rem;
+  border: 1px solid #d9bfa7;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #562f17;
+}
+
+.matchCard[data-active="true"] {
+  background: #ffffff;
+  border-color: #94623f;
+  box-shadow: inset 0 3px #94623f;
+}
+
+.matchCard strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.matchCard p {
+  margin: 0.2rem 0;
+  font-size: 0.78rem;
+}
+
+.matchCard small {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: #176b61;
+}
+
+.matchCard[data-delta="true"] small {
+  color: #945218;
+}
+
+.matchSummary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0.9rem 0.9rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #d4b9a0;
+  font-size: 0.82rem;
+  color: #562f17;
+}
+
+.matchSummary svg {
+  flex: none;
+  color: #176b61;
+}
+
+@media (max-width: 720px) {
+  .rcmGrid,
+  .bpmSplit,
+  .escalationMatrix,
+  .threeWayGrid,
+  .gccGrid,
+  .requirements {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

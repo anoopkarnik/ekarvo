@@ -2,82 +2,65 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { RotateCcw } from "lucide-react";
+import { ArrowUpRight, RotateCcw } from "lucide-react";
 
-const PASSAGES = [
+const CLAUSES = [
   {
     id: "objective",
-    category: "Business objective",
-    page: "p. 12 · §3.1",
+    num: "01",
+    label: "Objective",
+    title: "Business objective",
+    page: "p. 1 · §3.1",
     color: "#0B6158",
-    sourceText:
-      "Reconcile every supplier invoice against its approved purchase order and signed carrier receipt before closing the monthly ledger.",
-    structuredValue: "Three-way Invoice, PO & GRN reconciliation",
-    yStart: 70,
-    yEnd: 46,
+    sourceText: "Match invoices to approved purchase orders.",
+    extractedTitle: "Match invoice to PO",
+    expertiseValue: "Match invoice to approved PO",
   },
   {
-    id: "required",
-    category: "Required information",
-    page: "p. 12 · §3.4",
-    color: "#315C73",
-    sourceText:
-      "Capture Supplier GSTIN, Invoice ID, Purchase Order reference, itemized quantities, base subtotal and freight line items.",
-    structuredValue: "INV-4082 · PO-8841 · 1 unit · ₹48,000 + freight",
-    yStart: 138,
-    yEnd: 112,
+    id: "inputs",
+    num: "02",
+    label: "Required information",
+    title: "Required inputs",
+    page: "p. 1 · §3.4",
+    color: "#0B6158",
+    sourceText: "Read supplier, PO number and invoice amount.",
+    extractedTitle: "Supplier · PO · amount",
+    expertiseValue: "Supplier, PO and amount",
   },
   {
-    id: "rules",
-    category: "Applicable rules",
-    page: "p. 12 · §3.8",
+    id: "rule",
+    num: "03",
+    label: "Business rule",
+    title: "Validation",
+    page: "p. 1 · §3.8",
     color: "#0D2622",
-    sourceText:
-      "Approve vouchers with exact supplier, quantity and unit-rate match up to the ₹2,00,000 ledger posting ceiling.",
-    structuredValue: "Exact PO match <= ₹2,00,000 posting ceiling",
-    yStart: 206,
-    yEnd: 178,
+    sourceText: "Verify supplier, quantity and approved amount.",
+    extractedTitle: "Verify approved amount",
+    expertiseValue: "Verify approved amount",
   },
   {
     id: "exception",
-    category: "Exception handling",
-    page: "p. 13 · §4.3",
-    color: "#8A5311",
-    sourceText:
-      "Freight surcharges absent from the purchase order or exceeding +2.0% must halt execution and route for Operations Lead review.",
-    structuredValue: "Freight variance -> Halt & route to L2 approver",
-    yStart: 92,
-    yEnd: 244,
-  },
-  {
-    id: "actions",
-    category: "Permitted actions",
-    page: "p. 13 · §4.5",
-    color: "#1B5E4A",
-    sourceText:
-      "Matched items may stage ERP journal updates directly; held items may only request reviewer sign-off and attach GRN receipts.",
-    structuredValue: "Stage ERP journal · Queue L2 approval task",
-    yStart: 164,
-    yEnd: 310,
-  },
-  {
-    id: "acceptance",
-    category: "Acceptance criteria",
-    page: "p. 13 · §4.8",
-    color: "#0B6158",
-    sourceText:
-      "Final posting requires verified PO match confirmation paired with stored reviewer approval and carrier receipt evidence.",
-    structuredValue: "Stored approval ID + verified ledger receipt",
-    yStart: 234,
-    yEnd: 376,
+    num: "04",
+    label: "Exceptions",
+    title: "Exception handling",
+    page: "p. 2 · §4.3",
+    color: "#B46917",
+    sourceText: "Unlisted freight must be reviewed before posting.",
+    extractedTitle: "Review unlisted freight",
+    expertiseValue: "Route unlisted freight to review",
   },
 ] as const;
+
+const ROW_Y = [66, 152, 238, 324] as const;
 
 export function DriveKnowledgeToExpertise() {
   const prefersReduced = useReducedMotion() ?? false;
   const [selectedId, setSelectedId] = useState<string>("exception");
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [seqKey, setSeqKey] = useState(0);
   const [extracted, setExtracted] = useState(true);
+
+  const focusedId = hoveredId ?? selectedId;
 
   useEffect(() => {
     if (prefersReduced) {
@@ -85,11 +68,11 @@ export function DriveKnowledgeToExpertise() {
       return;
     }
     setExtracted(false);
-    const t = window.setTimeout(() => setExtracted(true), 220);
+    const t = window.setTimeout(() => setExtracted(true), 200);
     return () => window.clearTimeout(t);
   }, [prefersReduced, seqKey]);
 
-  const activeItem = PASSAGES.find((p) => p.id === selectedId) ?? PASSAGES[3];
+  const activeItem = CLAUSES.find((c) => c.id === focusedId) ?? CLAUSES[3]!;
 
   return (
     <section
@@ -101,13 +84,13 @@ export function DriveKnowledgeToExpertise() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.25rem" }}>
           <div style={{ maxWidth: "46rem" }}>
             <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "#0B6158" }}>
-              KNOWLEDGE TRACEABILITY
+              KNOWLEDGE INTO EXPERTISE
             </span>
             <h2 id="drive-k2e-heading" style={{ marginTop: "0.35rem", marginBottom: "0.45rem" }}>
-              From knowledge to reusable expertise.
+              One procedure. Reusable enterprise expertise.
             </h2>
             <p style={{ margin: 0, color: "#45584F" }}>
-              Passages leave the approved operating procedure directly and structure into versioned Drive fields. Select any field on the right—or passage on the left—to trace its exact source.
+              Make the way your business works available wherever work happens. Select or hover any requirement to trace it back to the original procedure.
             </p>
           </div>
           <button
@@ -133,211 +116,284 @@ export function DriveKnowledgeToExpertise() {
           </button>
         </div>
 
-        {/* Wide Desktop Three-Stage Transformation Canvas */}
+        {/* Desktop 3-Stage Traceability Stage (Ref 08) */}
         <motion.div
           className="pd-desktop-only"
-          initial={prefersReduced ? false : { opacity: 0.9, y: 18 }}
+          initial={prefersReduced ? false : { opacity: 0.92, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.14 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
           <div
             key={seqKey}
             style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(340px, 430px) 220px minmax(340px, 1fr)",
-              alignItems: "stretch",
-              gap: 0,
               maxWidth: 1240,
               marginInline: "auto",
+              display: "grid",
+              gap: "0.75rem",
             }}
           >
-            {/* Stage 1: Realistic Two-Page Operating Procedure Spread */}
+            {/* Column Headers */}
             <div
               style={{
-                background: "#FFFFFF",
-                borderRadius: 11,
-                border: "1px solid #BFD0C6",
-                boxShadow: "0 22px 52px rgba(13, 38, 34, 0.09)",
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                overflow: "hidden",
+                gridTemplateColumns: "minmax(310px, 370px) 76px minmax(230px, 260px) 76px minmax(310px, 1fr)",
+                alignItems: "center",
+                fontSize: "0.875rem",
+                fontWeight: 700,
+                color: "#354940",
               }}
             >
-              <div style={{ padding: "1rem 0.85rem", borderRight: "1.5px solid #DFE7E1", display: "grid", gap: "0.55rem", alignContent: "start" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "#45584F", fontWeight: 700 }}>
-                  <span>AP POLICY · REV 4.1</span>
-                  <span>p. 12</span>
-                </div>
-                {PASSAGES.slice(0, 3).map((item) => {
-                  const active = item.id === selectedId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSelectedId(item.id)}
-                      style={{
-                        textAlign: "left",
-                        padding: "0.42rem 0.5rem",
-                        borderRadius: 6,
-                        border: `1.5px solid ${active ? item.color : "transparent"}`,
-                        background: active ? "#EAF4EF" : "#FAFBF9",
-                        cursor: "pointer",
-                        display: "grid",
-                        gap: "0.18rem",
-                      }}
-                    >
-                      <span style={{ fontSize: "0.68rem", fontWeight: 700, color: item.color }}>{item.page}</span>
-                      <span style={{ fontSize: "0.73rem", lineHeight: 1.4, color: "#102F29" }}>{item.sourceText}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div style={{ padding: "1rem 0.85rem", background: "#FCFDFC", display: "grid", gap: "0.55rem", alignContent: "start" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "#45584F", fontWeight: 700 }}>
-                  <span>NORTHSTAR AP</span>
-                  <span>p. 13</span>
-                </div>
-                {PASSAGES.slice(3, 6).map((item) => {
-                  const active = item.id === selectedId;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSelectedId(item.id)}
-                      style={{
-                        textAlign: "left",
-                        padding: "0.42rem 0.5rem",
-                        borderRadius: 6,
-                        border: `1.5px solid ${active ? item.color : "transparent"}`,
-                        background: active ? "#FDF4E4" : "#FAFBF9",
-                        cursor: "pointer",
-                        display: "grid",
-                        gap: "0.18rem",
-                      }}
-                    >
-                      <span style={{ fontSize: "0.68rem", fontWeight: 700, color: item.color }}>{item.page}</span>
-                      <span style={{ fontSize: "0.73rem", lineHeight: 1.4, color: "#102F29" }}>{item.sourceText}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <span>01 Source procedure</span>
+              <span aria-hidden="true" />
+              <span>02 Extract the requirements</span>
+              <span aria-hidden="true" />
+              <span>03 Reusable expertise</span>
             </div>
 
-            {/* Stage 2: Curved Bezier Trajectories & Physically Moving Strips (No Particles) */}
-            <div style={{ position: "relative", display: "grid", alignItems: "center" }}>
-              <svg viewBox="0 0 220 420" width="220" height="420" aria-hidden="true" style={{ width: "100%", height: "100%" }}>
-                {PASSAGES.map((item, idx) => {
-                  const active = item.id === selectedId;
-                  const yTarget = 42 + idx * 66;
-                  const d = `M 4 ${item.yStart + 38} C 95 ${item.yStart + 38}, 125 ${yTarget}, 216 ${yTarget}`;
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "minmax(310px, 370px) 76px minmax(230px, 260px) 76px minmax(310px, 1fr)",
+                alignItems: "stretch",
+              }}
+            >
+              {/* Stage 1: Stacked Source Procedure Document */}
+              <div style={{ position: "relative", paddingLeft: 10, paddingBottom: 10 }}>
+                {/* Offset background sheet for realistic stacked document depth */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    top: 10,
+                    right: 12,
+                    bottom: 0,
+                    background: "#F4F7F5",
+                    border: "1px solid #C5D4CC",
+                    borderRadius: 12,
+                  }}
+                />
+
+                <div
+                  style={{
+                    position: "relative",
+                    background: "#FFFFFF",
+                    borderRadius: 12,
+                    border: "1px solid #BFD0C6",
+                    boxShadow: "0 20px 44px rgba(13, 38, 34, 0.08)",
+                    padding: "1.15rem 1.2rem",
+                    display: "grid",
+                    gap: "0.68rem",
+                    height: "100%",
+                  }}
+                >
+                  <div style={{ borderBottom: "1px solid #E2EAE5", paddingBottom: "0.6rem" }}>
+                    <span style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.08em", color: "#0B6158" }}>
+                      ACCOUNTS PAYABLE
+                    </span>
+                    <strong style={{ display: "block", fontSize: "1.06rem", color: "#0D2622", marginTop: "0.15rem" }}>
+                      Invoice matching procedure
+                    </strong>
+                    <span style={{ fontSize: "0.76rem", color: "#45584F" }}>
+                      Revision 4.1 · Procurement controls
+                    </span>
+                  </div>
+
+                  {CLAUSES.map((c) => {
+                    const active = c.id === focusedId;
+                    const isEx = c.id === "exception";
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedId(c.id)}
+                        onMouseEnter={() => setHoveredId(c.id)}
+                        onMouseLeave={() => setHoveredId(null)}
+                        aria-pressed={selectedId === c.id}
+                        style={{
+                          textAlign: "left",
+                          padding: "0.45rem 0.6rem",
+                          borderRadius: 7,
+                          border: `1.5px solid ${active ? c.color : "transparent"}`,
+                          background: isEx ? "#F9ECD6" : active ? "#E2F0E8" : "#EEF5F0",
+                          cursor: "pointer",
+                          display: "grid",
+                          gap: "0.15rem",
+                          transition: "border-color 180ms ease, background 180ms ease",
+                        }}
+                      >
+                        <strong style={{ fontSize: "0.74rem", color: "#0D2622" }}>
+                          {c.num} {c.label}
+                        </strong>
+                        <span style={{ fontSize: "0.78rem", color: "#102F29", lineHeight: 1.35 }}>
+                          {c.sourceText}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  <div style={{ fontSize: "0.72rem", color: "#45584F", paddingTop: "0.2rem" }}>
+                    Page 1 / 2
+                  </div>
+                </div>
+              </div>
+
+              {/* Left SVG Bezier Connectors */}
+              <svg viewBox="0 0 76 390" width="76" height="390" aria-hidden="true" style={{ width: "100%", height: "100%" }}>
+                {CLAUSES.map((c, idx) => {
+                  const active = c.id === focusedId;
+                  const y1 = 108 + idx * 72;
+                  const y2 = ROW_Y[idx]!;
                   return (
                     <motion.path
-                      key={item.id}
-                      d={d}
+                      key={c.id}
+                      d={`M 0 ${y1} C 36 ${y1}, 40 ${y2}, 76 ${y2}`}
                       fill="none"
-                      stroke={item.color}
-                      strokeWidth={active ? 2.8 : 1.3}
-                      strokeOpacity={active ? 1 : 0.28}
+                      stroke={c.color}
+                      strokeWidth={active ? 2.6 : 1.3}
+                      strokeOpacity={active ? 1 : 0.38}
                       initial={{ pathLength: prefersReduced ? 1 : 0 }}
                       animate={{ pathLength: extracted ? 1 : 0 }}
-                      transition={{ duration: 0.65, delay: idx * 0.11, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.55, delay: idx * 0.08 }}
                     />
                   );
                 })}
               </svg>
 
-              {/* Recognizable extracted clause badge positioned cleanly over middle stream */}
-              <motion.div
-                key={activeItem.id}
-                initial={prefersReduced ? false : { x: -26, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                style={{
-                  position: "absolute",
-                  left: 16,
-                  right: 16,
-                  top: "42%",
-                  padding: "0.52rem 0.68rem",
-                  borderRadius: 7,
-                  background: "#FFFFFF",
-                  border: `1.5px solid ${activeItem.color}`,
-                  boxShadow: "0 12px 28px rgba(13, 38, 34, 0.16)",
-                  fontSize: "0.73rem",
-                  color: "#0D2622",
-                  lineHeight: 1.35,
-                }}
-              >
-                <strong style={{ display: "block", fontSize: "0.68rem", color: activeItem.color, marginBottom: "0.15rem" }}>
-                  Extracted from {activeItem.page}
-                </strong>
-                {activeItem.sourceText.slice(0, 74)}…
-              </motion.div>
-            </div>
-
-            {/* Stage 3: Versioned Drive Expertise Record */}
-            <div
-              style={{
-                background: "#FFFFFF",
-                borderRadius: 11,
-                border: "1px solid #0B6158",
-                boxShadow: "0 22px 52px rgba(13, 38, 34, 0.11)",
-                overflow: "hidden",
-                display: "grid",
-                gridTemplateRows: "auto 1fr",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "0.72rem 1rem",
-                  background: "#0D2622",
-                  color: "#FFFFFF",
-                  fontSize: "0.875rem",
-                }}
-              >
-                <strong>Drive Expertise · Invoice matching</strong>
-                <span style={{ padding: "0.12rem 0.48rem", borderRadius: 5, background: "rgba(143, 226, 196, 0.16)", color: "#8FE2C4", fontSize: "0.75rem", fontWeight: 650 }}>
-                  v3.2
-                </span>
-              </div>
-
-              <div style={{ padding: "0.85rem", display: "grid", gap: "0.45rem" }}>
-                {PASSAGES.map((item, idx) => {
-                  const active = item.id === selectedId;
+              {/* Stage 2: 4 Extracted Requirement Cards */}
+              <div style={{ display: "grid", gap: "0.85rem", alignContent: "center", paddingBlock: "1rem" }}>
+                {CLAUSES.map((c) => {
+                  const active = c.id === focusedId;
+                  const isEx = c.id === "exception";
                   return (
-                    <motion.button
-                      key={item.id}
+                    <button
+                      key={c.id}
                       type="button"
-                      onClick={() => setSelectedId(item.id)}
-                      aria-pressed={active}
-                      initial={prefersReduced ? false : { opacity: 0.4, x: 16 }}
-                      animate={{ opacity: extracted ? 1 : 0.4, x: extracted ? 0 : 16 }}
-                      transition={{ duration: 0.42, delay: idx * 0.09, ease: [0.22, 1, 0.36, 1] }}
+                      onClick={() => setSelectedId(c.id)}
+                      onMouseEnter={() => setHoveredId(c.id)}
+                      onMouseLeave={() => setHoveredId(null)}
                       style={{
-                        padding: "0.52rem 0.72rem",
-                        borderRadius: 7,
-                        border: `1.5px solid ${active ? item.color : "#DCE4DE"}`,
-                        background: active ? "#ECF5F1" : "#FAFBF9",
                         textAlign: "left",
+                        padding: "0.75rem 0.9rem",
+                        borderRadius: 10,
+                        border: `1.5px solid ${active ? c.color : isEx ? "#D8A660" : "#9BB9AC"}`,
+                        background: "#FFFFFF",
+                        boxShadow: active ? "0 12px 28px rgba(13, 38, 34, 0.14)" : "0 4px 12px rgba(13, 38, 34, 0.05)",
                         cursor: "pointer",
                         display: "grid",
-                        gap: "0.14rem",
+                        gap: "0.18rem",
+                        transition: "border-color 180ms ease, box-shadow 180ms ease",
                       }}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem" }}>
-                        <strong style={{ color: item.color }}>{item.category}</strong>
-                        <span style={{ color: "#45584F" }}>Source: {item.page}</span>
-                      </div>
-                      <div style={{ fontSize: "0.8125rem", fontWeight: 600, color: "#0D2622" }}>
-                        {item.structuredValue}
-                      </div>
-                    </motion.button>
+                      <span style={{ fontSize: "0.72rem", fontWeight: 700, color: isEx ? "#8A5311" : "#0B6158" }}>
+                        {c.id === "exception" ? "Exception" : c.id === "inputs" ? "Inputs" : c.label}
+                      </span>
+                      <strong style={{ fontSize: "0.88rem", color: "#0D2622" }}>{c.extractedTitle}</strong>
+                    </button>
                   );
                 })}
+              </div>
+
+              {/* Right SVG Bezier Connectors */}
+              <svg viewBox="0 0 76 390" width="76" height="390" aria-hidden="true" style={{ width: "100%", height: "100%" }}>
+                {CLAUSES.map((c, idx) => {
+                  const active = c.id === focusedId;
+                  const y1 = ROW_Y[idx]!;
+                  const y2 = 96 + idx * 66;
+                  return (
+                    <motion.path
+                      key={c.id}
+                      d={`M 0 ${y1} C 38 ${y1}, 38 ${y2}, 76 ${y2}`}
+                      fill="none"
+                      stroke={c.color}
+                      strokeWidth={active ? 2.6 : 1.3}
+                      strokeOpacity={active ? 1 : 0.42}
+                      initial={{ pathLength: prefersReduced ? 1 : 0 }}
+                      animate={{ pathLength: extracted ? 1 : 0 }}
+                      transition={{ duration: 0.55, delay: 0.18 + idx * 0.08 }}
+                    />
+                  );
+                })}
+              </svg>
+
+              {/* Stage 3: Dark-Emerald DRIVE EXPERTISE v4.1 Panel */}
+              <div
+                style={{
+                  background: "linear-gradient(165deg, #12352E 0%, #0A201C 100%)",
+                  color: "#FFFFFF",
+                  borderRadius: 13,
+                  border: "1px solid #2A5B50",
+                  boxShadow: "0 24px 54px rgba(10, 32, 28, 0.25)",
+                  padding: "1.2rem",
+                  display: "grid",
+                  gap: "0.65rem",
+                  alignContent: "space-between",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div>
+                    <span style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.1em", color: "#98C8B8" }}>
+                      DRIVE EXPERTISE
+                    </span>
+                    <strong style={{ display: "block", fontSize: "1.28rem", color: "#FFFFFF", marginTop: "0.12rem" }}>
+                      Invoice matching
+                    </strong>
+                  </div>
+                  <span style={{ fontSize: "0.84rem", fontWeight: 650, color: "#B9DCCE" }}>v4.1</span>
+                </div>
+
+                <div style={{ display: "grid", gap: "0.48rem" }}>
+                  {CLAUSES.map((c) => {
+                    const active = c.id === focusedId;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedId(c.id)}
+                        onMouseEnter={() => setHoveredId(c.id)}
+                        onMouseLeave={() => setHoveredId(null)}
+                        aria-pressed={selectedId === c.id}
+                        style={{
+                          textAlign: "left",
+                          padding: "0.58rem 0.78rem",
+                          borderRadius: 8,
+                          border: `1.5px solid ${active ? "#8FE2C4" : "rgba(185, 220, 206, 0.2)"}`,
+                          background: active ? "rgba(143, 226, 196, 0.14)" : "rgba(255, 255, 255, 0.04)",
+                          color: "#FFFFFF",
+                          cursor: "pointer",
+                          display: "grid",
+                          gap: "0.12rem",
+                          transition: "border-color 180ms ease, background 180ms ease",
+                        }}
+                      >
+                        <span style={{ fontSize: "0.72rem", color: "#98C8B8" }}>{c.title}</span>
+                        <strong style={{ fontSize: "0.84rem", color: "#FFFFFF" }}>{c.expertiseValue}</strong>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <a
+                  href="#verify-invoice"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "0.4rem",
+                    minHeight: 42,
+                    borderRadius: 8,
+                    background: "#B5DAC9",
+                    color: "#0D2622",
+                    fontSize: "0.84rem",
+                    fontWeight: 700,
+                    textDecoration: "none",
+                    marginTop: "0.2rem",
+                  }}
+                >
+                  <span>Inspect source evidence</span>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
               </div>
             </div>
           </div>
@@ -357,7 +413,7 @@ export function DriveKnowledgeToExpertise() {
             Select expertise field to inspect SOP source
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-            {PASSAGES.map((p) => (
+            {CLAUSES.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -373,16 +429,16 @@ export function DriveKnowledgeToExpertise() {
                   fontWeight: 600,
                 }}
               >
-                {p.category}
+                {p.title}
               </button>
             ))}
           </div>
           <div style={{ padding: "0.75rem", borderRadius: 8, background: "#FAFBF9", border: "1px solid #DCE4DE", display: "grid", gap: "0.45rem" }}>
             <strong style={{ fontSize: "0.78rem", color: activeItem.color }}>
-              Source passage ({activeItem.page})
+              Source clause ({activeItem.page})
             </strong>
             <p style={{ margin: 0, fontSize: "0.82rem", color: "#102F29" }}>{activeItem.sourceText}</p>
-            <strong style={{ fontSize: "0.82rem", color: "#0B6158" }}>→ {activeItem.structuredValue}</strong>
+            <strong style={{ fontSize: "0.82rem", color: "#0B6158" }}>→ {activeItem.expertiseValue}</strong>
           </div>
         </div>
       </div>

@@ -121,10 +121,17 @@
 
 .artifacts,
 .scanGrid,
+.canvasField,
 .routes {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.canvasField {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .scanGrid {
@@ -895,5 +902,357 @@
   .mobileRoute[data-transfer="true"]::before {
     animation: none;
     content: none;
+  }
+}
+
+.techMatrix {
+  padding-block: clamp(3rem, 6.5vw, 5.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  border-bottom: 1px solid #c7d1ca;
+}
+
+.techHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: end;
+  gap: 1rem 3rem;
+  margin-bottom: clamp(1.5rem, 3.2vw, 2.5rem);
+}
+
+.techHeader .overline {
+  color: #176b61;
+  margin: 0 0 0.65rem;
+}
+
+.techHeader h2 {
+  margin: 0;
+}
+
+.techLead {
+  margin: 0;
+  color: var(--ed-muted);
+  max-width: 44ch;
+}
+
+.techGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2.2vw, 1.75rem);
+  align-items: stretch;
+}
+
+.voiceCard,
+.pillarCard {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1rem, 2.4vw, 1.75rem);
+  border: 1px solid #b4c3b9;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px -18px rgb(16 47 41 / 0.14);
+}
+
+.voiceCard {
+  background: #102f29;
+  border-color: #2c4e46;
+  color: #f3f1eb;
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.cardTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.73rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #176b61;
+}
+
+.voiceCard .cardTag {
+  color: #b9dcce;
+}
+
+.voiceCard h3,
+.pillarCard h3 {
+  margin: 0;
+  font-size: clamp(1.18rem, 1.75vw, 1.45rem);
+  line-height: 1.2;
+}
+
+.voiceCard h3 {
+  color: #f3f1eb;
+}
+
+.adaptToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #4d7367;
+  border-radius: 4px;
+  background: #173d35;
+  color: #e4f0e8;
+  font-size: 0.8rem;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.adaptToggle input {
+  accent-color: #b9dcce;
+  width: 1rem;
+  height: 1rem;
+}
+
+.sampleTabs,
+.pillarTabs,
+.execToggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sampleTabs button {
+  min-height: 40px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #486b60;
+  border-radius: 4px;
+  background: transparent;
+  color: #d6e6dc;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sampleTabs button[aria-pressed="true"] {
+  background: #b9dcce;
+  border-color: #b9dcce;
+  color: #102f29;
+}
+
+.waveformStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 4px;
+  background: #0b231e;
+  border: 1px solid #2b4a42;
+}
+
+.waveformStrip span {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  color: #b9dcce;
+}
+
+.waveBars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+}
+
+.waveBars i {
+  display: block;
+  width: 3px;
+  border-radius: 2px;
+  background: #bd9254;
+  transition: height 220ms ease, background-color 220ms ease;
+}
+
+.waveBars i[data-adapted="true"] {
+  background: #b9dcce;
+}
+
+.voiceColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.voicePane {
+  padding: 0.75rem;
+  border: 1px solid #305349;
+  border-radius: 4px;
+  background: #143730;
+}
+
+.voicePane[data-highlighted="true"] {
+  border-color: #84b9a4;
+  background: #19443b;
+}
+
+.paneLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.73rem;
+  font-weight: 650;
+  color: #b9dcce;
+}
+
+.voicePane p {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: #eef5f0;
+}
+
+.entityGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.entityGrid > div {
+  padding: 0.5rem 0.65rem;
+  border-radius: 4px;
+  background: #0d2722;
+  border: 1px solid #2b4d44;
+}
+
+.entityGrid dt {
+  font-size: 0.72rem;
+  color: #9ec0b2;
+}
+
+.entityGrid dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 630;
+  color: #f3f1eb;
+}
+
+.pillarTabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #b9c8be;
+  border-radius: 4px;
+  background: #f5f4ee;
+  color: #102f29;
+  font-size: 0.82rem;
+  font-weight: 630;
+  cursor: pointer;
+}
+
+.pillarTabs button[aria-selected="true"] {
+  background: #102f29;
+  border-color: #102f29;
+  color: #f3f1eb;
+}
+
+.pillarSummary {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ed-muted);
+}
+
+.execToggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #b9c8be;
+  border-radius: 4px;
+  background: transparent;
+  color: #102f29;
+  font-size: 0.78rem;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.execToggle button[aria-pressed="true"] {
+  background: #dde9e0;
+  border-color: #176b61;
+  color: #102f29;
+}
+
+.fieldTable {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.fieldTable > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.75fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.58rem 0.7rem;
+  border: 1px solid #d2dcd5;
+  border-radius: 4px;
+  background: #f8f7f2;
+}
+
+.fieldTable > div[data-state="flagged"] {
+  border-color: #bd9254;
+  background: #faf4ea;
+}
+
+.fieldTable dt {
+  font-size: 0.8rem;
+  font-weight: 640;
+  color: #4b6157;
+}
+
+.fieldTable dd {
+  margin: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.fieldTable dd strong {
+  font-size: 0.86rem;
+  color: #102f29;
+}
+
+.fieldTable dd span {
+  font-size: 0.74rem;
+  color: #52645a;
+}
+
+@media (max-width: 980px) {
+  .techHeader,
+  .techGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .voiceColumns,
+  .entityGrid,
+  .fieldTable > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .waveformStrip {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waveBars i {
+    transition: none;
   }
 }

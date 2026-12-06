@@ -10,6 +10,7 @@ import { ContractEconomics } from "@/components/landing/ekarvo/editorial/Contrac
 import {
   ApproachReuseVisual,
   ApproachSystemFlowComparison,
+  OutcomeGateSpec,
 } from "@/components/landing/ekarvo/kinetic/ApproachComparisons";
 
 export const metadata = createSeoMetadata({
@@ -87,29 +88,7 @@ export default function ApproachPage() {
             <Download size={16} aria-hidden="true" />
           </a>
         </div>
-        <ol className="ed-list">
-          <li>
-            <strong>Define the outcome.</strong>
-            <p>
-              Agree the cutoff, accepted result, eligible inputs and approval
-              owner.
-            </p>
-          </li>
-          <li>
-            <strong>Choose the right method.</strong>
-            <p>
-              Use software for repeatable checks, refer judgment calls to the
-              responsible person and record why work was held.
-            </p>
-          </li>
-          <li>
-            <strong>Verify the result.</strong>
-            <p>
-              Match evidence from the destination system to the agreed result
-              before marking it complete.
-            </p>
-          </li>
-        </ol>
+        <OutcomeGateSpec />
       </section>
 
       <EditorialClose title="Bring a delivery commitment you want to improve." />

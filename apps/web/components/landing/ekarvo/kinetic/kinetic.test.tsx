@@ -5,6 +5,7 @@ import { ProductExhibition } from "./ProductExhibition";
 import { ExpertiseAssembly } from "./ExpertiseAssembly";
 import { ExecutionFabric } from "./ExecutionFabric";
 import { ConversationalIntelligence } from "./ConversationalIntelligence";
+import { ProductsHero, ProductsSurfaces } from "./ProductsStory";
 import { OutcomeFeedback } from "./OutcomeFeedback";
 import { PulseWorkspaceChapters } from "./PulseWorkspaceChapters";
 import { DriveWorkspaceShowcase } from "./DriveWorkspaceShowcase";
@@ -46,11 +47,60 @@ describe("Ekarvo customer-facing product and platform visuals", () => {
   it("drives Jordan & Ekarvo conversation timeline, playback controls and Review assumptions", () => {
     render(<ConversationalIntelligence forcedReducedMotion />);
     expect(screen.getByText(/Hey, can we take on another two hundred invoices/)).toBeVisible();
+    expect(screen.getByText(/Demand vs\. capacity \(next 4 weeks\)/)).toBeVisible();
+    expect(screen.getByText(/Service risk by queue/)).toBeVisible();
     expect(screen.getAllByText(/1,000 \+ 120 \+ 80 = 1,200/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
     expect(screen.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Constraint" }));
+    expect(screen.getAllByText(/200 invoices short/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Play conversation" }));
     expect(screen.getByRole("button", { name: "Pause conversation" })).toBeVisible();
+  });
+
+  it("renders upgraded ProductsHero Command Center, Operating Decision selector, and Drive 3-pane workspace", () => {
+    render(<ProductsHero />);
+    expect(screen.getByRole("heading", { name: /Scale delivery, not just headcount\./ })).toBeVisible();
+    expect(screen.getByText("6,840")).toBeVisible();
+    expect(screen.getByText("6,685")).toBeVisible();
+    expect(screen.getByText("98.4%")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Explore Ekarvo Pulse/ })).toHaveAttribute(
+      "href",
+      "/landing/products/operations-os",
+    );
+    expect(screen.getByRole("link", { name: /Explore Ekarvo Drive/ })).toHaveAttribute(
+      "href",
+      "/landing/products/autonomous-execution",
+    );
+    expect(screen.getByText("Invoice matching v3.2")).toBeVisible();
+    expect(screen.getByText(/INV-4082/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("radio", { name: /Manual only/ }));
+    expect(screen.getByText("1,000 invoices")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Verify the work" }));
+    expect(screen.getByText("1 invoice held for review")).toBeVisible();
+  });
+
+  it("renders all connected enterprise surfaces simultaneously and advances via Follow invoice", () => {
+    render(<ProductsSurfaces />);
+    expect(screen.getByText("ERP · Purchase Ledger")).toBeVisible();
+    expect(screen.getAllByText("Source Invoice Document").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Comparison & Rules").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("API Exchange")).toBeVisible();
+    expect(screen.getAllByText("Voice AI").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Employee Assistance").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/PO-8841 · ₹48,000/)).toBeVisible();
+    expect(screen.getByText(/"action": "REVIEW_REQUIRED"/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /Follow invoice/ }));
+    expect(screen.getByRole("tab", { name: "Source Invoice Document" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Apply guidance/ }));
+    expect(screen.getByRole("button", { name: /Guidance logged/ })).toBeVisible();
   });
 
   it("updates reconciled outcome timeline between 1,198 accepted and pre-execution 1,120", () => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Compass, Download, ShieldCheck } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import {
   EditorialClose,
@@ -19,6 +19,8 @@ export const metadata = createSeoMetadata({
 
 const decisions = [
   {
+    step: "01 · Plan",
+    productTag: "Pulse",
     question: "What can we commit to?",
     answer:
       "Plan against demand, qualified capacity and the economics of each service commitment.",
@@ -26,6 +28,8 @@ const decisions = [
     href: productPaths.pulse,
   },
   {
+    step: "02 · Execute",
+    productTag: "Drive",
     question: "How should the work get done?",
     answer:
       "Apply reviewed procedures where they fit. Make the authority and evidence requirements clear at every handoff.",
@@ -33,11 +37,13 @@ const decisions = [
     href: productPaths.drive,
   },
   {
+    step: "03 · Verify",
+    productTag: "Trust",
     question: "What did we actually deliver?",
     answer:
-      "Use results and exceptions to improve the next operating plan without losing the judgment behind it.",
-    product: "Explore the platform",
-    href: "/landing/platform",
+      "Use destination receipts and resolved exceptions to sharpen the next operating plan without losing the judgment behind it.",
+    product: "Explore Trust & Control",
+    href: "/landing/trust",
   },
 ] as const;
 
@@ -68,6 +74,7 @@ export default function CompanyPage() {
         aria-labelledby="expertise-built-heading"
       >
         <div>
+          <p className={styles.sectionOverline}>Structural shift</p>
           <h2 id="expertise-built-heading">Expertise built the industry.</h2>
           <p>
             Managed services teams, capability centres and shared services
@@ -92,22 +99,25 @@ export default function CompanyPage() {
           <div>
             <dt>Capacity</dt>
             <dd>
-              Staffing hours <ArrowRight aria-hidden="true" /> Qualified
-              capacity by work type
+              <span>Staffing hours</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>Qualified capacity by work type</strong>
             </dd>
           </div>
           <div>
             <dt>Expertise</dt>
             <dd>
-              Knowledge within teams <ArrowRight aria-hidden="true" /> Reviewed
-              procedures available in the work
+              <span>Knowledge within teams</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>Reviewed procedures available in the work</strong>
             </dd>
           </div>
           <div>
             <dt>Performance</dt>
             <dd>
-              Activity and cost <ArrowRight aria-hidden="true" /> Accepted work,
-              quality and contribution
+              <span>Activity and cost</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>Accepted work, quality and contribution</strong>
             </dd>
           </div>
         </dl>
@@ -119,17 +129,52 @@ export default function CompanyPage() {
       >
         <div className="ed-wrap">
           <div className={styles.visionHead}>
-            <h2 id="founder-insight-heading">
-              Build around a commitment the operation can keep.
-            </h2>
+            <div>
+              <p className={styles.visionOverline}>Commitment architecture</p>
+              <h2 id="founder-insight-heading">
+                Build around a commitment the operation can keep.
+              </h2>
+            </div>
             <p>
-              Planning, execution and verification have different owners. We are
-              building them to work from the same commitment.
+              Planning, execution and verification have different owners. Ekarvo
+              unifies Pulse, Drive and Trust into one closed operating loop.
             </p>
           </div>
+
+          {/* Unified Pulse + Drive + Trust Loop Diagram */}
+          <div className={styles.loopDiagram} aria-label="Pulse, Drive and Trust unified operating loop">
+            <div className={styles.loopNode}>
+              <Compass size={18} aria-hidden="true" />
+              <div>
+                <span>Pulse · Capacity &amp; Margin</span>
+                <strong>Commit to SLA &amp; staffing plan</strong>
+              </div>
+            </div>
+            <ArrowRight className={styles.loopArrow} size={18} aria-hidden="true" />
+            <div className={styles.loopNode}>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <div>
+                <span>Drive · Reusable Expertise</span>
+                <strong>Execute &amp; escalate exceptions</strong>
+              </div>
+            </div>
+            <ArrowRight className={styles.loopArrow} size={18} aria-hidden="true" />
+            <div className={styles.loopNode}>
+              <ShieldCheck size={18} aria-hidden="true" />
+              <div>
+                <span>Trust · Destination Proof</span>
+                <strong>Verify receipt &amp; feed next cycle</strong>
+              </div>
+            </div>
+          </div>
+
           <ol className={styles.decisions}>
-            {decisions.map(({ question, answer, product, href }) => (
+            {decisions.map(({ step, productTag, question, answer, product, href }) => (
               <li key={question}>
+                <div className={styles.decisionMeta}>
+                  <span>{step}</span>
+                  <strong>{productTag}</strong>
+                </div>
                 <h3>{question}</h3>
                 <p>{answer}</p>
                 <Link href={href} className="ed-link">
@@ -142,11 +187,14 @@ export default function CompanyPage() {
       </section>
 
       <section
-        className="ed-wrap ed-section ed-split"
+        className={`ed-wrap ed-section ${styles.manifesto}`}
         aria-labelledby="company-vision-heading"
       >
-        <h2 id="company-vision-heading">The Autonomous Execution Company.</h2>
-        <div>
+        <div className={styles.manifestoHeading}>
+          <p className={styles.sectionOverline}>Operating thesis</p>
+          <h2 id="company-vision-heading">The Autonomous Execution Company.</h2>
+        </div>
+        <div className={styles.manifestoBody}>
           <p>
             We start with recurring enterprise work where the outcome, authority
             and evidence can be defined. Each verified result should make the

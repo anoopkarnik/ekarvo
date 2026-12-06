@@ -44,20 +44,71 @@
 }
 
 .agenda {
-  padding: clamp(1rem, 2.55vw, 1.75rem);
-  border: 1px solid #254b40;
+  padding: clamp(1.1rem, 2.55vw, 1.85rem);
+  border: 1px solid #2b594c;
   border-radius: 14px;
   overflow: hidden;
   color: #eaf3e7;
-  background: radial-gradient(ellipse at 92% 0%, #245747, transparent 64%), #11382e;
-  box-shadow: 0 18px 34px -20px #0e372f85;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(44, 108, 88, 0.72), transparent 64%),
+    #11382e;
+  box-shadow: 0 20px 38px -20px #0e372f90;
+}
+
+.agendaHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  margin-bottom: 0.7rem;
 }
 
 .layout .guide h2.nextTitle {
-  margin: 0 0 .95rem;
+  margin: 0;
   color: #f5f8ed;
-  font-size: 1.12rem;
+  font-size: 1.15rem;
   letter-spacing: -.02em;
+}
+
+.agendaBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border: 1px solid rgba(185, 220, 206, 0.34);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6eed8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.agendaSummary {
+  margin: 0 0 0.85rem;
+  color: #dcebe0;
+  font-size: 0.94rem;
+  line-height: 1.48;
+}
+
+.focusList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid rgba(154, 210, 179, 0.22);
+  list-style: none;
+}
+
+.focusList li {
+  padding: 0.24rem 0.6rem;
+  border-radius: 6px;
+  background: rgba(185, 220, 206, 0.13);
+  border: 1px solid rgba(185, 220, 206, 0.24);
+  color: #e4f3e5;
+  font-size: 0.78rem;
+  font-weight: 560;
 }
 
 .notes {
@@ -176,6 +227,35 @@
 .fields textarea {
   display: block;
   font: inherit;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.fields :is(input, select, textarea):hover:not(:disabled) {
+  border-color: #3d6b5a;
+}
+
+.fields :is(input, select, textarea):focus-visible {
+  border-color: #176b61;
+  box-shadow: 0 0 0 3px rgba(23, 107, 97, 0.14);
+}
+
+.selectWrap {
+  position: relative;
+}
+
+.selectWrap select {
+  appearance: none;
+  padding-inline-end: 2.5rem;
+  cursor: pointer;
+}
+
+.selectArrow {
+  position: absolute;
+  inset-inline-end: 0.8rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: #3b5549;
+  pointer-events: none;
 }
 
 .panel .fields [aria-invalid="true"] {
@@ -245,7 +325,7 @@
 }
 
 .panel :is(input, select, textarea, button, a, [tabindex="-1"]):focus-visible {
-  outline: 2px solid #176b61;
+  outline: 3px solid #176b61;
   outline-offset: 3px;
 }
 

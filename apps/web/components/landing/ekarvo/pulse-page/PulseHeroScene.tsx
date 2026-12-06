@@ -169,12 +169,40 @@ export function PulseHeroScene({
       className="ed-wrap"
       aria-label="Ekarvo Pulse hero workspace"
       style={{
+        position: "relative",
         paddingBlock: "clamp(1.35rem, 2.5vw, 2rem) clamp(1.25rem, 2.2vw, 1.85rem)",
         display: "grid",
         gridTemplateColumns: "minmax(0, 1fr)",
         gap: "1.25rem",
       }}
     >
+      {/* Subtle curved procedural wave ribbon behind the hero frame */}
+      <svg
+        viewBox="0 0 1280 560"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          left: "-4%",
+          right: "-4%",
+          top: "26%",
+          width: "108%",
+          height: 360,
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+      >
+        <path
+          d="M 0 190 C 320 90, 620 310, 1280 120 L 1280 280 C 620 420, 320 220, 0 320 Z"
+          fill="rgba(23, 107, 97, 0.08)"
+        />
+        <path
+          d="M 0 240 C 340 130, 680 350, 1280 175"
+          fill="none"
+          stroke="rgba(13, 38, 34, 0.12)"
+          strokeWidth={1.4}
+        />
+      </svg>
       {/* Upper ~25% Header Row */}
       <div
         style={{

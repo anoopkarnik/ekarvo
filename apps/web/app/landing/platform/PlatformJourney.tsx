@@ -12,13 +12,17 @@ import {
   Check,
   CircleAlert,
   FileText,
+  Layers,
   LockKeyhole,
   MessageSquare,
   Monitor,
   ReceiptText,
   ScanLine,
+  ShieldCheck,
+  Sparkles,
   UserRoundCheck,
 } from "lucide-react";
+import { PlatformCanvasField } from "./PlatformCanvasField";
 import styles from "./platform-journey.module.css";
 
 const invoice = {
@@ -46,19 +50,19 @@ const excessFreight = invoice.freight - freightCeiling;
 const total = invoice.base + invoice.freight;
 
 const steps = [
-  { title: "Ask", object: "Close queue", icon: MessageSquare, point: [10, 24] },
-  { title: "Read", object: "Invoice PDF", icon: FileText, point: [9, 69] },
-  { title: "Listen", object: "Vendor call", icon: AudioLines, point: [13, 87] },
-  { title: "Check", object: "Purchase order", icon: Monitor, point: [89, 22] },
+  { title: "Ask", object: "Close queue · 120", icon: MessageSquare, point: [10, 24] },
+  { title: "Read", object: "INV-5182 PDF", icon: FileText, point: [9, 69] },
+  { title: "Listen", object: "Carrier call", icon: AudioLines, point: [13, 87] },
+  { title: "Check", object: "PO-2181 ERP", icon: Monitor, point: [89, 22] },
   {
     title: "Review",
-    object: "Approval",
+    object: "Operator assist",
     icon: UserRoundCheck,
     point: [91, 68],
   },
   {
     title: "Verify",
-    object: "Ledger receipt",
+    object: "AP-0742 gate",
     icon: ReceiptText,
     point: [87, 86],
   },
@@ -397,11 +401,15 @@ function ArtifactField({
   animate,
   decision,
   verified,
+  adapted,
+  surface,
 }: {
   active: number;
   animate: boolean;
   decision: Decision;
   verified: boolean;
+  adapted: boolean;
+  surface: CheckSurface;
 }) {
   const highlight = useId();
   const activeStep = steps[active] ?? steps[0];
@@ -411,6 +419,14 @@ function ArtifactField({
   return (
     <div className={styles.artifacts} aria-hidden="true">
       <div className={styles.scanGrid} />
+      <PlatformCanvasField
+        activeStep={active}
+        animate={animate}
+        blocked={blocked}
+        verified={verified}
+        adapted={adapted}
+        surface={surface}
+      />
       <svg
         className={styles.routes}
         viewBox="0 0 100 100"
@@ -543,8 +559,8 @@ export function PlatformJourney() {
 
         <div className={styles.exhibit} id="platform-walkthrough">
           <div className={styles.exhibitHead}>
-            <span>Accounts payable</span>
-            <span>Illustrative workflow</span>
+            <span>Accounts payable · Connected operations field</span>
+            <span>Interactive scenario</span>
           </div>
           <div className={styles.atelier}>
             <ArtifactField
@@ -552,6 +568,8 @@ export function PlatformJourney() {
               animate={interacted}
               decision={decision}
               verified={verified}
+              adapted={adapted}
+              surface={surface}
             />
             <div className={styles.record}>
               <div className={styles.recordHead}>
@@ -644,3 +662,298 @@ export function PlatformJourney() {
     </section>
   );
 }
+
+const voiceSamples = [
+  {
+    id: "carrier",
+    label: "Bengaluru carrier · Freight reroute",
+    region: "Kannada-inflected English · Warehouse dispatch",
+    raw: "Sir, three nine nine zero extra came on five one eight two because hosur highway closed, lorry went via sarjapur.",
+    normalized:
+      "Invoice INV-5182 includes ₹3,990 freight surcharge due to Hosur highway reroute via Sarjapur.",
+    entities: [
+      ["Invoice", "INV-5182"],
+      ["Freight charge", "₹3,990 (2.8%)"],
+      ["Reason code", "ROUTE_DIVERSION"],
+      ["Policy gate", "Above 2.0% ceiling -> Controller review"],
+    ],
+    waveform: [24, 52, 38, 78, 64, 42, 85, 54, 32, 68, 74, 40, 58, 30, 48, 22],
+  },
+  {
+    id: "payer",
+    label: "Chennai payer desk · Denial status",
+    region: "Tamil-inflected English · Payer IVR + agent",
+    raw: "Claim two zero one seven is pending only for prior auth sheet, once uploaded before five pm today it will clear.",
+    normalized:
+      "Claim CLM-2017 is held for missing prior authorization attachment. Clearinghouse cutoff: 17:00 IST today.",
+    entities: [
+      ["Claim ID", "CLM-2017"],
+      ["Hold reason", "PRIOR_AUTH_MISSING"],
+      ["Filing window", "17:00 IST today"],
+      ["Policy gate", "Priority triage -> RCM specialist"],
+    ],
+    waveform: [30, 44, 72, 58, 46, 82, 62, 36, 70, 88, 52, 40, 64, 48, 34, 26],
+  },
+  {
+    id: "supplier",
+    label: "Pune supplier · Tax code variance",
+    region: "Marathi-inflected English · AP vendor desk",
+    raw: "HSN code on line four was typed old one by mistake, PO two one eight one has updated nine nine six five.",
+    normalized:
+      "Purchase order PO-2181 specifies HSN 9965 on line 4; supplier invoice carried legacy HSN code.",
+    entities: [
+      ["Purchase order", "PO-2181"],
+      ["Corrected HSN", "9965 (Freight services)"],
+      ["Discrepancy", "Line 4 tax code mismatch"],
+      ["Policy gate", "Hold posting -> Request credit/amendment"],
+    ],
+    waveform: [20, 60, 48, 66, 84, 50, 38, 74, 60, 44, 76, 56, 42, 62, 30, 24],
+  },
+] as const;
+
+const capabilityPillars = [
+  {
+    id: "documents",
+    label: "Document intelligence",
+    icon: ScanLine,
+    headline: "Line-level extraction anchored to the source document.",
+    summary:
+      "Every extracted figure stays linked to its PDF row, bounding coordinates, and purchase order reference so reviewers verify facts in one click.",
+    fields: [
+      { key: "Document", value: "INV-5182 (Tax Invoice)", source: "Header · p.1", state: "verified" },
+      { key: "Item subtotal", value: "₹1,42,500", source: "Line 1-3 · p.1", state: "verified" },
+      { key: "Freight surcharge", value: "₹3,990 (2.8%)", source: "Line 4 · p.1", state: "flagged" },
+      { key: "PO reference", value: "PO-2181 (2.0% cap)", source: "Footer · p.1", state: "verified" },
+    ],
+  },
+  {
+    id: "expertise",
+    label: "Reusable expertise",
+    icon: BookOpenCheck,
+    headline: "Capture specialist judgment once. Apply it across every queue.",
+    summary:
+      "Approved operating rules sit beside the transaction instead of living only in senior reviewers' heads or static wikis.",
+    fields: [
+      { key: "Rule ID", value: "AP-FREIGHT-02 · v4.1", source: "Owner: Finance Controller", state: "verified" },
+      { key: "Deterministic check", value: "Freight <= 2.0% of base", source: "Auto-clear with receipt", state: "verified" },
+      { key: "Escalation trigger", value: "2.0% < Freight <= 5.0%", source: "Route with call transcript", state: "flagged" },
+      { key: "Reuse footprint", value: "Applied across 4 AP hubs", source: "118 / 120 cleared pre-cutoff", state: "verified" },
+    ],
+  },
+  {
+    id: "governance",
+    label: "Application & API governance",
+    icon: ShieldCheck,
+    headline: "Least-privilege execution across desktop UIs and APIs.",
+    summary:
+      "Whether reading an enterprise portal or posting via REST API, Ekarvo enforces scoped credentials, dry-run checks, and destination receipt verification.",
+    fields: [
+      { key: "Credential scope", value: "Read PO · Draft voucher only", source: "No direct ledger write", state: "verified" },
+      { key: "Desktop assist", value: "Masked PII fields · Guided step", source: "Operator confirms submit", state: "verified" },
+      { key: "API idempotency", value: "Key: ekarvo-inv-5182-v1", source: "Blocks duplicate posting", state: "verified" },
+      { key: "Close condition", value: "Destination receipt AP-0742", source: "Required before done", state: "flagged" },
+    ],
+  },
+] as const;
+
+export function PlatformTechnologyExplorer() {
+  const [voiceIndex, setVoiceIndex] = useState(0);
+  const [adaptationOn, setAdaptationOn] = useState(true);
+  const [pillarIndex, setPillarIndex] = useState(0);
+  const [execSurface, setExecSurface] = useState<"ui" | "api">("api");
+
+  const sample = voiceSamples[voiceIndex] ?? voiceSamples[0];
+  const pillar = capabilityPillars[pillarIndex] ?? capabilityPillars[0];
+
+  return (
+    <section
+      className={`ed-wrap ${styles.techMatrix}`}
+      aria-labelledby="tech-environment-heading"
+    >
+      <div className={styles.techHeader}>
+        <div>
+          <p className={styles.overline}>Connected technology environment</p>
+          <h2 id="tech-environment-heading">
+            Built around real operational objects, not isolated models.
+          </h2>
+        </div>
+        <p className={styles.techLead}>
+          Explore how Voice AI, document intelligence, reusable rules and
+          governed application access share one accountable record.
+        </p>
+      </div>
+
+      <div className={styles.techGrid}>
+        <article
+          className={styles.voiceCard}
+          aria-labelledby="voice-adaptation-heading"
+        >
+          <div className={styles.cardTop}>
+            <div>
+              <p className={styles.cardTag}>
+                <AudioLines size={15} aria-hidden="true" /> Voice AI &amp; Accent
+                Adaptation
+              </p>
+              <h3 id="voice-adaptation-heading">
+                Turn regional call nuance into auditable case context.
+              </h3>
+            </div>
+            <label className={styles.adaptToggle}>
+              <input
+                type="checkbox"
+                checked={adaptationOn}
+                onChange={(e) => setAdaptationOn(e.currentTarget.checked)}
+              />
+              <span>Clarity &amp; entity normalization</span>
+            </label>
+          </div>
+
+          <div
+            className={styles.sampleTabs}
+            role="group"
+            aria-label="Select voice conversation sample"
+          >
+            {voiceSamples.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={voiceIndex === idx}
+                onClick={() => setVoiceIndex(idx)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.waveformStrip} aria-hidden="true">
+            <span>{sample.region}</span>
+            <div className={styles.waveBars}>
+              {sample.waveform.map((height, idx) => (
+                <i
+                  key={idx}
+                  data-adapted={adaptationOn}
+                  style={{
+                    height: `${adaptationOn ? Math.max(20, Math.round(height * 0.78)) : height}%`,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className={styles.voiceColumns}>
+            <div className={styles.voicePane}>
+              <span className={styles.paneLabel}>Original utterance (retained)</span>
+              <p>“{sample.raw}”</p>
+            </div>
+            <div
+              className={styles.voicePane}
+              data-highlighted={adaptationOn}
+            >
+              <span className={styles.paneLabel}>
+                <Sparkles size={13} aria-hidden="true" />{" "}
+                {adaptationOn
+                  ? "Normalized intent for operator"
+                  : "Normalization paused — raw stream only"}
+              </span>
+              <p>
+                {adaptationOn
+                  ? sample.normalized
+                  : "Enable clarity normalization to resolve spoken numerals, regional phrasing and entity IDs."}
+              </p>
+            </div>
+          </div>
+
+          <dl className={styles.entityGrid}>
+            {sample.entities.map(([label, val]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{adaptationOn ? val : "Pending normalization"}</dd>
+              </div>
+            ))}
+          </dl>
+        </article>
+
+        <article
+          className={styles.pillarCard}
+          aria-labelledby="capability-pillars-heading"
+        >
+          <div className={styles.cardTop}>
+            <div>
+              <p className={styles.cardTag}>
+                <Layers size={15} aria-hidden="true" /> Execution &amp; Expertise
+                Matrix
+              </p>
+              <h3 id="capability-pillars-heading">{pillar.headline}</h3>
+            </div>
+          </div>
+
+          <div
+            className={styles.pillarTabs}
+            role="tablist"
+            aria-label="Platform capabilities"
+          >
+            {capabilityPillars.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={pillarIndex === idx}
+                  onClick={() => setPillarIndex(idx)}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className={styles.pillarSummary}>{pillar.summary}</p>
+
+          {pillar.id === "governance" && (
+            <div
+              className={styles.execToggle}
+              role="group"
+              aria-label="Execution channel inspection"
+            >
+              <button
+                type="button"
+                aria-pressed={execSurface === "ui"}
+                onClick={() => setExecSurface("ui")}
+              >
+                <Monitor size={14} aria-hidden="true" /> Desktop UI assist
+              </button>
+              <button
+                type="button"
+                aria-pressed={execSurface === "api"}
+                onClick={() => setExecSurface("api")}
+              >
+                <Braces size={14} aria-hidden="true" /> Signed API payload
+              </button>
+            </div>
+          )}
+
+          <dl className={styles.fieldTable}>
+            {pillar.fields.map((field) => (
+              <div key={field.key} data-state={field.state}>
+                <dt>{field.key}</dt>
+                <dd>
+                  <strong>
+                    {pillar.id === "governance" &&
+                    field.key === "API idempotency" &&
+                    execSurface === "ui"
+                      ? "Screen state hash · dom-inv-5182"
+                      : field.value}
+                  </strong>
+                  <span>{field.source}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </article>
+      </div>
+    </section>
+  );
+}
+

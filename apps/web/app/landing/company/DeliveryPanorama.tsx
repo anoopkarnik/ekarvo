@@ -1,12 +1,20 @@
 "use client";
 
-import { BookOpenCheck, Building2 } from "lucide-react";
+import { BookOpenCheck, Building2, MapPin } from "lucide-react";
 import { useId, useState } from "react";
 import styles from "./company.module.css";
 
 const workstations = [
   [390, 247], [475, 267], [560, 287], [645, 307], [730, 327],
   [320, 281], [405, 301], [490, 321], [575, 341], [660, 361],
+] as const;
+
+const corridors = [
+  { name: "NCR", x: 356, y: 122, focus: "Shared finance & close" },
+  { name: "Pune", x: 468, y: 102, focus: "AP & procurement hubs" },
+  { name: "Hyderabad", x: 616, y: 92, focus: "Healthcare RCM & clinical ops" },
+  { name: "Bengaluru", x: 760, y: 112, focus: "GCC & engineering operations" },
+  { name: "Chennai", x: 926, y: 126, focus: "Global support & treasury" },
 ] as const;
 
 const buildings = [
@@ -20,12 +28,14 @@ const buildings = [
 const views = [
   {
     name: "Staffed delivery",
-    detail: "Teams coordinate each shift and pass specialist judgment between people.",
+    detail:
+      "Capacity scales linearly with headcount; teams coordinate each shift and pass specialist judgment between people.",
     icon: Building2,
   },
   {
     name: "Intelligent delivery",
-    detail: "Teams apply reviewed expertise inside the work, keep judgment with people and learn from verified results.",
+    detail:
+      "Corridors connect to one reusable expertise hub—carrying reviewed procedures into the work while keeping judgment with people.",
     icon: BookOpenCheck,
   },
 ] as const;
@@ -48,8 +58,10 @@ function Desk({ x, y, paired }: { x: number; y: number; paired: boolean }) {
 
 export function DeliveryPanorama() {
   const [view, setView] = useState(1);
+  const [activeCorridor, setActiveCorridor] = useState<number>(3);
   const ids = useId();
   const connected = view === 1;
+  const currentCorridor = corridors[activeCorridor] ?? corridors[3];
 
   return (
     <figure className={styles.panorama} data-connected={connected}>
@@ -105,14 +117,59 @@ export function DeliveryPanorama() {
           {[0, .2, .4, .6, .8, 1].map((ratio) => <path key={ratio} d={`M${492 + ratio * 492} ${110 + ratio * 117}v48 M${247 + ratio * 245} ${233 - ratio * 123}v45`} stroke="#a3c5ac" strokeOpacity=".76" strokeWidth="1.25" />)}
           <path d="m455 192 401 96m-462-61 401 96m-466-64 402 96" stroke="#a2c195" opacity=".54" />
           {workstations.map(([x, y], index) => <Desk key={x} x={x} y={y} paired={connected && index !== 9} />)}
+
+          {/* Corridor expertise transfer arcs to central library hub (827, 239) */}
           <g className={styles.capabilityLinks} fill="none" stroke="#ddf3a6" strokeWidth="1.6">
-            <path d="M416 230C458 178 536 181 610 202S789 204 818 223" />
-            <path d="M497 249C543 182 602 167 692 178s118 32 136 62" />
-            <path d="M583 269C607 216 686 194 764 207s62 43 55 70" />
-            <path d="M666 287C695 249 743 241 806 253" />
-            <path d="M757 306C790 279 812 278 837 284" />
-            <path d="M832 206c19-50 41-64 86-75 39-11 81-15 125-10" strokeDasharray="5 5" />
+            <path className={styles.transferArc} d="M416 230C458 178 536 181 610 202S789 204 818 223" />
+            <path className={styles.transferArc} d="M497 249C543 182 602 167 692 178s118 32 136 62" />
+            <path className={styles.transferArc} d="M583 269C607 216 686 194 764 207s62 43 55 70" />
+            <path className={styles.transferArc} d="M666 287C695 249 743 241 806 253" />
+            <path className={styles.transferArc} d="M757 306C790 279 812 278 837 284" />
+            {corridors.map((node, idx) => (
+              <path
+                key={node.name}
+                className={styles.corridorArc}
+                data-selected={idx === activeCorridor}
+                d={`M ${node.x} ${node.y} Q ${(node.x + 827) / 2} ${Math.min(node.y, 239) - 24} 827 239`}
+              />
+            ))}
           </g>
+
+          {/* India delivery corridor skyline nodes */}
+          {corridors.map((node, idx) => {
+            const isSelected = idx === activeCorridor;
+            return (
+              <g key={node.name} transform={`translate(${node.x} ${node.y})`}>
+                <circle
+                  r={isSelected ? 7 : 4.5}
+                  fill={connected ? (isSelected ? "#f5cf9c" : "#b9dcce") : "#6f9284"}
+                  stroke="#0a2728"
+                  strokeWidth="1.8"
+                />
+                <rect
+                  x="-42"
+                  y="-27"
+                  width="84"
+                  height="18"
+                  rx="3"
+                  fill={isSelected ? "#102f29" : "#0e2923"}
+                  stroke={isSelected ? "#f5cf9c" : "#5e8777"}
+                  strokeWidth="1"
+                />
+                <text
+                  x="0"
+                  y="-15"
+                  textAnchor="middle"
+                  fill={isSelected ? "#f5cf9c" : "#dceae2"}
+                  fontSize="10"
+                  fontWeight="650"
+                >
+                  {node.name}
+                </text>
+              </g>
+            );
+          })}
+
           <g className={styles.libraryScene} transform="translate(827 239)">
             <path d="M-31 35-4 20l47 13-26 15Z" fill="#15382d" stroke="#d4eea6" />
             <path d="M-31 26-4 11l47 13-26 15Z" fill="#2d5c46" stroke="#d4eea6" />
@@ -127,8 +184,24 @@ export function DeliveryPanorama() {
           </g>
         </svg>
         <div className={styles.sceneLabel}>
-          <span>India’s delivery economy</span>
-          <strong>{connected ? "Expertise available in the work" : "Expertise shared across shifts"}</strong>
+          <span>India’s delivery corridors</span>
+          <strong>
+            {connected
+              ? "Shared reusable expertise across hubs"
+              : "Staffed delivery · shift-by-shift coordination"}
+          </strong>
+        </div>
+        <div className={styles.corridorPillBar} role="group" aria-label="Inspect delivery corridor">
+          {corridors.map((c, idx) => (
+            <button
+              key={c.name}
+              type="button"
+              aria-pressed={activeCorridor === idx}
+              onClick={() => setActiveCorridor(idx)}
+            >
+              <MapPin size={12} aria-hidden="true" /> {c.name}
+            </button>
+          ))}
         </div>
       </div>
       <figcaption className={styles.panoramaCaption}>
@@ -139,7 +212,9 @@ export function DeliveryPanorama() {
             </button>
           ))}
         </div>
-        <p aria-live="polite">{views[view]?.detail}</p>
+        <p aria-live="polite">
+          <strong>{currentCorridor.name}:</strong> {currentCorridor.focus} — {views[view]?.detail}
+        </p>
       </figcaption>
     </figure>
   );

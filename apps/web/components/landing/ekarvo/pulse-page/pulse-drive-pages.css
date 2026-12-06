@@ -39,6 +39,20 @@
   gap: 1.25rem;
 }
 
+.pd-studio-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 295px;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.pd-flow-trio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .pd-scroll-rail {
   display: flex;
   align-items: center;
@@ -60,6 +74,12 @@
   transform: translateY(-2px);
 }
 
+@media (max-width: 1040px) {
+  .pd-studio-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 980px) {
   .pd-desktop-only {
     display: none !important;
@@ -79,6 +99,12 @@
   .pd-split-sidebar,
   .pd-three-pane {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .pd-flow-trio {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

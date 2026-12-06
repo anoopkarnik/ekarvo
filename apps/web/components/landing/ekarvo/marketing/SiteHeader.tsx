@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ArrowUpRight, ChevronDown, Menu, Route, X } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, Layers, Menu, Route, X } from "lucide-react";
 import { Icon } from "./Icon";
 import { MARKETING_NAV, marketingHref } from "./navigation";
 
@@ -37,11 +37,23 @@ export function SiteHeader({
   const menu = useRef<HTMLDetailsElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelId = useId();
   const [productsOpen, setProductsOpen] = useState(false);
-  const closeDropdown = () => setProductsOpen(false);
+  const clearHoverTimer = () => {
+    if (hoverTimer.current) {
+      clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+  };
+  const closeDropdown = () => {
+    clearHoverTimer();
+    setProductsOpen(false);
+  };
 
   const closeMenu = () => menu.current?.removeAttribute("open");
+
+  useEffect(() => () => clearHoverTimer(), []);
 
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
@@ -94,6 +106,18 @@ export function SiteHeader({
                 key={href}
                 ref={dropdownRef}
                 className="ed-nav-dropdown"
+                onMouseEnter={() => {
+                  clearHoverTimer();
+                  setProductsOpen(true);
+                }}
+                onMouseLeave={() => {
+                  clearHoverTimer();
+                  hoverTimer.current = setTimeout(() => {
+                    if (!dropdownRef.current?.contains(document.activeElement)) {
+                      setProductsOpen(false);
+                    }
+                  }, 140);
+                }}
                 onBlur={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget)) closeDropdown();
                 }}
@@ -109,20 +133,57 @@ export function SiteHeader({
                     aria-controls={panelId}
                     aria-label="Toggle Products menu"
                     aria-expanded={productsOpen}
-                    onClick={() => setProductsOpen((open) => !open)}
+                    onClick={() => {
+                      clearHoverTimer();
+                      setProductsOpen((open) => !open);
+                    }}
                   >
                     <ChevronDown size={14} aria-hidden="true" />
                   </button>
                 </div>
                 <div id={panelId} className="ed-nav-panel" role="group" aria-label="Products submenu" hidden={!productsOpen}>
                   {[
-                    { name: "Pulse", path: "/products/operations-os", detail: "Plan capacity and manage delivery.", Symbol: Activity },
-                    { name: "Drive", path: "/products/autonomous-execution", detail: "Apply enterprise expertise to work.", Symbol: Route },
-                  ].map(({ name, path, detail, Symbol }) => (
-                    <Link key={path} href={marketingHref(path)} aria-current={pathname === marketingHref(path) ? "page" : undefined} onClick={closeDropdown} className="ed-nav-product-card">
-                      <span className="ed-nav-symbol" aria-hidden="true"><Symbol size={21} /></span>
-                      <span className="ed-nav-product-head"><strong>{name}</strong><span>{detail}</span></span>
-                      <ArrowUpRight size={16} aria-hidden="true" />
+                    {
+                      brandPrefix: "Ekarvo ",
+                      name: "Pulse",
+                      path: "/products/operations-os",
+                      detail: "Operational intelligence across capacity, delivery & economics",
+                      Symbol: Activity,
+                      variant: "pulse",
+                    },
+                    {
+                      brandPrefix: "Ekarvo ",
+                      name: "Drive",
+                      path: "/products/autonomous-execution",
+                      detail: "Governed execution built from reusable enterprise expertise",
+                      Symbol: Route,
+                      variant: "drive",
+                    },
+                    {
+                      brandPrefix: "",
+                      name: "Products overview",
+                      path: "/products",
+                      detail: "How Pulse and Drive connect planning to execution",
+                      Symbol: Layers,
+                      variant: "overview",
+                    },
+                  ].map(({ brandPrefix, name, path, detail, Symbol, variant }) => (
+                    <Link
+                      key={path}
+                      href={marketingHref(path)}
+                      aria-current={pathname === marketingHref(path) ? "page" : undefined}
+                      onClick={closeDropdown}
+                      className={`ed-nav-product-card ed-nav-product-card--${variant}`}
+                    >
+                      <span className="ed-nav-symbol" aria-hidden="true"><Symbol size={20} /></span>
+                      <span className="ed-nav-product-head">
+                        <strong>
+                          {brandPrefix && <span aria-hidden="true" className="ed-nav-brand">{brandPrefix}</span>}
+                          {name}
+                        </strong>
+                        <span>{detail}</span>
+                      </span>
+                      <ArrowUpRight className="ed-nav-arrow" size={16} aria-hidden="true" />
                     </Link>
                   ))}
                 </div>

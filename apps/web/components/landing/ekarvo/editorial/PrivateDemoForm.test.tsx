@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { PrivateDemoForm } from "./PrivateDemoForm";
+import { PrivateDemoForm, PrivateDemoWorkspace } from "./PrivateDemoForm";
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("@/trpc/client", () => ({
@@ -60,4 +60,33 @@ it("keeps the request on a failed submission and confirms only a successful retr
   expect(send.mock.calls[1]?.[0]).toEqual(request);
   expect(confirmation).toHaveTextContent("We received your request");
   expect(confirmation).toHaveFocus();
+});
+
+it("updates the walkthrough guide dynamically when Area of interest changes", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PrivateDemoWorkspace
+        interest="operations-os"
+        supportEmail="support@bayesian-labs.com"
+      />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText("Inspect live Pulse views & metrics")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "support@bayesian-labs.com" }),
+  ).toHaveAttribute("href", "mailto:support@bayesian-labs.com");
+
+  fireEvent.change(screen.getByLabelText("Area of interest"), {
+    target: { value: "autonomous-execution" },
+  });
+  expect(
+    screen.getByText("Preview INV-4082 exception boundaries"),
+  ).toBeVisible();
+
+  fireEvent.change(screen.getByLabelText("Area of interest"), {
+    target: { value: "platform" },
+  });
+  expect(
+    screen.getByText("Inspect multi-system handoff governance"),
+  ).toBeVisible();
 });

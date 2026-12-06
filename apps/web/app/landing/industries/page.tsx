@@ -51,20 +51,30 @@ export default function IndustriesPage() {
             service deadline and a named owner.
           </p>
         </div>
-        <ol>
+        <ol className={styles.pilotList}>
           <li>
-            <strong>Define the baseline.</strong> Agree what counts as work due,
-            work accepted and rework. Use approved de-identified cases for evaluation.
+            <span className={styles.pilotStepTag}>Step 01 · Baseline</span>
+            <strong>Define the baseline.</strong>
+            <p>
+              Agree what counts as work due, work accepted and rework. Use
+              approved de-identified cases for evaluation.
+            </p>
           </li>
           <li>
-            <strong>Compare two staffing plans.</strong> Include qualifications,
-            review capacity, cutoff and the cost or service impact on other
-            queues.
+            <span className={styles.pilotStepTag}>Step 02 · Scenario</span>
+            <strong>Compare two staffing plans.</strong>
+            <p>
+              Include qualifications, review capacity, cutoff and the cost or
+              service impact on other queues.
+            </p>
           </li>
           <li>
-            <strong>Review the evidence.</strong> Reconcile completed and
-            unresolved work. Use those results to decide whether a wider pilot
-            is justified.
+            <span className={styles.pilotStepTag}>Step 03 · Evidence</span>
+            <strong>Review the evidence.</strong>
+            <p>
+              Reconcile completed and unresolved work. Use those results to
+              decide whether a wider pilot is justified.
+            </p>
           </li>
         </ol>
       </section>

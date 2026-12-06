@@ -12,7 +12,7 @@ export function PulsePageClient() {
 
   return (
     <div className="ed-pulse-detail">
-      <PulseCaseHero />
+      <PulseCaseHero activeSuite={activeSuite} onSelectSuite={setActiveSuite} />
       <PulseSuiteExplorer activeSuite={activeSuite} onChangeSuite={setActiveSuite} />
       <PulseRolePerspectives />
       <PulseDecisionLab />

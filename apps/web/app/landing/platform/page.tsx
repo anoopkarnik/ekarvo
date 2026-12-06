@@ -6,7 +6,10 @@ import {
   EditorialPage,
   productPaths,
 } from "@/components/landing/ekarvo/editorial/Editorial";
-import { PlatformJourney } from "./PlatformJourney";
+import {
+  PlatformJourney,
+  PlatformTechnologyExplorer,
+} from "./PlatformJourney";
 import styles from "./platform-journey.module.css";
 
 export const metadata = createSeoMetadata({
@@ -41,6 +44,7 @@ export default function PlatformPage() {
   return (
     <EditorialPage active="Platform">
       <PlatformJourney />
+      <PlatformTechnologyExplorer />
 
       <section
         className={`ed-wrap ${styles.foundation}`}

@@ -19,7 +19,10 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
               EKARVO
             </Link>
             {editorial ? (
-              <p className="footer-signature">The Autonomous Execution Company</p>
+              <>
+                <p className="footer-signature">See it through.</p>
+                <p className="footer-tagline">The Autonomous Execution Company.</p>
+              </>
             ) : (
               <>
                 <p className="footer-signature">See it through.</p>
@@ -38,9 +41,11 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
               </>
             ) : (
               <>
+                <Link href={marketingHref("/products")}>Products overview</Link>
                 <Link href={marketingHref("/products/operations-os")}>Ekarvo Pulse</Link>
                 <Link href={marketingHref("/products/autonomous-execution")}>Ekarvo Drive</Link>
                 <Link href={marketingHref("/platform")}>The shared platform</Link>
+                <Link href={marketingHref("/industries")}>Industries</Link>
               </>
             )}
           </div>
@@ -58,7 +63,10 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
               <Icon icon={ArrowUpRight} />
             </Link>
             <MarketingLogin />
-            {editorial && <Link href={marketingHref("/demo")}>Try the interactive examples <Icon icon={ArrowUpRight} size={16} /></Link>}
+            <Link href={marketingHref("/demo")}>
+              {editorial ? "Try the interactive examples" : "Interactive examples"}{" "}
+              {editorial ? <Icon icon={ArrowUpRight} size={16} /> : <Icon icon={ArrowUpRight} />}
+            </Link>
             {editorial && <a href="/downloads/ekarvo-overview.txt" download>Company overview <Icon icon={ArrowDown} size={16} /></a>}
             {!editorial && (
               <a href="/downloads/ekarvo-overview.txt" download>
@@ -69,7 +77,7 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
         </div>
         <div className="footer-bottom">
           <p>
-            {editorial ? "See it through." : "Ekarvo. The Autonomous Execution Company."}
+            {editorial ? "Ekarvo · See it through." : "Ekarvo. The Autonomous Execution Company."}
           </p>
           <div>
             <Link href="/landing/legal/privacy-policy">Privacy</Link>

@@ -37,22 +37,42 @@
 
 .pilot ol {
   margin: 0;
-  padding-inline-start: 1.6rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
 }
 
 .pilot li {
-  padding: 0.7rem 0 0.7rem 0.35rem;
-  border-bottom: 1px solid #bccbc0;
-  line-height: 1.55;
+  padding: 0.9rem 1rem;
+  border: 1px solid #c3d1c7;
+  border-radius: 6px;
+  background: #ffffff;
+  line-height: 1.5;
 }
 
-.pilot li::marker {
+.pilotStepTag {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: #176b61;
-  font-weight: 700;
+  margin-bottom: 0.25rem;
 }
 
 .pilot strong {
   display: block;
+  color: #102f29;
+  margin-bottom: 0.2rem;
+}
+
+.pilot li p {
+  margin: 0;
+  max-width: none;
+  color: #465b50;
+  font-size: 0.93rem;
 }
 
 @media (max-width: 730px) {
