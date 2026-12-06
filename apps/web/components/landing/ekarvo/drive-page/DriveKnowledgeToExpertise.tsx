@@ -134,7 +134,13 @@ export function DriveKnowledgeToExpertise() {
         </div>
 
         {/* Wide Desktop Three-Stage Transformation Canvas */}
-        <div className="pd-desktop-only">
+        <motion.div
+          className="pd-desktop-only"
+          initial={prefersReduced ? false : { opacity: 0.9, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.14 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div
             key={seqKey}
             style={{
@@ -335,7 +341,7 @@ export function DriveKnowledgeToExpertise() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Mobile Clean Traceability Stack */}
         <div

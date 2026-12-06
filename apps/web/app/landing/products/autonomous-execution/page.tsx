@@ -3,7 +3,7 @@ import {
   EditorialClose,
   EditorialPage,
 } from "@/components/landing/ekarvo/editorial/Editorial";
-import { DriveHeroScene } from "@/components/landing/ekarvo/drive-page/DriveHeroScene";
+import { DriveCaseHero } from "@/components/landing/ekarvo/product-pages/ProductCaseHero";
 import { DriveKnowledgeToExpertise } from "@/components/landing/ekarvo/drive-page/DriveKnowledgeToExpertise";
 import { DriveExpertiseReuse } from "@/components/landing/ekarvo/drive-page/DriveExpertiseReuse";
 import { DriveMultimodalStudio } from "@/components/landing/ekarvo/drive-page/DriveMultimodalStudio";
@@ -24,7 +24,7 @@ export default function DrivePage() {
   return (
     <EditorialPage active="Products">
       <div className="ed-drive-detail">
-        <DriveHeroScene />
+        <DriveCaseHero />
         <DriveKnowledgeToExpertise />
         <DriveExpertiseReuse />
         <DriveMultimodalStudio />

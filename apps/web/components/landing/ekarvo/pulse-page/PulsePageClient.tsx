@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PulseHeroScene, type PulseSuiteId } from "./PulseHeroScene";
+import type { PulseSuiteId } from "./PulseHeroScene";
+import { PulseCaseHero } from "../product-pages/ProductCaseHero";
 import { PulseSuiteExplorer } from "./PulseSuiteExplorer";
 import { PulseRolePerspectives } from "./PulseRolePerspectives";
 import { PulseDecisionLab } from "./PulseDecisionLab";
@@ -11,7 +12,7 @@ export function PulsePageClient() {
 
   return (
     <div className="ed-pulse-detail">
-      <PulseHeroScene onSelectSuite={setActiveSuite} />
+      <PulseCaseHero />
       <PulseSuiteExplorer activeSuite={activeSuite} onChangeSuite={setActiveSuite} />
       <PulseRolePerspectives />
       <PulseDecisionLab />

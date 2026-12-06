@@ -73,7 +73,7 @@ describe("Pulse product flow", () => {
       screen.getByRole("img", { name: /Demand versus qualified capacity/ }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Explore capabilities" }),
+      screen.getByRole("link", { name: "Explore the suites" }),
     ).toHaveAttribute("href", "#capabilities-carousel");
     expect(
       screen
@@ -95,17 +95,13 @@ describe("Pulse product flow", () => {
     ]) {
       expect(screen.getByRole("tab", { name: tab })).toBeVisible();
     }
-    expect(screen.getByText("80 units uncovered")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Phase the start" }));
-    expect(screen.getByText("All 960 units covered")).toBeVisible();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Use six hours of overtime" }),
-    );
-    expect(screen.getByText("60 units still uncovered")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Test a hybrid plan" }));
-    expect(screen.getByText("₹42,000 modeled contribution")).toBeVisible();
+    expect(screen.getByText("200 invoices short")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Move qualified staff" }));
+    expect(screen.getByText("80 invoices short")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Add eligible work" }));
+    expect(screen.getByText("1,200 invoices planned")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Phase the start" }),
+      screen.getByRole("button", { name: "Add eligible work" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(metadata.title).toMatch(/^Ekarvo Pulse/);
     expect(metadata.alternates?.canonical).toContain(

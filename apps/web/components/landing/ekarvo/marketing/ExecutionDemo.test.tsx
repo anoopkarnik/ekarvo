@@ -16,7 +16,10 @@ import DrivePage, {
 vi.mock("next/navigation", () => ({
   usePathname: () => "/landing/products/autonomous-execution",
 }));
-vi.mock("framer-motion", () => ({ useReducedMotion: () => false }));
+vi.mock("framer-motion", async (importOriginal) => ({
+  ...await importOriginal<typeof import("framer-motion")>(),
+  useReducedMotion: () => true,
+}));
 const click = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const tick = () =>
@@ -142,15 +145,18 @@ describe("Drive execution island", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
-  it("explains Drive's proposed workspace and changes the mechanism by example", () => {
+  it("traces the invoice and keeps it open without posting evidence", () => {
     render(<DrivePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /Your enterprise knows how to work/,
+      "Turn enterprise expertise into execution.",
     );
-    expect(screen.getAllByText(/Invoice matching/).length).toBeGreaterThan(0);
-    for (const nav of ["Overview", "Knowledge", "Expertise", "Workflows", "Execution", "Evaluations", "Connections"]) {
-      expect(screen.getByRole("button", { name: nav })).toBeVisible();
-    }
+    fireEvent.click(screen.getByRole("button", { name: "Match purchase order" }));
+    expect(screen.getByRole("heading", { name: "The ₹48,000 base amount matches" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Review unlisted freight" }));
+    expect(screen.getByRole("heading", { name: "₹500 requires approval" })).toBeVisible();
+    expect(screen.getByText("2 of 3 requirements verified.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Preview approval" }));
+    expect(screen.getByText(/matching ledger receipt would still be required/)).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Deterministic rules" }),
     ).toBeVisible();

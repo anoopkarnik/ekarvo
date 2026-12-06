@@ -58,12 +58,16 @@ export function DriveProductExplorer() {
             </h2>
           </div>
           <p>
-            Follow the same Northstar Logistics INV-4082 workflow across every connected surface — inspect source policies, test evaluations and resolve the freight exception live.
+            Follow Northstar Logistics invoice INV-4082. Inspect the source policy, try the approval choices and see what evidence is still required.
           </p>
         </div>
 
         {/* Single Persistent Application Environment */}
-        <div
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0.92, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.14 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           style={{
             maxWidth: 1240,
             width: "100%",
@@ -265,7 +269,7 @@ export function DriveProductExplorer() {
                         <div style={{ display: "grid", gap: "0.45rem" }}>
                           {[
                             ["Rule 1 · Header Check", "Supplier GSTIN & PO-8841 match"],
-                            ["Rule 2 · Tolerance Ceiling", "0.0% delta <= ₹2,00,000"],
+                            ["Rule 2 · Listed base price tolerance", "0.0% variance against the 2% ceiling"],
                             ["Rule 3 · Freight Gate", "Hold unlisted >2% for L2"],
                           ].map(([r, desc], idx) => (
                             <button
@@ -362,7 +366,7 @@ export function DriveProductExplorer() {
                             <strong>{exceptionApproved ? "Exception resolved & posted:" : "Human exception review required:"}</strong>{" "}
                             {exceptionApproved
                               ? "Operations Lead approved the ₹500 freight fee alongside GRN-408. ERP Journal #JE-4082 recorded."
-                              : "₹48,000 transportation cleared cleanly; ₹500 freight surcharge exceeds Rule §4.3 tolerance and holds before ERP posting."}
+                              : "The ₹48,000 transport line matches. Rule §4.3 holds the ₹500 charge because freight is not listed on the purchase order."}
                           </div>
                         </div>
                         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -436,7 +440,7 @@ export function DriveProductExplorer() {
               </AnimatePresence>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

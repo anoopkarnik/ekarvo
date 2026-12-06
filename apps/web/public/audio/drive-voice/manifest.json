@@ -241,5 +241,14 @@
         0.272
       ]
     }
+  ],
+  "audioUrl": "/audio/drive-voice/conversation.mp3",
+  "pausesMs": [
+    450,
+    420,
+    520,
+    450,
+    540,
+    0
   ]
 }

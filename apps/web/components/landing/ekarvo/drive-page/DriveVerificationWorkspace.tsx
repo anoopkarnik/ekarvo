@@ -57,7 +57,7 @@ export function DriveVerificationWorkspace() {
   const activeTrace = TRACES.find((t) => t.id === selectedId) ?? TRACES[2]!;
 
   return (
-    <section className="ek-band-ivory" aria-labelledby="drive-verify-heading">
+    <section className="ek-band-ivory" id="verify-invoice" aria-labelledby="drive-verify-heading">
       <div className="ed-wrap" style={{ display: "grid", gap: "3.25rem" }}>
         {/* Three-Pane Traceability Workspace */}
         <div style={{ display: "grid", gap: "1.65rem" }}>
@@ -71,7 +71,7 @@ export function DriveVerificationWorkspace() {
               </h2>
             </div>
             <p>
-              Select any business requirement to trace its observed execution step, source receipt evidence and live exception disposition.
+              Select a requirement to see how it was checked and what evidence supports it. This example has no posting receipt.
             </p>
           </div>
 
@@ -167,7 +167,7 @@ export function DriveVerificationWorkspace() {
                             cursor: "pointer",
                           }}
                         >
-                          {resolution === "approved" ? "Approved by Lead ✓" : "Approve freight & post"}
+                          {resolution === "approved" ? "Approval previewed" : "Preview approval"}
                         </button>
                         <button
                           type="button"
@@ -183,7 +183,7 @@ export function DriveVerificationWorkspace() {
                             cursor: "pointer",
                           }}
                         >
-                          {resolution === "returned" ? "Returned to vendor ✓" : "Request amended PO"}
+                          {resolution === "returned" ? "Return previewed" : "Preview return"}
                         </button>
                       </div>
                     </div>
@@ -206,13 +206,16 @@ export function DriveVerificationWorkspace() {
                   {activeTrace.evidenceBody}
                 </p>
                 {activeTrace.isException && resolution !== "pending" && (
-                  <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0B6158", borderTop: "1px solid #BFD0C6", paddingTop: "0.4rem" }}>
-                    Signed audit entry appended: {resolution === "approved" ? "L2 approved + ERP #JE-4082 posted" : "Held & returned to supplier desk"}
+                  <div role="status" style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0B6158", borderTop: "1px solid #BFD0C6", paddingTop: "0.4rem" }}>
+                    {resolution === "approved" ? "An approval would allow posting. A matching ledger receipt would still be required." : "A return would send the case back for an amended purchase order. Posting stays on hold."}
                   </div>
                 )}
               </div>
             </div>
           </div>
+          <p style={{ padding: "0.75rem 1rem", margin: 0, borderInlineStart: "3px solid #a46725", background: "#f4e9d7", color: "#543819" }}>
+            <strong>2 of 3 requirements verified.</strong> The freight exception stays open pending an authorized decision and matching evidence.
+          </p>
         </div>
 
         {/* Preserved Governance Mechanism Selector (#capabilities for E2E parity) */}

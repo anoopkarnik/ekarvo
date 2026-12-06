@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { navigateProductTabs } from "../product-pages/product-tabs";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
@@ -298,6 +299,7 @@ export function PulseSuiteExplorer({
         <div
           role="tablist"
           aria-label="Pulse seven capability suites"
+          onKeyDown={navigateProductTabs}
           className="pd-scroll-rail"
           style={{
             borderBottom: "1px solid #C2D2C9",
@@ -314,6 +316,7 @@ export function PulseSuiteExplorer({
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => setSuite(s.id)}
                 style={{
                   position: "relative",
@@ -355,7 +358,11 @@ export function PulseSuiteExplorer({
         </div>
 
         {/* Surroundings stay consistent while internal suite workspace transitions */}
-        <div
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0.92, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           style={{
             background: "#FFFFFF",
             borderRadius: 12,
@@ -856,7 +863,7 @@ export function PulseSuiteExplorer({
               )}
             </motion.div>
           </AnimatePresence>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

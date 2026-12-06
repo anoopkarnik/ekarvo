@@ -282,12 +282,15 @@ function processAndMeasure(rawInputPath, outMp3Path) {
 // Match the inter-turn beats in conversationScript.ts. The durations shipped in
 // the manifest remain the source for the transcript and analysis cue points.
 const PRODUCT_PAUSES_MS = [750, 450, 720, 480, 750, 480, 720, 0];
+const DRIVE_PAUSES_MS = [450, 420, 520, 450, 540, 0];
+const PAUSES_MS = IS_DRIVE ? DRIVE_PAUSES_MS : PRODUCT_PAUSES_MS;
 
-function stitchProductsConversation(assets) {
+function stitchConversation(assets) {
   const inputs = assets.flatMap(({ id }) => ["-i", path.join(OUT_DIR, `${id}.mp3`)]);
-  const clips = assets.map(({ durationMs }, index) =>
-    `[${index}:a]asetpts=N/SR/TB,apad=whole_dur=${(durationMs + PRODUCT_PAUSES_MS[index]) / 1000},atrim=duration=${(durationMs + PRODUCT_PAUSES_MS[index]) / 1000}[clip${index}]`,
-  );
+  const clips = assets.map(({ durationMs }, index) => {
+    const clipSeconds = (durationMs + (PAUSES_MS[index] ?? 0)) / 1000;
+    return `[${index}:a]asetpts=N/SR/TB,apad=whole_dur=${clipSeconds},atrim=duration=${clipSeconds}[clip${index}]`;
+  });
   const chain = assets.map((_, index) => `[clip${index}]`).join("");
   const filters = [...clips, `${chain}concat=n=${assets.length}:v=0:a=1[conversation]`].join(";");
   execFileSync("ffmpeg", [
@@ -299,10 +302,11 @@ function stitchProductsConversation(assets) {
 }
 
 async function main() {
-  if (!IS_DRIVE && process.argv.includes("--stitch-cached")) {
+  if (process.argv.includes("--stitch-cached")) {
     const manifestPath = path.join(OUT_DIR, "manifest.json");
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    manifest.audioUrl = stitchProductsConversation(manifest.turns);
+    manifest.audioUrl = stitchConversation(manifest.turns);
+    if (IS_DRIVE) manifest.pausesMs = DRIVE_PAUSES_MS;
     fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     return;
   }
@@ -353,7 +357,8 @@ async function main() {
             ? { jordan: EDGE_VOICES.jordan.voice, ekarvo: EDGE_VOICES.ekarvo.voice }
             : { jordan: GEMINI_VOICES.jordan.voiceName, ekarvo: GEMINI_VOICES.ekarvo.voiceName },
         generatedAt: new Date().toISOString(),
-        ...(!IS_DRIVE ? { audioUrl: stitchProductsConversation(assets) } : {}),
+        audioUrl: stitchConversation(assets),
+        ...(IS_DRIVE ? { pausesMs: DRIVE_PAUSES_MS } : {}),
         turns: assets,
       },
       null,

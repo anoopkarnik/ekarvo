@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import voiceRecording from "@/public/audio/drive-voice/manifest.json";
+import { navigateProductTabs } from "../product-pages/product-tabs";
 import {
   AlertTriangle,
   ArrowRight,
@@ -37,7 +39,6 @@ type VoiceTurn = {
   speaker: "Rohan · Supplier Desk" | "Maya · AP Operations";
   role: "caller" | "advisor";
   text: string;
-  audioUrl: string;
   durationMs: number;
   startMs: number;
   retrievedTitle: string;
@@ -51,73 +52,56 @@ const RAW_VOICE_TURNS = [
     speaker: "Rohan · Supplier Desk" as const,
     role: "caller" as const,
     text: "Hi Maya, calling about invoice INV-4082 for Northstar Logistics. Did it clear purchase order matching for Friday's close?",
-    audioUrl: "/audio/drive-voice/turn-01.mp3",
-    durationMs: 9858,
     retrievedTitle: "Active Dossier · INV-4082",
     retrievedFacts: ["Supplier: Northstar Logistics Pvt. Ltd.", "Invoice total: ₹48,500", "Target close: Friday 17:00 IST"],
-    waveform: [0.76, 0.52, 0.2, 0.82, 0.81, 0.6, 0.73, 0.52, 0.66, 0.6, 0.66, 0.58, 0.73, 0.54, 0.65, 0.51, 0.58, 0.21, 0.18, 0.75, 0.66, 0.7, 0.52, 0.6, 0.65, 0.48, 0.55, 0.66, 0.4, 0.2],
   },
   {
     id: "turn-02",
     speaker: "Maya · AP Operations" as const,
     role: "advisor" as const,
     text: "Almost everything matched. PO-8841 confirms the base quantity and the ₹48,000 subtotal verified with zero variance.",
-    audioUrl: "/audio/drive-voice/turn-02.mp3",
-    durationMs: 9990,
     retrievedTitle: "PO #PO-8841 Matched",
     retrievedFacts: ["Quantity: 1 = 1 unit ✓", "Base subtotal: ₹48,000 ✓", "Variance on base items: 0.0%"],
-    waveform: [0.95, 0.25, 0.73, 0.71, 0.22, 0.34, 0.63, 0.6, 0.79, 0.78, 0.62, 0.32, 0.42, 0.62, 0.21, 0.5, 0.64, 0.57, 0.79, 0.32, 0.53, 0.59, 0.85, 0.75, 0.55, 0.2, 0.77, 0.44, 0.53, 0.22],
   },
   {
     id: "turn-03",
     speaker: "Rohan · Supplier Desk" as const,
     role: "caller" as const,
     text: "Got it — is there still a hold on the freight line?",
-    audioUrl: "/audio/drive-voice/turn-03.mp3",
-    durationMs: 2945,
     retrievedTitle: "Exception Check · Freight Line",
     retrievedFacts: ["Line item: Freight surcharge ₹500", "Purchase order match: Missing", "Hold status: Active"],
-    waveform: [0.22, 0.85, 0.75, 0.83, 0.52, 0.24, 0.59, 0.99, 0.21, 0.91, 0.95, 0.44, 0.18, 0.87, 0.84, 0.67, 0.19, 0.73, 0.97, 0.61, 0.16, 0.72, 0.7, 0.53, 0.18, 0.8, 0.63, 0.16, 0.66, 0.3],
   },
   {
     id: "turn-04",
     speaker: "Maya · AP Operations" as const,
     role: "advisor" as const,
     text: "Yes. There's a ₹500 freight surcharge that isn't on the purchase order. Under Invoice matching v3.2, freight variances require approval before posting to the ledger.",
-    audioUrl: "/audio/drive-voice/turn-04.mp3",
-    durationMs: 11444,
     retrievedTitle: "Applied Expertise · v3.2 §4.3",
     retrievedFacts: ["Tolerance threshold: <= 2.0%", "Unlisted freight rule: L2 Hold", "Required approver: Operations Lead"],
-    waveform: [0.63, 0.23, 0.22, 0.71, 0.8, 0.77, 0.59, 0.5, 0.54, 0.56, 0.5, 0.7, 0.36, 0.4, 0.76, 0.78, 0.63, 0.66, 0.44, 0.57, 0.46, 0.8, 0.83, 0.57, 0.77, 0.56, 0.37, 0.38, 0.45, 0.24],
   },
   {
     id: "turn-05",
     speaker: "Rohan · Supplier Desk" as const,
     role: "caller" as const,
     text: "Understood. We uploaded the signed carrier receipt GRN-408 this morning — can I route that into the controller queue?",
-    audioUrl: "/audio/drive-voice/turn-05.mp3",
-    durationMs: 8810,
     retrievedTitle: "Evidence Linked · GRN-408",
     retrievedFacts: ["Receipt #GRN-408 uploaded", "Courier docket matched ₹500", "Controller review dossier updated"],
-    waveform: [0.94, 0.35, 0.22, 0.67, 0.88, 0.79, 0.53, 0.76, 0.68, 0.75, 0.6, 0.37, 0.71, 0.59, 0.6, 0.64, 0.77, 0.68, 0.49, 0.6, 0.54, 0.48, 0.69, 0.57, 0.5, 0.67, 0.58, 0.58, 0.54, 0.33],
   },
   {
     id: "turn-06",
     speaker: "Maya · AP Operations" as const,
     role: "advisor" as const,
     text: "Already queued with GRN-408 attached. The ERP journal update holds safely until sign-off is recorded.",
-    audioUrl: "/audio/drive-voice/turn-06.mp3",
-    durationMs: 8732,
     retrievedTitle: "Ledger Guardrail · Active",
     retrievedFacts: ["Journal #JE-4082 staged safely", "Auto-post blocked pending sign-off", "Audit receipt #VAL-8841 ready"],
-    waveform: [0.96, 0.39, 0.57, 0.2, 0.52, 0.24, 0.8, 0.5, 0.43, 0.94, 0.72, 0.55, 0.39, 0.38, 0.36, 0.41, 0.47, 0.76, 0.91, 0.71, 0.56, 0.41, 0.63, 0.44, 0.36, 0.32, 0.69, 0.27, 0.47, 0.27],
   },
 ] as const;
 
 let running = 0;
-const VOICE_TURNS: VoiceTurn[] = RAW_VOICE_TURNS.map((t) => {
-  const item: VoiceTurn = { ...t, startMs: running };
-  running += t.durationMs;
+const VOICE_TURNS: VoiceTurn[] = RAW_VOICE_TURNS.map((turn, index) => {
+  const source = voiceRecording.turns[index]!;
+  const item = { ...turn, startMs: running, durationMs: source.durationMs, waveform: source.waveform };
+  running += source.durationMs + (voiceRecording.pausesMs[index] ?? 0);
   return item;
 });
 const TOTAL_VOICE_MS = running;
@@ -136,109 +120,77 @@ export function DriveMultimodalStudio() {
   const [apiFieldIdx, setApiFieldIdx] = useState<number>(2);
   const [docPage, setDocPage] = useState<1 | 2>(1);
   const [docExtractKey, setDocExtractKey] = useState<"supplier" | "po" | "subtotal" | "freight">("freight");
-  const [accentAdapt, setAccentAdapt] = useState(true);
+  const [accentAdapt, setAccentAdapt] = useState(false);
   const [speechClean, setSpeechClean] = useState(true);
   const [replyApproved, setReplyApproved] = useState(false);
 
-  // Voice Console state (real neural audio files + timeline fallback)
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [timeMs, setTimeMs] = useState(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const loadedUrlRef = useRef<string>("");
-
-  let activeTurnIndex = 0;
-  for (let i = VOICE_TURNS.length - 1; i >= 0; i -= 1) {
-    if (timeMs >= VOICE_TURNS[i]!.startMs) {
-      activeTurnIndex = i;
-      break;
-    }
-  }
+  const [loadingAudio, setLoadingAudio] = useState(false);
+  const [audioUnavailable, setAudioUnavailable] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const activeTurnIndex = VOICE_TURNS.findIndex(
+    (_, index) => timeMs < (VOICE_TURNS[index + 1]?.startMs ?? Infinity),
+  );
   const currentTurn = VOICE_TURNS[activeTurnIndex] ?? VOICE_TURNS[0]!;
+  const betweenTurns = timeMs >= currentTurn.startMs + currentTurn.durationMs && timeMs < TOTAL_VOICE_MS;
+
+  function stopPlayback() {
+    audioRef.current?.pause();
+    setPlaying(false);
+    setLoadingAudio(false);
+  }
 
   useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.src = "";
-      }
-    };
-  }, []);
+    if (mode !== "voice") stopPlayback();
+  }, [mode]);
 
-  useEffect(() => {
-    if (mode !== "voice" && playing) {
-      setPlaying(false);
-      audioRef.current?.pause();
+  function seekVoice(ms: number) {
+    const audio = audioRef.current;
+    if (audio) audio.currentTime = ms / 1000;
+    setTimeMs(ms);
+  }
+
+  function showAudioError() {
+    setAudioUnavailable(true);
+    stopPlayback();
+  }
+
+  function playVoice(startMs?: number) {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audioUnavailable) {
+      audio.load();
+      setAudioUnavailable(false);
     }
-  }, [mode, playing]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const interval = window.setInterval(() => {
-      const a = audioRef.current;
-      if (a && !a.paused && Number.isFinite(a.currentTime) && loadedUrlRef.current === currentTurn.audioUrl) {
-        const nextTotal = currentTurn.startMs + a.currentTime * 1000;
-        if (nextTotal >= TOTAL_VOICE_MS) {
-          setTimeMs(TOTAL_VOICE_MS);
-          setPlaying(false);
-        } else {
-          setTimeMs(nextTotal);
-        }
-      } else {
-        setTimeMs((prev) => {
-          const next = prev + 100;
-          if (next >= TOTAL_VOICE_MS) {
-            setPlaying(false);
-            return TOTAL_VOICE_MS;
-          }
-          return next;
-        });
-      }
-    }, 100);
-    return () => window.clearInterval(interval);
-  }, [playing, currentTurn]);
-
-  useEffect(() => {
-    if (!playing) {
-      audioRef.current?.pause();
-      return;
-    }
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-    }
-    const a = audioRef.current;
-    a.muted = muted;
-    if (loadedUrlRef.current !== currentTurn.audioUrl) {
-      loadedUrlRef.current = currentTurn.audioUrl;
-      a.src = currentTurn.audioUrl;
-      a.currentTime = Math.max(0, (timeMs - currentTurn.startMs) / 1000);
-    }
-    a.onended = () => {
-      const nextTurn = VOICE_TURNS[activeTurnIndex + 1];
-      if (nextTurn) {
-        setTimeMs(nextTurn.startMs);
-      } else {
-        setPlaying(false);
-      }
-    };
-    a.play().catch(() => {});
-  }, [playing, activeTurnIndex, currentTurn, muted]);
-
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.muted = muted;
-  }, [muted]);
-
-  const handleSelectTurn = (t: VoiceTurn) => {
-    setTimeMs(t.startMs);
-    loadedUrlRef.current = "";
-    if (!playing) setPlaying(true);
-  };
+    if (startMs !== undefined || audio.ended) seekVoice(startMs ?? 0);
+    setPlaying(true);
+    setLoadingAudio(audio.readyState < 3);
+    void audio.play().catch((error: DOMException) => {
+      if (error.name !== "AbortError") showAudioError();
+    });
+  }
 
   const turnRatio = Math.max(0, Math.min(1, (timeMs - currentTurn.startMs) / Math.max(1, currentTurn.durationMs)));
   const activeBarHead = turnRatio * (currentTurn.waveform.length - 1);
 
   return (
-    <section className="ek-band-forest" aria-labelledby="drive-multimodal-heading">
+    <section className="ek-band-forest" id="execution-modes" aria-labelledby="drive-multimodal-heading">
+      <audio
+        ref={audioRef}
+        src={voiceRecording.audioUrl}
+        muted={muted}
+        preload="none"
+        onTimeUpdate={(event) => setTimeMs(Math.min(TOTAL_VOICE_MS, event.currentTarget.currentTime * 1000))}
+        onWaiting={() => setLoadingAudio(true)}
+        onPlaying={() => setLoadingAudio(false)}
+        onError={showAudioError}
+        onEnded={() => {
+          setTimeMs(TOTAL_VOICE_MS);
+          stopPlayback();
+        }}
+      />
       <div className="ed-wrap" style={{ display: "grid", gap: "1.65rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.25rem" }}>
           <div style={{ maxWidth: "46rem" }}>
@@ -255,7 +207,7 @@ export function DriveMultimodalStudio() {
         </div>
 
         {/* Five-Mode Horizontal Bar */}
-        <div role="tablist" aria-label="Drive multimodal execution modes" className="pd-scroll-rail">
+        <div role="tablist" aria-label="Drive multimodal execution modes" onKeyDown={navigateProductTabs} className="pd-scroll-rail">
           {MODES.map((m) => {
             const Icon = m.Icon;
             const selected = m.id === mode;
@@ -265,6 +217,7 @@ export function DriveMultimodalStudio() {
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => setMode(m.id)}
                 style={{
                   minHeight: 44,
@@ -400,7 +353,7 @@ export function DriveMultimodalStudio() {
                       </div>
                       {[
                         ["GL-5010", "Transportation (Cold Chain)", "PO-8841", "₹48,000", "₹48,000 · Match", true],
-                        ["GL-5042", "Freight Surcharge (Unlisted)", "—", "₹0", "₹500 · Hold >2%", false],
+                        ["GL-5042", "Freight Surcharge (Unlisted)", "—", "₹0", "₹500 · Approval required", false],
                         ["GL-2201", "CGST + SGST Schedule (18%)", "PO-8841", "Verified", "Verified", true],
                       ].map(([code, desc, po, exp, bill, ok], rowIdx) => {
                         const focused = (erpStep === 0 && rowIdx === 0) || (erpStep >= 1 && rowIdx === 1);
@@ -779,8 +732,8 @@ export function DriveMultimodalStudio() {
 
                   {/* Active Speaker Pill */}
                   <div style={{ padding: "0.58rem 0.78rem", borderRadius: 8, background: "rgba(143, 226, 196, 0.12)", border: "1px solid rgba(143, 226, 196, 0.3)", fontSize: "0.8rem" }}>
-                    <strong style={{ color: "#8FE2C4", display: "block" }}>{currentTurn.speaker}</strong>
-                    <span style={{ color: "#D6ECE3" }}>Turn {activeTurnIndex + 1} of {VOICE_TURNS.length}</span>
+                    <strong style={{ color: "#8FE2C4", display: "block" }}>{playing && betweenTurns ? "Between turns" : currentTurn.speaker}</strong>
+                    <span style={{ color: "#D6ECE3" }}>{audioUnavailable ? "Recording unavailable. Read the transcript below." : loadingAudio && playing ? "Buffering recording…" : `Recorded example · Turn ${activeTurnIndex + 1} of ${VOICE_TURNS.length}`}</span>
                   </div>
 
                   {/* High-Res Reactive Spectral Waveform */}
@@ -790,7 +743,7 @@ export function DriveMultimodalStudio() {
                         const dist = Math.abs(i - activeBarHead);
                         const lit = i <= activeBarHead || !playing;
                         const weight = playing ? 0.55 + 0.55 * Math.exp(-(dist * dist) / 22) : 0.85;
-                        const h = Math.round(14 + Math.min(1, amp * weight) * 66);
+                        const h = betweenTurns || (playing && loadingAudio) ? 12 : Math.round(14 + Math.min(1, amp * weight) * 66);
                         return (
                           <span
                             key={i}
@@ -799,7 +752,7 @@ export function DriveMultimodalStudio() {
                               height: h,
                               borderRadius: 999,
                               background: lit ? (currentTurn.role === "caller" ? "#E8C48B" : "#8FE2C4") : "rgba(185, 220, 206, 0.24)",
-                              transition: "height 110ms linear",
+                              transition: prefersReduced ? undefined : "height 110ms linear",
                             }}
                           />
                         );
@@ -816,10 +769,7 @@ export function DriveMultimodalStudio() {
                         min={0}
                         max={TOTAL_VOICE_MS}
                         value={Math.round(timeMs)}
-                        onChange={(e) => {
-                          loadedUrlRef.current = "";
-                          setTimeMs(Number(e.target.value));
-                        }}
+                        onChange={(event) => seekVoice(event.currentTarget.valueAsNumber)}
                         style={{ width: "100%", accentColor: "#8FE2C4", cursor: "pointer" }}
                       />
                     </label>
@@ -827,13 +777,7 @@ export function DriveMultimodalStudio() {
                       <div style={{ display: "flex", gap: "0.45rem" }}>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (!playing && timeMs >= TOTAL_VOICE_MS - 150) {
-                              setTimeMs(0);
-                              loadedUrlRef.current = "";
-                            }
-                            setPlaying((p) => !p);
-                          }}
+                          onClick={() => playing ? stopPlayback() : playVoice()}
                           style={{
                             minHeight: 42,
                             padding: "0.4rem 0.95rem",
@@ -854,11 +798,7 @@ export function DriveMultimodalStudio() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            loadedUrlRef.current = "";
-                            setTimeMs(0);
-                            setPlaying(true);
-                          }}
+                          onClick={() => playVoice(0)}
                           aria-label="Restart dialogue"
                           style={{
                             minHeight: 42,
@@ -913,7 +853,8 @@ export function DriveMultimodalStudio() {
                         <button
                           key={t.id}
                           type="button"
-                          onClick={() => handleSelectTurn(t)}
+                          onClick={() => playVoice(t.startMs)}
+                          aria-pressed={isActive}
                           style={{
                             flexShrink: 0,
                             textAlign: "left",
@@ -942,7 +883,7 @@ export function DriveMultimodalStudio() {
                       <strong style={{ fontSize: "0.86rem", color: "#8FE2C4", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
                         <Sparkles size={14} aria-hidden="true" /> {currentTurn.retrievedTitle}
                       </strong>
-                      <span style={{ fontSize: "0.72rem", color: "#B9DCCE" }}>Synced to voice timestamp</span>
+                      <span style={{ fontSize: "0.72rem", color: "#B9DCCE" }}>Recorded call context</span>
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
                       {currentTurn.retrievedFacts.map((f) => (
@@ -984,7 +925,7 @@ export function DriveMultimodalStudio() {
                         cursor: "pointer",
                       }}
                     >
-                      Accent adaptation: {accentAdapt ? "On" : "Off"}
+                      Accent adaptation consent: {accentAdapt ? "Granted" : "Pending"}
                     </button>
                     <button
                       type="button"
@@ -1071,12 +1012,12 @@ export function DriveMultimodalStudio() {
                     </div>
                     <div style={{ padding: "0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE", fontSize: "0.78rem", color: "#354940" }}>
                       <strong>Rule §4.3 · Cited</strong>
-                      <p style={{ margin: "0.25rem 0 0" }}>Always request carrier docket GRN alongside unlisted freight fees above 2.0%.</p>
+                      <p style={{ margin: "0.25rem 0 0" }}>Request the carrier receipt for unlisted freight, then send the charge for approval.</p>
                     </div>
                     <div style={{ padding: "0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE", fontSize: "0.78rem", color: "#354940" }}>
                       <strong>Voice Support Profile</strong>
                       <p style={{ margin: "0.25rem 0 0" }}>
-                        Accent adaptation ({accentAdapt ? "Active" : "Paused"}) &amp; clear articulation tuning ({speechClean ? "Active" : "Standard"}) help global teams follow supplier terms without misunderstanding.
+                        Accent adaptation {accentAdapt ? "is permitted for this example" : "requires the caller’s consent"}. The recording stays as captured.
                       </p>
                     </div>
                   </div>
