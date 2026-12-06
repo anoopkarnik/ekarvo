@@ -43,7 +43,7 @@ const Support = () => {
   };
 
 
-  if (pathname === "/landing") return null;
+  if (pathname === "/landing" || pathname?.startsWith("/landing/")) return null;
 
   return (
     <>

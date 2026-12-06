@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { csvCell } from "@/lib/pulse/csv";
-import { isPlanningDate, planningMonday } from "@/lib/pulse/planning-model";
+import { isPlanningDate, planningMonday } from "@/lib/pulse/planning-dates";
 import { useTRPC } from "@/trpc/client";
 import {
   Button,

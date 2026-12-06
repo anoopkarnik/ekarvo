@@ -43,7 +43,13 @@ export function SiteHeader({ active, cinematic = false }: SiteHeaderProps) {
         </nav>
         <div className="header-actions">
           <MarketingLogin className="header-login" />
-          <Link className="button header-cta" href={marketingHref("/contact")}>Discuss a workflow <Icon icon={ArrowUpRight} /></Link>
+          <Link
+            className="button header-cta"
+            href={cinematic ? marketingHref("/contact") : marketingHref("/contact?intent=demo")}
+          >
+            {cinematic ? "Discuss a workflow" : "Request walkthrough"}{" "}
+            <Icon icon={ArrowUpRight} />
+          </Link>
         </div>
         <details
           className="mobile-menu"
@@ -53,7 +59,10 @@ export function SiteHeader({ active, cinematic = false }: SiteHeaderProps) {
           <nav aria-label="Mobile navigation" onClick={(event) => { if ((event.target as Element).closest("a")) closeMenu(); }}>
             {MARKETING_NAV.map(([label, href]) => <Link key={href} href={href} aria-current={current(label, href)}>{label}</Link>)}
             <MarketingLogin />
-            <Link href={marketingHref("/contact")}>Discuss a workflow <Icon icon={ArrowUpRight} /></Link>
+            <Link href={cinematic ? marketingHref("/contact") : marketingHref("/contact?intent=demo")}>
+              {cinematic ? "Discuss a workflow" : "Request walkthrough"}{" "}
+              <Icon icon={ArrowUpRight} />
+            </Link>
           </nav>
         </details>
       </div>

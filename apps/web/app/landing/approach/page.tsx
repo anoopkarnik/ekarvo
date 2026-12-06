@@ -1,18 +1,15 @@
 import React from "react";
+import Link from "next/link";
+import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { marketingHref } from "@/components/landing/ekarvo/marketing/navigation";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import { SpatialScene } from "@/components/landing/ekarvo/marketing/SpatialScene";
-import { StoryPlate } from "@/components/landing/ekarvo/marketing/StoryPlate";
+import { ApproachLifecycleInteractive } from "@/components/landing/ekarvo/products/ApproachLifecycleInteractive";
 
 const title = "Our approach — Ekarvo";
 const seo = createSeoMetadata({
   title,
   description:
-    "Explore how Ekarvo defines an outcome, governs the work and verifies completion.",
+    "How Ekarvo replaces brittle task automation with captured expertise, reliable execution selection, human authority, and empirical verification.",
   pathname: "/landing/approach",
 });
 
@@ -23,163 +20,194 @@ export const metadata = {
   twitter: { ...seo.twitter, title },
 };
 
-const anatomy = [
-  [
-    "The result",
-    "What must be completed, for whom and within which boundaries.",
-  ],
-  [
-    "The authority",
-    "Which actions are permitted, and which decisions need a person.",
-  ],
-  [
-    "The evidence",
-    "What proves completion and who owns an unresolved exception.",
-  ],
-];
-
 export default function ApproachPage() {
   return (
     <MarketingShell active="Approach">
-      <section className="approach-landing">
-        <div className="container approach-masthead">
-          <p className="product-category">THE EKARVO APPROACH</p>
-          <h1>
-            Done is more <br />
-            than a status.
-          </h1>
-          <div>
-            <p className="lead">
-              A completed outcome has a defined result, clear boundaries and
-              evidence that supports the claim.
-            </p>
-            <a className="product-link" href="#outcome-contract">
-              Inside an Outcome Contract <Icon icon={ArrowDown} />
-            </a>
-          </div>
-        </div>
-        <div className="approach-record">
-          <SpatialScene
-            mode="evidence"
-            eager
-            label="A connected signal reaches the verification stage only after context, decision and action."
-          />
-        </div>
-      </section>
-      <StoryPlate
-        eyebrow="THE RESULT COMES FIRST"
-        title="Give every decision a clear destination."
-        body="Define the outcome before work starts, so each action has a boundary and completion has a test."
-        stages={[
-          "Defined result",
-          "Permitted action",
-          "Evidence of completion",
-        ]}
-      />
-      <section className="marketing-section container">
-        <div className="outcome-steps">
-          <article className="outcome-step">
-            <h3>Define the result</h3>
-            <p>
-              Start with the outcome. Agree the scope, acceptance criteria and
-              accountable owner.
-            </p>
-          </article>
-          <article className="outcome-step">
-            <h3>Coordinate the work</h3>
-            <p>
-              Coordinate the work across approved systems and human decisions.
-              Keep exceptions in view.
-            </p>
-          </article>
-          <article className="outcome-step">
-            <h3>Verify completion</h3>
-            <p>
-              Evaluate the evidence against the criteria. Keep incomplete work
-              and uncertain results visible.
-            </p>
-          </article>
-        </div>
-      </section>
-      <section
-        className="marketing-section quiet-section"
-        id="outcome-contract"
-      >
+      {/* EDITORIAL HERO + SIDE-BY-SIDE COMPARISON */}
+      <section className="ek-band ek-band--hero" style={{ paddingBlock: "3.25rem 4rem" }}>
         <div className="container">
-          <div className="marketing-heading">
-            <div>
-              <p className="product-category">THE OUTCOME CONTRACT</p>
-              <h2>
-                Clarity before
-                <br />
-                the first action.
-              </h2>
+          <div className="ek-grid-12" style={{ marginBottom: "2.25rem", alignItems: "start" }}>
+            <div className="ek-span-7">
+              <h1>
+                Done is more than a status. Execution needs authority and proof.
+              </h1>
             </div>
-            <p>
-              A shared definition of what must happen,
-              <br />
-              what may happen and what proves it happened.
-            </p>
+            <div className="ek-span-5" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1.15rem" }}>
+              <p className="lead" style={{ margin: 0 }}>
+                Enterprise service delivery breaks down when business judgment is
+                rebuilt separately inside every queue, script, and tool. Ekarvo
+                captures operating expertise once and governs how work runs to verified completion.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+                <a className="button" href="#operating-lifecycle">
+                  Inspect operating lifecycle <ArrowRight size={16} aria-hidden="true" />
+                </a>
+                <Link className="button secondary" href="/landing/trust">
+                  Review Trust Center <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </div>
-          <div className="principles-grid">
-            {anatomy.map(([title, body]) => (
-              <article key={title}>
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </article>
-            ))}
+
+          <div className="ek-grid-12" style={{ gap: "1.5rem", alignItems: "stretch" }}>
+            <div className="ek-span-6">
+              <div
+                className="ek-panel"
+                style={{
+                  height: "100%",
+                  background: "#eeece5",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div>
+                  <div className="ek-spec-label" style={{ color: "#444c54", marginBottom: "0.55rem" }}>
+                    THE CONVENTIONAL APPROACH
+                  </div>
+                  <h2 style={{ fontSize: "1.4rem", marginBottom: "1rem" }}>
+                    Fragmented scripts and duplicated context.
+                  </h2>
+                </div>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.65rem" }}>
+                  {[
+                    "Teams rebuild automations independently for individual tasks",
+                    "SLA logic, exception rules, and staffing assumptions drift across spreadsheets",
+                    "Unclear handoffs blur who approved spend versus who checks completion",
+                  ].map((item) => (
+                    <li
+                      key={item}
+                      style={{
+                        borderTop: "1px solid var(--ek-rule)",
+                        paddingTop: "0.65rem",
+                        fontSize: "0.94rem",
+                        color: "#444c54",
+                        minHeight: "3.1rem",
+                      }}
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="ek-span-6">
+              <div
+                className="ek-panel"
+                style={{
+                  height: "100%",
+                  borderColor: "#0f5c57",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div>
+                  <div className="ek-spec-label" style={{ marginBottom: "0.55rem" }}>
+                    THE EKARVO APPROACH
+                  </div>
+                  <h2 style={{ fontSize: "1.4rem", marginBottom: "1rem" }}>
+                    Reusable expertise inside one accountable loop.
+                  </h2>
+                </div>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "0.65rem" }}>
+                  {[
+                    "Capture procedures and policy boundaries once across queues and systems",
+                    "Deterministic calculations govern capacity, leave overlap, and financials",
+                    "Humans retain explicit authorization while receipts prove business closure",
+                  ].map((item) => (
+                    <li
+                      key={item}
+                      style={{
+                        borderTop: "1px solid var(--ek-rule)",
+                        paddingTop: "0.65rem",
+                        fontSize: "0.94rem",
+                        color: "#121619",
+                        fontWeight: 500,
+                        minHeight: "3.1rem",
+                      }}
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
-          <a
-            className="product-link"
-            href="/downloads/outcome-contract.txt"
-            download
-          >
-            Download an example contract <Icon icon={ArrowDown} />
-          </a>
         </div>
       </section>
-      <section className="marketing-section container">
-        <div className="marketing-copy-columns">
-          <div>
-            <h2>
-              Make the distinction
-              <br />
-              that matters.
+
+      {/* INTERACTIVE OPERATING LIFECYCLE */}
+      <section className="ek-band ek-band--obsidian" id="operating-lifecycle">
+        <div className="container">
+          <div style={{ maxWidth: "46rem", marginBottom: "2.25rem" }}>
+            <h2 style={{ marginBottom: "0.75rem" }}>
+              Detect → Understand → Decide → Execute → Verify → Learn.
             </h2>
-            <p className="lead">
-              An approved plan is not a measured improvement. A sent message is
-              not a resolved issue.
+            <p style={{ margin: 0 }}>
+              Every stage assigns responsibility transparently between deterministic code,
+              contextual reasoning, and human decision owners.
             </p>
           </div>
-          <div>
-            <p>
-              The outcome determines the work and the test for completion. That
-              is how the conversation moves from activity to accountability.
-            </p>
-            <p>
-              An Outcome Contract is a product specification for the workflow.
-              Commercial scope and commitments are agreed separately.
-            </p>
-            <a className="product-link" href={marketingHref("/trust")}>
-              Our control principles <Icon icon={ArrowUpRight} />
-            </a>
+          <ApproachLifecycleInteractive />
+        </div>
+      </section>
+
+      {/* CONTROL PRINCIPLES & EXAMPLE CONTRACT */}
+      <section className="ek-band ek-band--white" id="outcome-contract" style={{ borderBottom: 0 }}>
+        <div className="container">
+          <div className="ek-grid-12" style={{ alignItems: "start" }}>
+            <div className="ek-span-5">
+              <h2 style={{ marginBottom: "1rem" }}>
+                Make the distinction that protects margin and auditability.
+              </h2>
+              <p style={{ marginBottom: "1.5rem" }}>
+                An approved plan is not a measured improvement. An executed job
+                is not a verified outcome. Keeping execution boundaries explicit
+                lets teams delegate routine volume safely.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center" }}>
+                <Link className="button" href="/landing/contact?intent=demo">
+                  Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+                <a className="product-link" href="/downloads/outcome-contract.txt" download>
+                  Download contract structure <ArrowDown size={16} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <div className="ek-span-7">
+              <div style={{ borderTop: "1px solid var(--ek-rule)" }}>
+                {[
+                  ["Deterministic computation stays deterministic", "Arrival math, merged leave intervals, shift capacity, and margin formulas never rely on probabilistic LLM guesses."],
+                  ["AI handles ambiguity inside hard bounds", "Document parsing, intake clustering, and recommendation framing operate within defined ceilings."],
+                  ["Human judgment holds authority at risk gates", "Staff reallocations, overtime costs, and unmatched exceptions pause for named owners."],
+                  ["Verification requires external evidence", "An owner or approver cannot self-certify completion; independent validation closes the loop."],
+                ].map(([head, detail]) => (
+                  <div
+                    key={head}
+                    style={{
+                      paddingBlock: "1.25rem",
+                      borderBottom: "1px solid var(--ek-rule)",
+                      display: "grid",
+                      gap: "0.35rem",
+                    }}
+                  >
+                    <h3>{head}</h3>
+                    <p style={{ margin: 0, fontSize: "0.95rem" }}>{detail}</p>
+                  </div>
+                ))}
+              </div>
+              <div style={{ marginTop: "1.5rem" }}>
+                <Link className="product-link" href="/landing/trust">
+                  Review security &amp; trust controls <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
-      <MarketingCTA
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-      />
     </MarketingShell>
   );
 }

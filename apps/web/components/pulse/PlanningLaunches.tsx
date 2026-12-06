@@ -13,7 +13,7 @@ import {
   type LaunchPath,
   type LaunchStage,
 } from "@/lib/pulse/launch-scenario";
-import { planningMonday } from "@/lib/pulse/planning-model";
+import { planningMonday } from "@/lib/pulse/planning-dates";
 import { useTRPC } from "@/trpc/client";
 import type { AppRouter } from "@/trpc/routers/_app";
 import {

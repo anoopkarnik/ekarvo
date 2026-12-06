@@ -60,35 +60,31 @@ describe("Pulse product flow", () => {
       "Compare two possible responses.",
     );
   });
-  it("renders the source hierarchy, metadata and exact public route links", () => {
+  it("renders the redesigned Pulse product hierarchy, suite explorer, metadata and public route links", () => {
     render(<PulsePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "See the whole operation.",
+      "See service risk and unit economics before cutoffs slip.",
     );
     expect(screen.getByRole("banner")).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();
     for (const name of ["Products", "Approach", "Platform", "Trust", "Company"])
       expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("navigation", { name: "Ekarvo Pulse page sections" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: /Discuss an operating decision/ }),
-    ).toHaveAttribute("href", "/landing/contact?product=operations-os");
-    expect(
-      screen.getByRole("link", { name: /Explore the shared platform/ }),
-    ).toHaveAttribute("href", "/landing/platform");
+      screen.getByRole("link", { name: /Request a Pulse walkthrough/ }),
+    ).toHaveAttribute("href", "/landing/contact?product=operations-os&intent=demo");
     expect(
       screen.getByRole("heading", {
-        name: "Capacity is short. Which response holds the commitment?",
+        name: "Seven capability suites linked across one shared operating truth.",
       }),
     ).toBeVisible();
     expect(
-      screen.getByRole("heading", { name: "See the work in context." }),
+      screen.getByRole("heading", {
+        name: "One operating intelligence, scoped to the decisions each role owns.",
+      }),
     ).toBeVisible();
-    expect(metadata.title).toBe("Ekarvo Pulse — Ekarvo");
+    expect(metadata.title).toBe("Ekarvo Pulse — Operating Intelligence");
     expect(metadata.description).toBe(
-      "Ekarvo Pulse. A connected operating picture for enterprise operations, from demand and capacity to quality and economics.",
+      "Anticipate operational risk, manage hybrid workforce capacity across seven connected suites, and link shift decisions directly to contract margin.",
     );
     expect(metadata.alternates?.canonical).toContain(
       "/landing/products/operations-os",

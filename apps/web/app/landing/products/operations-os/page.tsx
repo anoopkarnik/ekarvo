@@ -1,22 +1,21 @@
 import React from "react";
-import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
-import { Disclosure } from "@/components/landing/ekarvo/marketing/Disclosure";
-import { Icon } from "@/components/landing/ekarvo/marketing/Icon";
-import { MarketingCTA } from "@/components/landing/ekarvo/marketing/primitives";
-import { SpatialScene } from "@/components/landing/ekarvo/marketing/SpatialScene";
-import { CapabilityAtlas } from "@/components/landing/ekarvo/marketing/CapabilityAtlas";
-import { DecisionProof } from "@/components/landing/ekarvo/marketing/DecisionProof";
-import "../../marketing-interactions.css";
+import {
+  PulseDecisionPreview,
+  PulseSuiteExplorer,
+} from "@/components/landing/ekarvo/products/PulseInteractiveExplorer";
 
-const title = "Ekarvo Pulse — Ekarvo";
+const title = "Ekarvo Pulse — Operating Intelligence";
 const seo = createSeoMetadata({
   title,
   description:
-    "Ekarvo Pulse. A connected operating picture for enterprise operations, from demand and capacity to quality and economics.",
+    "Anticipate operational risk, manage hybrid workforce capacity across seven connected suites, and link shift decisions directly to contract margin.",
   pathname: "/landing/products/operations-os",
 });
+
 export const metadata = {
   ...seo,
   title,
@@ -24,327 +23,218 @@ export const metadata = {
   twitter: { ...seo.twitter, title },
 };
 
-export default function PulsePage() {
+const ROLE_PERSPECTIVES = [
+  {
+    role: "Account & Practice Leadership",
+    decision:
+      "Detect SLA exposure weeks before invoice close and compare concession cost against cross-account buffer deployment.",
+    outcome: "Protected account margin and zero end-of-month penalty surprises.",
+  },
+  {
+    role: "Operations Leaders",
+    decision:
+      "Balance accredited supply across queues with overlap-safe leave deductions and verified handover thresholds.",
+    outcome: "Reliable cutoff adherence without blanket emergency overtime.",
+  },
+  {
+    role: "Senior Operators",
+    decision:
+      "Dispatch priority batches, isolate defect causes, and route targeted skill coaching where throughput diverges.",
+    outcome: "Higher first-pass yield and structured escalation ownership.",
+  },
+  {
+    role: "Operators",
+    decision:
+      "Operate with unambiguous queue assignments, visible quality standards, and transparent leave/shift scheduling.",
+    outcome: "Less queue churn and fairer workload distribution without intrusive surveillance.",
+  },
+] as const;
+
+export default function PulseProductPage() {
   return (
     <MarketingShell active="Products">
-      <section className="operations-landing">
-        <div className="container product-editorial-title">
-          <p className="product-category">
-            EKARVO PULSE · OPERATING INTELLIGENCE
-          </p>
-          <h1>See the whole operation.</h1>
-          <div className="product-editorial-summary">
-            <p>
-              When a queue is at risk of missing its deadline, see who can
-              cover the work, what the move costs and which team gives up time.
-            </p>
-            <div className="actions">
-              <a
-                className="button"
-                href="/sign-in"
+      {/* HERO — CURATED PORTFOLIO & CAPACITY INTERFACE EXCERPT */}
+      <section className="ek-band ek-band--hero">
+        <div className="container">
+          <div className="ek-grid-12" style={{ alignItems: "center" }}>
+            <div className="ek-span-5">
+              <p className="ek-spec-label" style={{ margin: "0 0 0.9rem" }}>
+                EKARVO PULSE
+              </p>
+              <h1 style={{ marginBottom: "1.25rem" }}>
+                See service risk and unit economics before cutoffs slip.
+              </h1>
+              <p className="lead" style={{ marginBottom: "1.75rem" }}>
+                Pulse models hybrid workforce capacity, accredited skills,
+                leave collisions, quality leakage, and commercial exposure across
+                seven connected suites.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+                <Link className="button" href="/landing/contact?product=operations-os&intent=demo">
+                  Request a Pulse walkthrough <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+                <a className="button secondary" href="#seven-suites">
+                  Explore seven suites <ArrowRight size={16} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <div className="ek-span-7">
+              <div
+                className="ek-panel"
+                aria-label="Sanitized Pulse Portfolio Risk & Capacity Excerpt"
               >
-                Open Ekarvo Pulse <Icon icon={ArrowUpRight} />
-              </a>
-              <a
-                className="button secondary"
-                href="/landing/demo#operations"
-              >
-                Try the capacity simulation <Icon icon={ArrowUpRight} />
-              </a>
-              <a
-                className="product-link"
-                href="/landing/contact?product=operations-os"
-              >
-                Discuss a workflow <Icon icon={ArrowUpRight} />
-              </a>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    borderBottom: "1px solid var(--ek-rule)",
+                    paddingBottom: "0.85rem",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <div>
+                    <div className="ek-spec-label">PULSE · PORTFOLIO &amp; CAPACITY EXCERPT</div>
+                    <strong style={{ color: "#121619", fontSize: "0.96rem" }}>
+                      Multi-Center Practice · 16-Week Exposure Horizon
+                    </strong>
+                  </div>
+                  <span style={{ fontSize: "0.76rem", color: "#444c54" }}>Sanitized public view</span>
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                    gap: "0.85rem",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  {[
+                    ["Practices at Risk", "2 of 8", "14-day cutoff window"],
+                    ["Overlap-Safe Leave", "214 hrs", "+64h recovered vs unmerged leave"],
+                    ["Net Delivery Margin", "26.8%", "+140 bps post-rebalance"],
+                  ].map(([k, v, n]) => (
+                    <div
+                      key={k}
+                      style={{
+                        background: "#f7f6f2",
+                        border: "1px solid var(--ek-rule)",
+                        borderRadius: "6px",
+                        padding: "0.8rem",
+                      }}
+                    >
+                      <div style={{ fontSize: "0.74rem", color: "#444c54" }}>{k}</div>
+                      <div className="ek-tabular" style={{ fontSize: "1.2rem", fontWeight: 600, color: "#121619" }}>
+                        {v}
+                      </div>
+                      <div style={{ fontSize: "0.74rem", color: "#0f5c57" }}>{n}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {[
+                  ["Telecom Billing Dispute Desk", "Demand 14,620 · Supply 1,180h", "-142h gap"],
+                  ["Benefit Appeals · Tier 2", "Demand 8,340 · Supply 796h", "+44h buffer"],
+                  ["F&A Month-End Close", "Demand 6,950 · Supply 640h", "99.3% SLA"],
+                ].map(([q, metrics, badge]) => (
+                  <div className="ek-ledger-row" key={q}>
+                    <div>
+                      <div style={{ fontWeight: 600, color: "#121619", fontSize: "0.92rem" }}>{q}</div>
+                      <div className="ek-tabular" style={{ fontSize: "0.82rem", color: "#444c54" }}>{metrics}</div>
+                    </div>
+                    <span className="ek-tabular" style={{ fontWeight: 600, fontSize: "0.86rem", color: "#121619" }}>
+                      {badge}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-        <SpatialScene
-          mode="operations"
-          eager
-          label="A connected signal links operating context, choices and outcomes through four connected information layers."
-        />
       </section>
-      <nav
-        className="product-anchor-nav glass glass-1 reveal-up"
-        aria-label="Ekarvo Pulse page sections"
-      >
+
+      {/* SEVEN CONNECTED SUITES */}
+      <section className="ek-band ek-band--stone" id="seven-suites">
         <div className="container">
-          <a href="#workflow-example">A work example</a>
-          <a href="#role-desks">Role desks</a>
-          <a href="#capabilities">Capabilities</a>
-          <a href="#how-it-connects">The shared foundation</a>
-        </div>
-      </nav>
-      <section className="marketing-section container reveal-up">
-        <p className="company-statement reveal-up">
-          An operational commitment touches every part of the business.{" "}
-          <em>Your operating picture should too.</em>
-        </p>
-      </section>
-      <section className="example-section" id="workflow-example">
-        <div className="container example-layout reveal-stagger">
-          <div className="example-copy reveal-up">
-            <p className="product-category reveal-fade">
-              THE OPERATING DECISION
-            </p>
-            <h2 className="reveal-up">
-              Capacity is short. Which response holds the commitment?
+          <div style={{ maxWidth: "46rem", marginBottom: "2.25rem" }}>
+            <h2 style={{ marginBottom: "0.75rem" }}>
+              Seven capability suites linked across one shared operating truth.
             </h2>
-            <p className="reveal-up">
-              When a work queue has more work than the team can cover, a planner
-              needs to know the gap, the available skills, the cost of a
-              resource move and the operational risk of waiting.
+            <p style={{ margin: 0 }}>
+              Every capacity edit immediately updates staffing feasibility, quality
+              readiness, and contract economics—replacing manual reconciliation across spreadsheets.
             </p>
-            <p className="reveal-up">
-              Ekarvo Pulse connects those signals across four role-based operating
-              desks. A leader chooses the response, operations adjusts shifts
-              and targets, and the team measures what changed in actual work.
-            </p>
-            <a
-              className="product-link micro-press reveal-up"
-              href="/landing/contact?product=operations-os"
-            >
-              Discuss an operating decision <Icon icon={ArrowUpRight} />
-            </a>
           </div>
-          <div
-            className="example-panel glass glass-3 reveal-up"
-            aria-label="Capacity decision workflow"
-          >
-            <p className="example-kicker reveal-fade">
-              FROM CONSTRAINT TO MEASURED RESULT
-            </p>
-            <ol className="example-flow reveal-stagger">
-              <li className="reveal-up">
-                <span>INPUT</span>
-                <strong>Demand, effective capacity and skill coverage.</strong>
-                <p>Identify the uncovered work and its commitment deadline.</p>
-              </li>
-              <li className="reveal-up">
-                <span>DECISION</span>
-                <strong>Move capacity or approve overtime?</strong>
-                <p>Compare coverage, cost and the effect on other teams.</p>
-              </li>
-              <li className="reveal-up">
-                <span>CHECK</span>
-                <strong>Did the intervention work?</strong>
-                <p>
-                  Measure actual queue, service and cost results. An approved
-                  plan alone is not proof.
-                </p>
-              </li>
-            </ol>
-          </div>
+          <PulseSuiteExplorer />
         </div>
       </section>
-      <section className="marketing-section quiet-section reveal-stagger">
-        <div className="container principles-grid reveal-stagger">
-          <article className="glass glass-2 micro-lift reveal-up">
-            <h3>Anticipate the constraint.</h3>
-            <p>
-              Read demand against effective capacity, skills and service
-              commitments.
-            </p>
-          </article>
-          <article className="glass glass-2 micro-lift reveal-up">
-            <h3>Compare the trade-offs.</h3>
-            <p>
-              Connect a resource decision to its cost, quality and impact on
-              other teams.
-            </p>
-          </article>
-          <article className="glass glass-2 micro-lift reveal-up">
-            <h3>Measure what changed.</h3>
-            <p>
-              Follow the intervention through to the result. Keep estimates
-              separate from evidence.
-            </p>
-          </article>
-        </div>
-      </section>
-      <section
-        className="marketing-section container"
-        aria-labelledby="proof-heading"
-      >
-        <div className="marketing-heading">
-          <div>
-            <p className="product-category">A CONNECTED WORK EXAMPLE</p>
-            <h2 id="proof-heading">Follow the decision through.</h2>
-          </div>
-          <p>
-            Explore a synthetic workflow from signal to evidence and learning.
-            No connected system or real work is changed.
-          </p>
-        </div>
-        <DecisionProof />
-        <noscript>
-          <p className="small-copy">
-            Compare the response, authorize the scope, record the action, verify
-            the evidence and retain the learning. The interactive example
-            requires JavaScript.
-          </p>
-        </noscript>
-      </section>
-      <section className="marketing-section container reveal-stagger" id="role-desks">
-        <div className="marketing-heading">
-          <div>
-            <p className="product-category">LIVE ROLE-CONNECTED WORKSPACES</p>
-            <h2>Every role works from the same truth.</h2>
-          </div>
-          <p>
-            Signed-in desks scope data, decisions and audit trails to each
-            person’s operational responsibility — from portfolio economics down
-            to shift-level work batches.
-          </p>
-        </div>
-        <div className="principles-grid reveal-stagger">
-          <article className="glass glass-2 micro-lift reveal-up">
-            <p className="product-category">LEADERSHIP & GOVERNANCE</p>
-            <h3>Portfolio, Economics & Outcomes</h3>
-            <p>
-              Track multi-account risk heatmaps, contract margin, scenario
-              simulations, controller-attested closes and independent outcome
-              verification.
-            </p>
-          </article>
-          <article className="glass glass-2 micro-lift reveal-up">
-            <p className="product-category">OPERATIONS LEAD</p>
-            <h3>Staffing, Targets & Intraday Control</h3>
-            <p>
-              Reallocate qualified staff across queues, apply single or multi-day
-              leave with live capacity recalculation, and manage queue-specific
-              throughput targets.
-            </p>
-          </article>
-          <article className="glass glass-2 micro-lift reveal-up">
-            <p className="product-category">SENIOR OPERATOR & OPERATOR</p>
-            <h3>Dispatch, QA Desk & Coaching Loop</h3>
-            <p>
-              Assign case batches, log receipts and production hours, run
-              peer-independent quality reviews, and convert defects into targeted
-              coaching.
-            </p>
-          </article>
-        </div>
-      </section>
-      <section className="marketing-section container" id="capabilities">
-        <div className="marketing-heading">
-          <div>
-            <p className="product-category">EKARVO PULSE CAPABILITIES</p>
-            <h2>See the work in context.</h2>
-          </div>
-          <p>
-            Explore the live Pulse workspace across planning, operations,
-            development and optimization. Select a group and module to see how
-            every signal connects.
-          </p>
-        </div>
-        <CapabilityAtlas />
-        <noscript>
-          <div className="example-panel">
-            <h3>Plan. Operate. Develop. Optimize.</h3>
-            <p>
-              Pulse is designed to connect the operating picture across these
-              four capability groups.
-            </p>
-            <a
-              className="product-link"
-              href="/landing/contact?product=operations-os"
-            >
-              Discuss a workflow <Icon icon={ArrowUpRight} />
-            </a>
-          </div>
-        </noscript>
-      </section>
-      <section
-        className="marketing-section quiet-section reveal-stagger"
-        id="how-it-connects"
-      >
-        <div className="container editorial-feature reveal-stagger">
-          <div className="editorial-image-window glass glass-2 reveal-scale">
-            <SpatialScene
-              mode="platform"
-              label="The connected signal appears on a light surface, linking work context to a verified result."
-            />
-          </div>
-          <div className="reveal-up">
-            <p className="product-category reveal-fade">
-              ONE CONNECTED FOUNDATION
-            </p>
-            <h2 className="reveal-up">
-              Keep what works and connect what matters.
+
+      {/* ROLE-BASED VALUE */}
+      <section className="ek-band">
+        <div className="container">
+          <div style={{ maxWidth: "44rem", marginBottom: "2.25rem" }}>
+            <h2 style={{ marginBottom: "0.75rem" }}>
+              One operating intelligence, scoped to the decisions each role owns.
             </h2>
-            <p className="reveal-up">
-              A modular approach to enterprise operations. Add capability where
-              it is missing. Bring existing systems into a consistent view of
-              work, decisions and economics.
+            <p style={{ margin: 0 }}>
+              Financial close authority and independent outcome verification remain
+              separated by role grant inside Pulse workspaces.
             </p>
-            <a
-              className="product-link micro-press reveal-up"
-              href="/landing/platform"
-            >
-              Explore the shared platform <Icon icon={ArrowUpRight} />
-            </a>
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--ek-rule)" }}>
+            {ROLE_PERSPECTIVES.map((item) => (
+              <div
+                key={item.role}
+                className="ek-grid-12"
+                style={{
+                  paddingBlock: "1.5rem",
+                  borderBottom: "1px solid var(--ek-rule)",
+                  alignItems: "start",
+                  gap: "1.5rem",
+                }}
+              >
+                <div className="ek-span-4">
+                  <h3 style={{ fontSize: "1.12rem" }}>{item.role}</h3>
+                </div>
+                <div className="ek-span-5">
+                  <p style={{ margin: 0, fontSize: "0.95rem" }}>{item.decision}</p>
+                </div>
+                <div className="ek-span-4" style={{ gridColumn: "span 3" }}>
+                  <p style={{ margin: 0, fontSize: "0.9rem", color: "#0f5c57", fontWeight: 500 }}>
+                    {item.outcome}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
-      <section className="marketing-section container reveal-stagger">
-        <div className="marketing-copy-columns reveal-stagger">
-          <div className="reveal-up">
-            <h2 className="reveal-up">
-              Built for the people
-              <br />
-              behind the commitment.
-            </h2>
-            <p className="lead reveal-up">
-              Operations leaders, workflow owners, planners, quality teams and
-              transformation teams can work from the same operating picture.
-            </p>
+
+      {/* SIGNATURE DECISION PREVIEW */}
+      <section className="ek-band ek-band--obsidian" style={{ borderBottom: 0 }}>
+        <div className="container">
+          <div className="ek-grid-12" style={{ marginBottom: "2rem", alignItems: "end" }}>
+            <div className="ek-span-8">
+              <h2 style={{ marginBottom: "0.65rem" }}>
+                Walk through an operational decision from signal to independent verification.
+              </h2>
+              <p style={{ margin: 0 }}>
+                Sanitized public excerpt. Interactive multi-account scenarios and
+                controller close ledgers are demonstrated in private Experience Studio sessions.
+              </p>
+            </div>
+            <div className="ek-span-4" style={{ display: "flex", justifyContent: "flex-start" }}>
+              <Link className="button" href="/landing/contact?product=operations-os&intent=demo">
+                Book a private session <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-          <div className="faq reveal-up">
-            <Disclosure question="What is the starting point?">
-              <p>
-                One recurring operating problem with an accountable owner,
-                authorized data and a measurable baseline. Scope the first
-                workflow before expanding across capabilities.
-              </p>
-            </Disclosure>
-            <Disclosure question="Does this replace the existing stack?">
-              <p>
-                The product direction combines selected native capabilities with
-                connections to existing systems. HR systems and invasive
-                employee monitoring are outside its scope. Specific integration
-                needs are agreed during discovery.
-              </p>
-            </Disclosure>
-            <Disclosure question="How do we evaluate fit?">
-              <p>
-                Start with the work, the decision and the desired outcome. Use
-                discovery to establish supported scope, data requirements and
-                the implementation path for your operation.
-              </p>
-            </Disclosure>
-          </div>
+          <PulseDecisionPreview />
         </div>
       </section>
-      <MarketingCTA
-        title="Put the whole operation in perspective."
-        body="Tell us where work becomes difficult. Start with the decision that matters."
-        artwork={
-          <picture className="film-closing-art" aria-hidden="true">
-            <img
-              src="/images/cinematic/study-evidence-dark.webp"
-              alt=""
-              width={1440}
-              height={640}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        }
-      />
     </MarketingShell>
   );
 }

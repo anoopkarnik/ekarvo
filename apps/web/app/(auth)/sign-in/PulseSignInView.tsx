@@ -147,10 +147,16 @@ export function PulseSignInView({
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[0.88rem] font-semibold text-[#d5ebe6]">
+                      <FormLabel
+                        htmlFor="pulse-signin-email"
+                        className="text-[0.88rem] font-semibold text-[#d5ebe6]"
+                      >
                         {t("email")}
                       </FormLabel>
-                      <FormControl>
+                      <FormControl
+                        id="pulse-signin-email"
+                        aria-describedby="pulse-signin-email-msg"
+                      >
                         <Input
                           disabled={formDisabled}
                           autoComplete="email"
@@ -159,7 +165,7 @@ export function PulseSignInView({
                           {...field}
                         />
                       </FormControl>
-                      <FormMessage />
+                      <FormMessage id="pulse-signin-email-msg" />
                     </FormItem>
                   )}
                 />
@@ -170,19 +176,25 @@ export function PulseSignInView({
                   render={({ field }) => (
                     <FormItem>
                       <div className="flex items-center justify-between gap-2">
-                        <FormLabel className="text-[0.88rem] font-semibold text-[#d5ebe6]">
+                        <FormLabel
+                          htmlFor="pulse-signin-password"
+                          className="text-[0.88rem] font-semibold text-[#d5ebe6]"
+                        >
                           {t("password")}
                         </FormLabel>
                         <button
                           type="button"
                           onClick={onForgotPasswordClick}
-                          className="min-h-0! min-w-0! text-xs font-medium text-[#ade8d7] hover:text-[#dbffed] hover:underline cursor-pointer"
+                          className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#ade8d7] hover:text-[#dbffed] hover:underline cursor-pointer"
                         >
                           {t("login.forgotPassword")}
                         </button>
                       </div>
                       <div className="pulse-auth-secret">
-                        <FormControl>
+                        <FormControl
+                          id="pulse-signin-password"
+                          aria-describedby="pulse-signin-password-msg"
+                        >
                           <Input
                             disabled={formDisabled}
                             type={showPassword ? "text" : "password"}
@@ -206,7 +218,7 @@ export function PulseSignInView({
                           <span>{showPassword ? "Hide" : "Show"}</span>
                         </button>
                       </div>
-                      <FormMessage />
+                      <FormMessage id="pulse-signin-password-msg" />
                     </FormItem>
                   )}
                 />
@@ -281,7 +293,7 @@ export function PulseSignInView({
             <button
               type="button"
               onClick={onSignUpClick}
-              className="min-h-0! min-w-0! font-semibold text-[#bcf3df] hover:text-[#dbffed] hover:underline cursor-pointer"
+              className="inline-flex min-h-11 items-center px-1.5 font-semibold text-[#bcf3df] hover:text-[#dbffed] hover:underline cursor-pointer"
             >
               {t("login.signUp")}
             </button>

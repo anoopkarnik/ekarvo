@@ -2,6 +2,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  productionBrowserSourceMaps: false,
   transpilePackages: ["@workspace/ui", "@workspace/auth", "@workspace/database", "@workspace/i18n"],
   output: "standalone",
   outputFileTracingIncludes: {
@@ -15,6 +16,9 @@ const nextConfig = {
     unoptimized: true
   },
   async headers() {
+    if (process.env.NODE_ENV !== "development") {
+      return [];
+    }
     return [
       {
         source: "/_next/:path*",

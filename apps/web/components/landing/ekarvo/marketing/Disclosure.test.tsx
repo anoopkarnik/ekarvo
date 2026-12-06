@@ -33,133 +33,101 @@ const pages = [
   {
     Page: Approach,
     name: "Approach",
-    title: "Done is more than a status.",
-    eyebrow: "THE EKARVO APPROACH",
-    scene: "evidence",
+    title: "Done is more than a status. Execution needs authority and proof.",
+    eyebrow: "THE CONVENTIONAL APPROACH",
     meta: approachMetadata,
     seo: "Our approach — Ekarvo",
     description:
-      "Explore how Ekarvo defines an outcome, governs the work and verifies completion.",
+      "How Ekarvo replaces brittle task automation with captured expertise, reliable execution selection, human authority, and empirical verification.",
     links: [
-      ["Inside an Outcome Contract", "#outcome-contract"],
-      ["Download an example contract", "/downloads/outcome-contract.txt"],
-      ["Our control principles", "/landing/trust"],
+      ["Download contract structure", "/downloads/outcome-contract.txt"],
+      ["Review security & trust controls", "/landing/trust"],
     ],
     headings: [
-      "Give every decision a clear destination.",
-      "Define the result",
-      "Coordinate the work",
-      "Verify completion",
-      "Clarity before the first action.",
-      "The result",
-      "The authority",
-      "The evidence",
-      "Make the distinction that matters.",
+      "Detect → Understand → Decide → Execute → Verify → Learn.",
+      "Make the distinction that protects margin and auditability.",
     ],
   },
   {
     Page: Platform,
     name: "Platform",
-    title: "A shared foundation. Built to connect.",
-    eyebrow: "THE SHARED FOUNDATION",
-    scene: "platform",
+    title:
+      "Shared enterprise infrastructure built to layer cleanly over existing systems.",
+    eyebrow: "01 · Enterprise Experiences",
     meta: platformMetadata,
     seo: "The platform — Ekarvo",
     description:
-      "Intelligence, Execution and Assurance. The shared foundation behind Ekarvo Pulse and Ekarvo Drive.",
-    links: [["Meet the products", "/landing/products"]],
+      "Six architectural layers connecting enterprise experiences, Pulse, Drive, shared expertise, connectivity adapters, and existing customer systems.",
+    links: [
+      [
+        "Request architecture briefing",
+        "/landing/contact?intent=architecture",
+      ],
+    ],
     headings: [
-      "Intelligence",
-      "Execution",
-      "Assurance",
-      "Connected by design.",
-      "Your systems in a shared operating context.",
+      "Workspace, Conversation, Voice & Embedded Assistance",
+      "How Ekarvo connects without forcing a rip-and-replace program.",
     ],
   },
   {
     Page: Trust,
     name: "Trust",
-    title: "More autonomy needs clearer accountability.",
-    eyebrow: "CONFIDENCE, BY DESIGN",
-    scene: "trust",
+    title: "Autonomy without clarity creates operational liability.",
+    eyebrow: "EKARVO TRUST CENTER",
     meta: trustMetadata,
-    seo: "Trust and control — Ekarvo",
+    seo: "Trust Center — Ekarvo",
     description:
-      "Ekarvo’s design principles for accountable execution: explicit authority, human oversight, clear evidence and bounded autonomy.",
-    links: [["Discuss your requirements", "/landing/contact"]],
+      "Data protection, scoped permissions, AI governance, human oversight, outcome evidence, privacy, and operational resilience across the Ekarvo platform.",
+    links: [["Review architecture controls", "/landing/contact?intent=security"]],
     headings: [
-      "Explicit permission.",
-      "An accountable decision.",
-      "A traceable result.",
-      "Authority follows the work.",
-      "Permission grows with definition.",
-      "Read within scope",
-      "Recommend a next step",
-      "Act after approval",
-      "Act within agreed limits",
-      "Coordinate a bounded workflow",
-      "Confidence comes from the details.",
+      "Data Protection",
+      "Scoped Permissions",
+      "AI Governance",
+      "Human Oversight",
+      "Outcome Evidence",
+      "Privacy",
+      "Resilience",
+      "Graduated permission tied to operational certainty.",
+      "Operational boundary questions.",
     ],
   },
   {
     Page: Company,
     name: "Company",
-    title: "Responsibility belongs to people.",
+    title:
+      "Infrastructure for enterprises transitioning to intelligent hybrid human–AI delivery.",
     eyebrow: "THE AUTONOMOUS EXECUTION COMPANY",
-    scene: null,
     meta: companyMetadata,
-    seo: "Our vision — Ekarvo",
+    seo: "Company — Ekarvo",
     description:
-      "Ekarvo’s vision: enterprises define outcomes and intelligent systems deliver them. Meet the thinking behind accountable autonomous operations.",
-    links: [
-      ["Explore Ekarvo Pulse", "/landing/products/operations-os"],
-      ["Explore Ekarvo Drive", "/landing/products/autonomous-execution"],
-    ],
+      "Ekarvo is The Autonomous Execution Company—building India-first operational intelligence and governed execution infrastructure for Managed Services, BPO, BPM, and GCC enterprises.",
+    links: [["Explore product overview", "/landing/products"]],
     headings: [
-      "Close the gap between intent and outcome.",
-      "Start with operating intelligence and build toward autonomy.",
-      "Ekarvo Pulse",
-      "Ekarvo Drive",
-      "Our way of building.",
+      "Why Ekarvo exists.",
+      "Two products grounded in one operational thesis.",
     ],
   },
 ];
 
 describe("source editorial routes", () => {
   it.each(pages)(
-    "renders $name hierarchy, artwork, destinations and active navigation",
-    ({ Page, name, title, eyebrow, scene, links, headings }) => {
+    "renders $name hierarchy, destinations and active navigation",
+    ({ Page, name, title, eyebrow, links, headings }) => {
       const { container } = render(<Page />);
       const main = within(screen.getByRole("main"));
       expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(title);
-      expect(main.getByText(eyebrow)).toBeInTheDocument();
+      expect(main.getAllByText(eyebrow).length).toBeGreaterThan(0);
       for (const heading of headings)
         expect(
           main.getByRole("heading", { name: heading }),
         ).toBeInTheDocument();
-      if (scene)
-        expect(
-          container.querySelector(`[data-world-mode="${scene}"]`),
-        ).toBeInTheDocument();
-      else
-        expect(
-          main.getByRole("img", {
-            name: "A person climbs a quiet stairway toward daylight, framed by concrete walls.",
-          }),
-        ).toHaveAttribute("src", "/images/company/human-judgment.webp");
+      expect(container.querySelector("header")).toBeInTheDocument();
       for (const [label, href] of links)
         expect(main.getByRole("link", { name: label })).toHaveAttribute(
           "href",
           href,
         );
-      expect(
-        main.getByRole("link", { name: "Discuss a workflow" }),
-      ).toHaveAttribute("href", "/landing/contact");
-      expect(container.querySelector(".film-closing-art img")).toHaveAttribute(
-        "src",
-        "/images/cinematic/study-evidence-dark.webp",
-      );
       expect(
         within(
           screen.getByRole("navigation", { name: "Main navigation" }),

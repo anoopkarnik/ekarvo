@@ -237,44 +237,43 @@ describe("Products carousel", () => {
 });
 
 describe("Products overview route", () => {
-  it("renders source masthead, map, principles, CTA, active Products navigation and mapped links", () => {
-    const { container } = render(<ProductsPage />);
+  it("renders architectural masthead, six distinct visual experiences, navigation and mapped links", () => {
+    render(<ProductsPage />);
     const main = within(screen.getByRole("main"));
     expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "See the work.Carry it forward.",
+      "See the shift early. Govern every outcome.",
     );
-    expect(main.getByText("THE EKARVO PRODUCT FAMILY")).toBeInTheDocument();
     expect(
-      main.getByRole("region", { name: "Connected product capabilities" }),
+      main.getByRole("region", {
+        name: "Operating intelligence to governed execution horizon",
+      }),
     ).toBeInTheDocument();
-    for (const heading of [
-      "Connect the operation.",
-      "Coordinate execution.",
-      "Find the first step.",
-      "Which workflow should change first?",
-    ])
-      expect(main.getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(
+      main.getByRole("region", { name: "Reusable enterprise expertise model" }),
+    ).toBeInTheDocument();
+    expect(
+      main.getByRole("region", { name: "Connected enterprise infrastructure" }),
+    ).toBeInTheDocument();
     expect(
       within(
         screen.getByRole("navigation", { name: "Main navigation" }),
       ).getByRole("link", { name: "Products" }),
     ).toHaveAttribute("aria-current", "page");
     expect(
-      main.getByRole("link", { name: "Explore the approach" }),
+      main.getByRole("link", { name: /Explore Ekarvo Pulse/ }),
+    ).toHaveAttribute("href", "/landing/products/operations-os");
+    expect(
+      main.getByRole("link", { name: /Explore Ekarvo Drive/ }),
     ).toHaveAttribute("href", "/landing/products/autonomous-execution");
     expect(
-      main.getByRole("link", { name: "Discuss a workflow" }),
-    ).toHaveAttribute("href", "/landing/contact");
-    expect(container.querySelector(".film-closing-art img")).toHaveAttribute(
-      "src",
-      "/images/cinematic/study-evidence-dark.webp",
-    );
+      main.getByRole("link", { name: /Request private walkthrough/ }),
+    ).toHaveAttribute("href", "/landing/contact?intent=demo");
   });
-  it("sets the source title, description and mapped canonical", () => {
+  it("sets clean title, description and mapped canonical", () => {
     expect(metadata.title).toBe("Products — Ekarvo");
     expect(metadata.description).toBe(
-      "Meet Ekarvo Pulse and Ekarvo Drive. Two connected product directions for better enterprise operations.",
+      "Capture enterprise expertise once, anticipate operational exposure with Pulse, and govern reliable execution with Drive.",
     );
     expect(metadata.alternates?.canonical).toMatch(/\/landing\/products$/);
   });

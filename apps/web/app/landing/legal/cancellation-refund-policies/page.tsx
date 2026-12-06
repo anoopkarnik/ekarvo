@@ -13,7 +13,8 @@ export const revalidate = 600;
 export async function generateMetadata(): Promise<Metadata> {
   return siteMetadata({
     title: "Cancellation and Refund Policy",
-    description: "Read the cancellation and refund policy for this SaaS application.",
+    description:
+      "Review Ekarvo terms for enterprise agreement cancellation, commercial milestones, and refund handling.",
     pathname: "/landing/legal/cancellation-refund-policies",
   });
 }
