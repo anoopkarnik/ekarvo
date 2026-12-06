@@ -5,43 +5,50 @@ import type { SceneStageSpec } from "./types";
 import { useSceneLifecycle } from "./useSceneLifecycle";
 
 const STAGES: readonly SceneStageSpec[] = [
-  { id: "doc", label: "Source document", caption: "Relevant passages are marked inside the operating procedure.", at: 0 },
-  { id: "extract", label: "Structured strips", caption: "Document passages arrange into structured capability fields.", at: 0.45 },
-  { id: "ready", label: "Verified capability", caption: "Reusable expertise passes representative evaluation checks.", at: 0.85 },
+  { id: "source", label: "Operating procedure", caption: "Two-page SOP spread shows paragraphs, margins and highlighted rule passages.", at: 0 },
+  { id: "extract", label: "Text strips move", caption: "Four passages leave the procedure as individual strips (800ms staggered 180ms).", at: 0.42 },
+  { id: "populate", label: "Expertise populated", caption: "Structured fields populate the reusable Invoice matching record cleanly.", at: 0.86 },
 ] as const;
 
 const PASSAGES = [
   {
     type: "Business objective",
-    text: "Match vendor invoices against approved POs and signed receipts cleanly.",
+    text: "Match every supplier invoice line against the approved Purchase Order and signed Goods Receipt prior to ledger close.",
     color: "#176B61",
-    bg: "#E3F2EC",
-    field: "Objective: Three-way reconciliation",
+    ink: "#176B61",
+    targetField: "Objective",
+    structuredValue: "Three-way PO, GRN & tax schedule match",
+    delayMs: 0,
   },
   {
     type: "Required information",
-    text: "Extract line quantity, unit rate, PO reference and GST schedule.",
-    color: "#2E6F73",
-    bg: "#E6F1F2",
-    field: "Inputs: Invoice PDF + PO # + GRN",
+    text: "Extract Supplier Invoice ID, Purchase Order reference, unit quantities and base subtotal.",
+    color: "#3C6E71",
+    ink: "#3C6E71",
+    targetField: "Required fields",
+    structuredValue: "INV-4082 · PO-8841 · 120 u · ₹1,42,500",
+    delayMs: 180,
   },
   {
-    type: "Rules",
-    text: "Auto-clear 0.0% price & quantity matches up to ₹2,00,000 limit.",
+    type: "Business rule",
+    text: "Auto-clear vouchers with 0.0% price and quantity delta up to ₹2,00,000 authority limit.",
     color: "#102F29",
-    bg: "#EAEFEA",
-    field: "Rule: Auto-clear <= ₹2,00,000 ceiling",
+    ink: "#102F29",
+    targetField: "Tolerance rule",
+    structuredValue: "0.0% base delta <= ₹2,00,000 ceiling",
+    delayMs: 360,
   },
   {
-    type: "Exceptions",
-    text: "Escalate freight variance > 2.0% to Financial Controller review.",
+    type: "Exception gate",
+    text: "Hold unapproved freight surcharges exceeding +2.0% and route directly to Financial Controller review.",
     color: "#BD9254",
-    bg: "#F6EFE2",
-    field: "Exception: Escalate freight > +2.0%",
+    ink: "#7B5624",
+    targetField: "Escalation",
+    structuredValue: "Freight > +2.0% -> Financial Controller",
+    delayMs: 540,
   },
 ] as const;
 
-/** P3.2 — Open 1,200 x 470 sage workbench: Two-page procedure -> Document strips -> Reusable expertise record. */
 export function ExpertiseAssembly({
   showHeader = true,
   forcedReducedMotion,
@@ -53,15 +60,15 @@ export function ExpertiseAssembly({
 }) {
   const lifecycle = useSceneLifecycle({
     stages: STAGES,
-    durationMs: 5600,
+    durationMs: 5200,
     initialStage: 2,
     forcedReducedMotion,
     forcedStage,
   });
 
   const p = lifecycle.reducedMotion ? 1 : lifecycle.progress;
-  const extracted = lifecycle.stageIndex >= 1 || lifecycle.reducedMotion;
-  const evaluated = lifecycle.stageIndex >= 2 || lifecycle.reducedMotion;
+  const stripsLaunched = p >= 0.25 || lifecycle.reducedMotion;
+  const recordPopulated = lifecycle.stageIndex >= 2 || lifecycle.reducedMotion;
 
   return (
     <div ref={lifecycle.containerRef} style={{ display: "grid", gap: "1.75rem" }}>
@@ -70,7 +77,7 @@ export function ExpertiseAssembly({
           <div style={{ maxWidth: "42rem" }}>
             <h2 style={{ marginBottom: "0.55rem" }}>Capture what your people know.</h2>
             <p style={{ margin: 0, color: "#52645A" }}>
-              Transform operating procedures into structured expertise records verified against representative cases.
+              Extract highlighted rules from approved operating procedures into reusable structured capabilities.
             </p>
           </div>
           {!lifecycle.reducedMotion && (
@@ -93,154 +100,175 @@ export function ExpertiseAssembly({
                 cursor: "pointer",
               }}
             >
-              <RotateCcw size={14} aria-hidden="true" /> Replay extraction
+              <RotateCcw size={14} aria-hidden="true" /> Replay transformation
             </button>
           )}
         </div>
       )}
 
-      {/* Open 1,200 x 470 Sage Workbench (No central processor/chip) */}
+      {/* Open 1,200 x 470 Two-Page Book Spread -> 800ms Staggered Text Strips -> Populated Expertise Record */}
       <div
         className="ek-k-viewport--desktop-only"
         style={{
           maxWidth: 1200,
-          minHeight: 420,
+          minHeight: 440,
           marginInline: "auto",
           display: "grid",
-          gridTemplateColumns: "330px 420px 350px",
+          gridTemplateColumns: "430px 330px 360px",
           justifyContent: "space-between",
-          gap: "1.25rem",
+          gap: "1rem",
           alignItems: "center",
         }}
       >
-        {/* Left 330px: Realistic Two-Page Open Operating Procedure */}
+        {/* Left: Realistic Two-Page Open Operating Procedure with Margins, Headings & Highlighted Rule Passages */}
         <div
           style={{
             background: "#FFFFFF",
             borderRadius: 9,
             border: "1px solid #C6D4CC",
             boxShadow: "0 18px 44px rgba(16, 47, 41, 0.08)",
-            padding: "1rem",
             display: "grid",
-            gap: "0.7rem",
+            gridTemplateColumns: "1fr 1fr",
+            overflow: "hidden",
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #E5ECE7", paddingBottom: "0.45rem" }}>
-            <strong style={{ fontSize: "0.875rem", color: "#102F29" }}>Procurement Matching SOP</strong>
-            <span style={{ fontSize: "0.8125rem", color: "#52645A" }}>p. 1–2</span>
+          {/* Left Page */}
+          <div style={{ padding: "1.05rem 0.95rem", borderRight: "1.5px solid #D9E2DC", display: "grid", gap: "0.6rem", alignContent: "start" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#52645A" }}>
+              <span>AP POLICY · REV 4.1</span>
+              <span>p. 12</span>
+            </div>
+            <strong style={{ fontSize: "0.8125rem", color: "#102F29" }}>Section 3.1 · Scope</strong>
+            <p style={{ margin: 0, fontSize: "0.78rem", color: "#52645A", lineHeight: 1.45 }}>
+              All vendor close invoices enter AP review prior to T+2 cutoff.{" "}
+              <mark style={{ background: "#E3F2EC", color: "#102F29", borderBottom: `2px solid ${PASSAGES[0]!.color}`, paddingInline: 2 }}>
+                {PASSAGES[0]!.text}
+              </mark>
+            </p>
+            <strong style={{ fontSize: "0.8125rem", color: "#102F29", marginTop: "0.2rem" }}>Section 3.4 · Data</strong>
+            <p style={{ margin: 0, fontSize: "0.78rem", color: "#52645A", lineHeight: 1.45 }}>
+              <mark style={{ background: "#E6F1F2", color: "#102F29", borderBottom: `2px solid ${PASSAGES[1]!.color}`, paddingInline: 2 }}>
+                {PASSAGES[1]!.text}
+              </mark>
+            </p>
           </div>
+
+          {/* Right Page */}
+          <div style={{ padding: "1.05rem 0.95rem", display: "grid", gap: "0.6rem", alignContent: "start", background: "#FCFDFC" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#52645A" }}>
+              <span>NORTHSTAR LOGISTICS</span>
+              <span>p. 13</span>
+            </div>
+            <strong style={{ fontSize: "0.8125rem", color: "#102F29" }}>Section 4.2 · Limits</strong>
+            <p style={{ margin: 0, fontSize: "0.78rem", color: "#52645A", lineHeight: 1.45 }}>
+              <mark style={{ background: "#EAF0EB", color: "#102F29", borderBottom: `2px solid ${PASSAGES[2]!.color}`, paddingInline: 2 }}>
+                {PASSAGES[2]!.text}
+              </mark>
+            </p>
+            <strong style={{ fontSize: "0.8125rem", color: "#102F29", marginTop: "0.2rem" }}>Section 4.5 · Holds</strong>
+            <p style={{ margin: 0, fontSize: "0.78rem", color: "#52645A", lineHeight: 1.45 }}>
+              <mark style={{ background: "#F6EFE2", color: "#7B5624", borderBottom: `2px solid ${PASSAGES[3]!.color}`, paddingInline: 2 }}>
+                {PASSAGES[3]!.text}
+              </mark>
+            </p>
+          </div>
+        </div>
+
+        {/* Center: 4 Individual Horizontal Strips Animating 800ms Staggered 180ms Across the Canvas */}
+        <div style={{ display: "grid", gap: "0.65rem" }}>
           {PASSAGES.map((item) => (
-            <div key={item.type} style={{ display: "grid", gap: "0.2rem" }}>
-              <span style={{ fontSize: "0.75rem", fontWeight: 700, color: item.type === "Exceptions" ? "#7B5624" : item.color }}>{item.type}</span>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "0.8125rem",
-                  color: "#102F29",
-                  lineHeight: 1.4,
-                  paddingBottom: "0.22rem",
-                  borderBottom: `2px solid ${item.color}`,
-                }}
-              >
-                {item.text}
-              </p>
+            <div
+              key={item.targetField}
+              style={{
+                padding: "0.62rem 0.85rem",
+                borderRadius: 6,
+                background: "#FFFFFF",
+                border: `1.2px solid ${item.color}`,
+                borderLeftWidth: 4,
+                boxShadow: "0 10px 24px rgba(16, 47, 41, 0.08)",
+                transform: stripsLaunched ? "translateX(12px)" : "translateX(-28px)",
+                opacity: stripsLaunched ? 1 : 0.25,
+                transition: `transform 800ms cubic-bezier(0.22, 1, 0.36, 1) ${item.delayMs}ms, opacity 800ms ease ${item.delayMs}ms`,
+                display: "grid",
+                gap: "0.14rem",
+              }}
+            >
+              <span style={{ fontSize: "0.75rem", fontWeight: 700, color: item.ink }}>{item.type}</span>
+              <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "#102F29", lineHeight: 1.3 }}>
+                {item.structuredValue}
+              </span>
             </div>
           ))}
         </div>
 
-        {/* Middle 420px: Horizontal Document Strips Rearranging into Structured Fields */}
-        <div style={{ display: "grid", gap: "0.65rem", position: "relative" }}>
-          <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#176B61" }}>
-            Structured Extraction Workspace
-          </div>
-          {PASSAGES.map((item, idx) => {
-            const slideX = extracted ? 0 : -18 - idx * 6;
-            const opacity = p > idx * 0.14 || lifecycle.reducedMotion ? 1 : 0.4;
-            return (
-              <div
-                key={item.field}
-                style={{
-                  padding: "0.68rem 0.9rem",
-                  borderRadius: 7,
-                  background: "#FFFFFF",
-                  border: `1px solid ${item.color}`,
-                  borderLeftWidth: 4,
-                  boxShadow: "0 10px 26px rgba(16, 47, 41, 0.07)",
-                  transform: `translateX(${slideX}px)`,
-                  opacity,
-                  transition: `transform 550ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 90}ms, opacity 400ms ease`,
-                  display: "grid",
-                  gap: "0.18rem",
-                }}
-              >
-                <span style={{ fontSize: "0.75rem", fontWeight: 700, color: item.type === "Exceptions" ? "#7B5624" : item.color }}>{item.type}</span>
-                <strong style={{ fontSize: "0.875rem", color: "#102F29" }}>{item.field}</strong>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Right 350px: Reusable Expertise Record + Evaluation Verification */}
+        {/* Right: Populated Invoice Matching Expertise Record */}
         <div
           style={{
             background: "#0D2622",
             color: "#F3F1EB",
             borderRadius: 10,
-            border: "1px solid #1E443C",
+            border: "1.5px solid #1E443C",
             boxShadow: "0 22px 54px rgba(13, 38, 34, 0.22)",
-            padding: "1.1rem",
+            padding: "1.15rem",
             display: "grid",
-            gap: "0.85rem",
+            gap: "0.75rem",
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#B9DCCE" }}>Expertise Record</span>
-            <span style={{ fontSize: "0.8125rem", color: "#CBE0D6" }}>v2.4</span>
+            <span style={{ fontSize: "0.8125rem", color: "#CBE0D6" }}>Version 4.1</span>
           </div>
           <strong style={{ fontSize: "1.125rem", color: "#FFFFFF" }}>Invoice matching</strong>
-          <div style={{ display: "grid", gap: "0.45rem", fontSize: "0.8125rem", color: "#D7E6DF" }}>
-            <div>Scope: Purchase Orders, GRNs &amp; GST schedule</div>
-            <div>Threshold: Auto-clear &le; ₹2,00,000 · 0% price variance</div>
-            <div>Hold rule: Escalate freight &gt; +2.0% to Controller</div>
+
+          <div style={{ display: "grid", gap: "0.45rem" }}>
+            {PASSAGES.map((item) => (
+              <div
+                key={item.targetField}
+                style={{
+                  padding: "0.48rem 0.65rem",
+                  borderRadius: 5,
+                  background: recordPopulated ? "#143A32" : "#102F29",
+                  border: `1px solid ${recordPopulated ? "#4D8074" : "#22463E"}`,
+                  transition: `background 500ms ease ${item.delayMs}ms`,
+                  fontSize: "0.8125rem",
+                }}
+              >
+                <span style={{ color: "#B9DCCE", fontWeight: 700, marginRight: 6 }}>{item.targetField}:</span>
+                <span style={{ color: "#FFFFFF" }}>{recordPopulated ? item.structuredValue : "Waiting for strip…"}</span>
+              </div>
+            ))}
           </div>
+
           <div
             style={{
-              padding: "0.65rem 0.8rem",
+              padding: "0.58rem 0.75rem",
               borderRadius: 6,
-              background: evaluated ? "rgba(185, 220, 206, 0.16)" : "rgba(255, 255, 255, 0.06)",
-              border: `1px solid ${evaluated ? "#B9DCCE" : "#30584E"}`,
+              background: recordPopulated ? "rgba(185, 220, 206, 0.16)" : "rgba(255, 255, 255, 0.05)",
+              border: `1px solid ${recordPopulated ? "#B9DCCE" : "#30584E"}`,
               display: "flex",
               alignItems: "center",
-              gap: "0.55rem",
+              gap: "0.5rem",
               fontSize: "0.8125rem",
               fontWeight: 650,
-              color: evaluated ? "#B9DCCE" : "#CBE0D6",
+              color: "#B9DCCE",
             }}
           >
-            <CheckCircle2 size={16} aria-hidden="true" />
-            <span>
-              {evaluated
-                ? "142 / 144 evaluation cases accepted (98.6%)"
-                : "Running evaluation cases…"}
-            </span>
+            <CheckCircle2 size={15} aria-hidden="true" />
+            <span>{recordPopulated ? "Populated & checked against 18 AP close scenarios" : "Extracting procedure…"}</span>
           </div>
         </div>
       </div>
 
-      {/* Mobile Sequential Composition */}
+      {/* Mobile Vertical Flow */}
       <div className="ek-k-mobile-view">
         <div className="ek-k-mobile-stack">
           <div className="ek-k-mobile-node">
-            <strong>1. Operating Procedure (SOP v4.1)</strong>
-            <span>Marks objective, required fields, rules and exception gates directly in source text.</span>
+            <strong>Procurement Matching SOP (p. 12–13)</strong>
+            <span>Two-page procedure highlights Objective, Inputs, Tolerance limits and Controller escalation.</span>
           </div>
           <div className="ek-k-mobile-node">
-            <strong>2. Structured Strips</strong>
-            <span>Extracts PO matching rules and +2.0% tolerance ceilings cleanly.</span>
-          </div>
-          <div className="ek-k-mobile-node">
-            <strong>3. Invoice matching (v2.4 · 98.6% eval)</strong>
-            <span>Verified against 144 representative test cases before deployment.</span>
+            <strong>Invoice matching (Version 4.1)</strong>
+            <span>Populates structured fields checked cleanly across 18 representative AP close scenarios.</span>
           </div>
         </div>
       </div>

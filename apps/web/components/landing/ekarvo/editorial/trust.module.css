@@ -40,7 +40,7 @@
 .levels label {
   position: relative;
   cursor: pointer;
-  flex: 1 1 8.25rem;
+  flex: 1 1 6.75rem;
   scroll-margin-top: 96px;
 }
 
@@ -61,11 +61,12 @@
   display: grid;
   place-items: center;
   min-block-size: 46px;
-  padding: 0.6rem;
+  padding: 0.6rem 1.05rem;
   border: 1px solid #739487;
   color: #f1f5ef;
   border-radius: 3px;
   font-weight: 620;
+  white-space: nowrap;
   transition:
     background-color 160ms ease,
     color 160ms ease;

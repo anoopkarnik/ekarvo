@@ -45,11 +45,11 @@
   padding-block: clamp(2.5rem, 4.5vw, 3.75rem) clamp(2rem, 3.5vw, 3rem);
 }
 .ed-site .ed-hero h1 {
-  grid-column: 1 / 8;
-  max-width: 15ch;
-  font-size: clamp(2.55rem, 5vw, 4.5rem);
+  grid-column: 1 / 9;
+  max-width: 22ch;
+  font-size: clamp(2.3rem, 4.15vw, 3.85rem);
   font-weight: 560;
-  line-height: 1.02;
+  line-height: 1.03;
   letter-spacing: -0.045em;
   margin: 0;
   color: var(--ed-forest);

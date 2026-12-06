@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { DriveWorkspaceShowcase } from "./DriveWorkspaceShowcase";
 
 type ProductKey = "pulse" | "drive";
 
@@ -21,17 +21,15 @@ export function ProductExhibition() {
   const isPulse = active === "pulse";
 
   return (
-    <div style={{ display: "grid", gap: "2rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.5rem" }}>
-        <div>
-          <h2 style={{ marginBottom: "0.55rem" }}>Two products. One connected operation.</h2>
-          <p style={{ margin: 0, color: "#52645A", maxWidth: "46ch" }}>
-            Understand how work should be delivered, then apply the expertise needed to deliver it.
-          </p>
-        </div>
+    <div style={{ display: "grid", gap: "1.75rem" }}>
+      <div>
+        <h2 style={{ marginBottom: "0.55rem" }}>Two products. One connected operation.</h2>
+        <p style={{ margin: 0, color: "#52645A", maxWidth: "46ch" }}>
+          Understand how work should be delivered, then apply the expertise needed to deliver it.
+        </p>
       </div>
 
-      {/* Shared horizontal baseline with moving underline — Ekarvo Pulse | Ekarvo Drive */}
+      {/* Shared baseline with moving underline: Ekarvo Pulse | Ekarvo Drive */}
       <div
         role="tablist"
         aria-label="Explore Ekarvo products"
@@ -40,6 +38,7 @@ export function ProductExhibition() {
           display: "inline-grid",
           gridTemplateColumns: "1fr 1fr",
           width: "fit-content",
+          maxWidth: "100%",
           borderBottom: "1px solid #CFD9D3",
           gap: "2.25rem",
         }}
@@ -91,7 +90,7 @@ export function ProductExhibition() {
         />
       </div>
 
-      {/* Fixed-height controlled exhibition area (supports touch swipe on mobile) */}
+      {/* Fixed-height exhibition container shared identically across Pulse & Drive */}
       <div
         className="ek-product-exhibition"
         onTouchStart={(e) => {
@@ -105,7 +104,7 @@ export function ProductExhibition() {
           touchStartX.current = null;
         }}
         style={{
-          minHeight: 500,
+          minHeight: 590,
           overflow: "hidden",
         }}
       >
@@ -113,16 +112,16 @@ export function ProductExhibition() {
           key={active}
           style={{
             display: "grid",
-            gridTemplateColumns: "minmax(260px, 320px) minmax(0, 1fr)",
-            gap: "clamp(1.75rem, 3.5vw, 3.5rem)",
+            gridTemplateColumns: "minmax(250px, 310px) minmax(0, 1fr)",
+            gap: "clamp(1.75rem, 3.2vw, 3rem)",
             alignItems: "center",
             animation: `ek-slide-${direction > 0 ? "in-right" : "in-left"} 550ms cubic-bezier(0.22, 1, 0.36, 1)`,
           }}
           className="ek-split-exhibit"
         >
-          {/* Left 320px copy */}
+          {/* Left 310px copy */}
           <div style={{ display: "grid", gap: "1rem", justifyItems: "start" }}>
-            <h3 style={{ fontSize: "clamp(1.75rem, 2.6vw, 2.25rem)", color: "#102F29", margin: 0 }}>
+            <h3 style={{ fontSize: "clamp(1.75rem, 2.5vw, 2.25rem)", color: "#102F29", margin: 0 }}>
               {isPulse ? "See the whole operation." : "Put enterprise expertise to work."}
             </h3>
             <p style={{ margin: 0, color: "#52645A", fontSize: "1.0625rem" }}>
@@ -143,118 +142,125 @@ export function ProductExhibition() {
             </Link>
           </div>
 
-          {/* Right ~900px interface window */}
-          <div style={{ position: "relative" }}>
+          {/* Right ~930px Complete Application Workspace */}
+          <div style={{ position: "relative", minHeight: 560 }}>
             {isPulse ? (
-              <div>
-                <div
-                  style={{
-                    background: "#FFFFFF",
-                    borderRadius: 10,
-                    border: "1px solid #CFD9D3",
-                    boxShadow: "0 24px 60px rgba(16, 47, 41, 0.08)",
-                    overflow: "hidden",
-                  }}
-                >
-                  <Image
-                    src="/images/public-products/pulse-decision.webp"
-                    alt="Pulse operating workspace showing demand forecast, capacity intervention options and donor queue headroom"
-                    width={1137}
-                    height={978}
-                    sizes="(max-width: 960px) 100vw, 65vw"
-                    style={{ width: "100%", height: "auto", maxHeight: 430, objectFit: "cover", objectPosition: "top", display: "block" }}
-                  />
-                </div>
-                <div className="ek-pulse-detail-lens">
-                  <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#B9DCCE" }}>
-                    Queue Health &amp; Demand Forecast
-                  </div>
-                  <div style={{ fontSize: "1.2rem", fontWeight: 700, marginTop: "0.2rem" }}>
-                    103.6% donor headroom · 476 u covered
-                  </div>
-                  <p style={{ margin: "0.25rem 0 0", fontSize: "0.84rem", color: "#D6E5DE" }}>
-                    Predicted queue shortfall resolves cleanly without breaching sibling commitments.
-                  </p>
-                </div>
-              </div>
-            ) : (
               <div
                 style={{
+                  position: "relative",
                   background: "#FFFFFF",
-                  borderRadius: 10,
+                  borderRadius: 11,
                   border: "1px solid #CFD9D3",
-                  boxShadow: "0 24px 60px rgba(16, 47, 41, 0.09)",
+                  boxShadow: "0 24px 60px rgba(16, 47, 41, 0.08)",
                   overflow: "hidden",
+                  minHeight: 556,
                 }}
               >
+                {/* Complete Pulse Application Header + Suite Bar */}
                 <div
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    padding: "0.75rem 1.15rem",
-                    background: "#F6F8F7",
-                    borderBottom: "1px solid #DFE7E1",
-                    fontSize: "0.875rem",
+                    padding: "0.72rem 1.15rem",
+                    background: "#F5F7F6",
+                    borderBottom: "1px solid #DCE3E8",
+                    fontSize: "0.8125rem",
                   }}
                 >
-                  <strong style={{ color: "#102F29" }}>Ekarvo Drive · Expertise &amp; Execution</strong>
-                  <span style={{ color: "#176B61", fontWeight: 650 }}>Invoice matching · v2.4</span>
+                  <strong style={{ color: "#102F29" }}>Ekarvo Pulse · Meridian Health</strong>
+                  <div style={{ display: "flex", gap: "0.75rem", color: "#52645A", flexWrap: "wrap" }}>
+                    <span style={{ color: "#0E796E", fontWeight: 700 }}>Command</span>
+                    <span>Plan</span>
+                    <span>Deliver</span>
+                    <span>Assure</span>
+                    <span>Economics</span>
+                  </div>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "180px minmax(0, 1fr)", minHeight: 370 }} className="ek-drive-preview-grid">
-                  <div style={{ background: "#F8FAF8", borderRight: "1px solid #E2EAE5", padding: "0.85rem", display: "grid", gap: "0.35rem", alignContent: "start" }}>
-                    {["Overview", "Knowledge", "Expertise", "Workflows", "Execution", "Evaluations"].map((item) => (
-                      <div
-                        key={item}
-                        style={{
-                          padding: "0.42rem 0.65rem",
-                          borderRadius: 5,
-                          fontSize: "0.8125rem",
-                          fontWeight: item === "Expertise" ? 650 : 500,
-                          background: item === "Expertise" ? "#E2F2EB" : "transparent",
-                          color: item === "Expertise" ? "#102F29" : "#52645A",
-                        }}
-                      >
-                        {item}
+
+                <div style={{ padding: "1.1rem", display: "grid", gap: "0.95rem" }}>
+                  <div className="ek-metric-4">
+                    {[
+                      ["Weekly demand", "6,840 claims"],
+                      ["Qualified capacity", "6,685 claims"],
+                      ["Residual gap", "155 claims"],
+                      ["Added move cost", "$3,344"],
+                    ].map(([k, v]) => (
+                      <div key={k} style={{ padding: "0.62rem 0.72rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DCE3E8" }}>
+                        <span style={{ fontSize: "0.75rem", color: "#52645A", display: "block" }}>{k}</span>
+                        <strong style={{ fontSize: "1.08rem", color: "#102F29" }}>{v}</strong>
                       </div>
                     ))}
                   </div>
-                  <div style={{ padding: "1rem", display: "grid", gap: "0.85rem", alignContent: "start" }}>
-                    <div style={{ display: "grid", gap: "0.45rem" }}>
-                      {[
-                        { name: "Invoice matching", detail: "Three-way PO, GRN & tax check", version: "v2.4 · 98.6% eval" },
-                        { name: "Customer identity verification", detail: "Multi-field registry validation", version: "v1.9 · 99.1% eval" },
-                        { name: "Claims follow-up", detail: "Timely filing & EOB code audit", version: "v2.3 · 98.1% eval" },
-                      ].map((row, idx) => (
-                        <div
-                          key={row.name}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: "0.75rem",
-                            padding: "0.62rem 0.85rem",
-                            borderRadius: 7,
-                            background: idx === 0 ? "#EAF4EF" : "#F7F9F8",
-                            border: `1px solid ${idx === 0 ? "#176B61" : "#E1E8E3"}`,
-                            fontSize: "0.8125rem",
-                          }}
-                        >
-                          <div>
-                            <strong style={{ display: "block", color: "#102F29" }}>{row.name}</strong>
-                            <span style={{ color: "#52645A" }}>{row.detail}</span>
-                          </div>
-                          <span style={{ color: "#176B61", fontWeight: 650 }}>{row.version}</span>
-                        </div>
+
+                  {/* Demand & Capacity Chart */}
+                  <div style={{ border: "1px solid #DCE3E8", borderRadius: 7, padding: "0.75rem" }}>
+                    <div style={{ fontSize: "0.8125rem", fontWeight: 650, color: "#102F29", marginBottom: "0.35rem" }}>
+                      Forecast arrival vs. scheduled capacity (Meridian Claims Recovery)
+                    </div>
+                    <svg viewBox="0 0 720 155" width="100%" role="img" aria-label="Meridian Health forecast demand versus qualified capacity across six operating days">
+                      {[0, 0.5, 1].map((t) => (
+                        <line key={t} x1={40} x2={700} y1={130 - t * 105} y2={130 - t * 105} stroke="#E4EBE7" />
                       ))}
-                    </div>
-                    <div style={{ padding: "0.75rem 0.9rem", borderRadius: 7, background: "#0D2622", color: "#F3F1EB", fontSize: "0.8125rem", display: "grid", gap: "0.3rem" }}>
-                      <strong style={{ color: "#B9DCCE" }}>Applied across work environments</strong>
-                      <span>Software tolerance checks · Real-time operator guidance · Named controller escalation</span>
-                    </div>
+                      {[
+                        { d: "Mon", dem: 1080, cap: 1080 },
+                        { d: "Tue", dem: 1140, cap: 1120 },
+                        { d: "Wed", dem: 1380, cap: 1310 },
+                        { d: "Thu", dem: 1220, cap: 1185 },
+                        { d: "Fri", dem: 1060, cap: 1040 },
+                        { d: "Sat", dem: 960, cap: 950 },
+                      ].map((row, idx) => {
+                        const x = 66 + idx * 104;
+                        return (
+                          <g key={row.d}>
+                            <rect x={x} y={130 - (row.dem / 1450) * 105} width={26} height={(row.dem / 1450) * 105} rx={3} fill="#4869BB" />
+                            <rect x={x + 30} y={130 - (row.cap / 1450) * 105} width={26} height={(row.cap / 1450) * 105} rx={3} fill="#0E796E" />
+                            <text x={x + 28} y={148} textAnchor="middle" fill="#102F29" fontSize={13}>{row.d}</text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  {/* Queue Table excerpt (bottom-left; leaving lower-right clean for <=25% enlarged lens) */}
+                  <div style={{ maxWidth: 520, display: "grid", gap: "0.42rem" }}>
+                    {[
+                      ["Denial Follow-up", "+2 flex (318 u) + 1h OT (158 u)", "476 u covered"],
+                      ["Appeals Desk North", "16:00 filing rule locked", "Excluded"],
+                    ].map(([q, act, res]) => (
+                      <div key={q} style={{ display: "flex", justifyContent: "space-between", padding: "0.52rem 0.72rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DCE3E8", fontSize: "0.8125rem" }}>
+                        <strong style={{ color: "#102F29" }}>{q}</strong>
+                        <span style={{ color: "#52645A" }}>{act}</span>
+                        <span style={{ color: "#0E796E", fontWeight: 650 }}>{res}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
+
+                {/* One enlarged foreground detail covering <= 25% of interface */}
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 18,
+                    bottom: 18,
+                    width: 280,
+                    background: "#0D2622",
+                    color: "#FFFFFF",
+                    borderRadius: 9,
+                    padding: "0.85rem 1rem",
+                    border: "1px solid #244A42",
+                    boxShadow: "0 18px 42px rgba(13, 38, 34, 0.24)",
+                  }}
+                >
+                  <div style={{ fontSize: "0.75rem", color: "#B9DCCE", fontWeight: 700 }}>Donor Protection Detail</div>
+                  <strong style={{ fontSize: "1.08rem", display: "block", marginTop: "0.15rem" }}>909 u vs 877 u floor</strong>
+                  <span style={{ fontSize: "0.8125rem", color: "#CBE0D6", display: "block", marginTop: "0.2rem" }}>
+                    Claims South stays 32 units above its protected SLA cutoff.
+                  </span>
+                </div>
               </div>
+            ) : (
+              <DriveWorkspaceShowcase initialSection="execution" />
             )}
           </div>
         </div>

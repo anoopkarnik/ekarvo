@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight, CheckCircle2, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, CheckCircle2, RotateCcw, ShieldAlert } from "lucide-react";
+import type { SceneStageSpec } from "./types";
+import { useSceneLifecycle } from "./useSceneLifecycle";
 
 type SectionKey =
   | "overview"
@@ -13,6 +15,12 @@ type SectionKey =
   | "connections";
 
 type ExpertiseKey = "invoice" | "identity" | "claims";
+
+const EXEC_STAGES: readonly SceneStageSpec[] = [
+  { id: "extract", label: "Extract fields", caption: "Selected invoice fields load from #INV-4082.", at: 0 },
+  { id: "match", label: "Compare PO", caption: "Vendor, PO #PO-8841 and ₹1,42,500 base subtotal verify cleanly.", at: 0.48 },
+  { id: "hold", label: "Hold exception", caption: "Freight surcharge +2.8% exceeds 2.0% tolerance and holds for review.", at: 0.85 },
+] as const;
 
 const NAV_ITEMS: readonly { id: SectionKey; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -42,56 +50,71 @@ const EXPERTISE_RECORDS: Record<
 > = {
   invoice: {
     name: "Invoice matching",
-    purpose: "Reconcile supplier invoices against purchase orders and goods receipts before ledger approval.",
+    purpose: "Reconcile supplier invoices against purchase orders and goods receipts prior to ledger approval.",
     policies: "Procurement Matching Guide v4.1 · ±2.0% freight tolerance",
-    workflows: "AP Month-End Reconciliation · Vendor Freight Audit",
-    evaluations: "98.6% pass (142 / 144 test cases)",
-    version: "v2.4",
+    workflows: "Northstar Month-End AP Close · Vendor Freight Audit",
+    evaluations: "18 / 18 sample scenarios matched rules",
+    version: "v4.1",
     knowledge: "Procurement Matching Guide · Rev 4.1 (Sections 3.2 – 4.8)",
-    requiredInfo: ["Invoice PDF line schedule", "Approved PO #PO-8841", "Goods Receipt Note", "GST rate code"],
-    rules: "Match unit price and quantity cleanly; auto-clear zero variance up to ₹2,00,000.",
-    exceptionHandling: "Route unapproved freight surcharges > 2.0% directly to Financial Controller review.",
-    acceptanceCriteria: "Matched voucher identifier plus linked document extract fields stored in audit record.",
+    requiredInfo: ["Invoice #INV-4082", "Approved PO #PO-8841", "Signed GRN-408", "Freight line delta"],
+    rules: "Verify base quantity & unit rate cleanly up to ₹2,00,000 ledger ceiling.",
+    exceptionHandling: "Hold freight variances exceeding +2.0% and route to Financial Controller.",
+    acceptanceCriteria: "Matched voucher identifier paired with PO comparison receipt.",
   },
   identity: {
     name: "Customer identity verification",
-    purpose: "Confirm signatory identity and account authorization before applying commercial changes.",
-    policies: "KYC & Signatory Charter v3.0 · Dual-factor match",
-    workflows: "Account Onboarding · Credit Limit Adjustments",
-    evaluations: "99.1% pass (118 / 119 test cases)",
-    version: "v1.9",
-    knowledge: "Corporate Registry Validation Standard · Section 2.1",
-    requiredInfo: ["Entity PAN / GSTIN", "Authorized signatory board note", "Registered domain verification"],
-    rules: "Verify registration status and match signatory name across two authoritative records.",
-    exceptionHandling: "Pause processing whenever beneficial ownership differs from CRM hierarchy.",
-    acceptanceCriteria: "Timestamped registry check response and matched authorization level.",
+    purpose: "Confirm signatory authority before applying commercial account adjustments.",
+    policies: "Signatory Verification Charter v3.0",
+    workflows: "Account Onboarding · Limit Reviews",
+    evaluations: "12 / 12 sample checks passed",
+    version: "v3.0",
+    knowledge: "Corporate Registry Standard · Section 2.1",
+    requiredInfo: ["Entity registration ID", "Authorized signatory note"],
+    rules: "Cross-check active registration across two authoritative registries.",
+    exceptionHandling: "Hold beneficial-ownership mismatches for compliance review.",
+    acceptanceCriteria: "Timestamped registry confirmation stored beside account ID.",
   },
   claims: {
     name: "Claims follow-up",
-    purpose: "Check payer claim status, validate denial reason codes and prepare appeal packets before cutoff.",
-    policies: "Payer Denial SOP v2.3 · 17:00 timely filing gate",
-    workflows: "Meridian Health Denial Recovery · Payer Appeals Desk",
-    evaluations: "98.1% pass (148 / 151 test cases)",
+    purpose: "Confirm filing windows and attach supporting EOB documentation prior to cutoff.",
+    policies: "Payer Denial SOP v2.3 · 17:00 timely filing cutoff",
+    workflows: "Meridian Denial Recovery · Appeals Desk",
+    evaluations: "24 / 24 sample checks passed",
     version: "v2.3",
-    knowledge: "Payer Denial Follow-up Manual · Rev 2.3 (Appendix B)",
-    requiredInfo: ["Claim identifier", "EOB denial CARC code", "Original filing date", "Payer status feed"],
-    rules: "Retrieve EOB status automatically; block write-offs exceeding ₹50,000 without lead approval.",
-    exceptionHandling: "Escalate ambiguous CARC / RARC combinations to Senior Claims Specialist.",
-    acceptanceCriteria: "Updated claim adjudication status accompanied by payer confirmation receipt.",
+    knowledge: "Payer Denial Manual · Rev 2.3 (Appendix B)",
+    requiredInfo: ["Claim ID", "EOB CARC code", "Filing cutoff timestamp"],
+    rules: "Verify coverage window automatically; cap automated write-offs cleanly.",
+    exceptionHandling: "Route ambiguous CARC reason combinations to Senior Claims Lead.",
+    acceptanceCriteria: "Payer portal confirmation receipt saved on closed packet.",
   },
 };
 
-export function DriveWorkspaceShowcase() {
-  const [section, setSection] = useState<SectionKey>("expertise");
+export function DriveWorkspaceShowcase({
+  initialSection = "execution",
+}: {
+  initialSection?: SectionKey;
+}) {
+  const [section, setSection] = useState<SectionKey>(initialSection);
   const [selectedExp, setSelectedExp] = useState<ExpertiseKey>("invoice");
-  const [exceptionApproved, setExceptionApproved] = useState<boolean | null>(null);
+  const [exceptionDecision, setExceptionDecision] = useState<"pending" | "approved">("pending");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     knowledge: true,
     required: true,
     rules: true,
     exceptions: true,
-    acceptance: false,
+    acceptance: true,
   });
+
+  const lifecycle = useSceneLifecycle({
+    stages: EXEC_STAGES,
+    durationMs: 4200,
+    initialStage: 2,
+  });
+
+  const p = lifecycle.reducedMotion ? 1 : lifecycle.progress;
+  const fieldsLoaded = p >= 0.25 || lifecycle.reducedMotion;
+  const poVerified = p >= 0.55 || lifecycle.reducedMotion;
+  const exceptionHeld = p >= 0.8 || lifecycle.reducedMotion;
 
   const rec = EXPERTISE_RECORDS[selectedExp];
   const toggleGroup = (k: string) =>
@@ -99,6 +122,7 @@ export function DriveWorkspaceShowcase() {
 
   return (
     <div
+      ref={lifecycle.containerRef}
       style={{
         background: "#FFFFFF",
         color: "#102F29",
@@ -110,7 +134,7 @@ export function DriveWorkspaceShowcase() {
       }}
       aria-label="Ekarvo Drive workspace interface"
     >
-      {/* 54px Light Enterprise Top Navigation */}
+      {/* 54px Light Top Application Bar */}
       <div
         style={{
           minHeight: 54,
@@ -124,11 +148,11 @@ export function DriveWorkspaceShowcase() {
           borderBottom: "1px solid #DFE7E1",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
           <strong style={{ fontSize: "0.9375rem", color: "#102F29" }}>Ekarvo Drive</strong>
           <span style={{ color: "#8A9B91" }}>/</span>
           <span style={{ fontSize: "0.875rem", color: "#52645A", fontWeight: 500 }}>
-            Finance Operations · {NAV_ITEMS.find((n) => n.id === section)?.label}
+            Northstar Logistics · {NAV_ITEMS.find((n) => n.id === section)?.label}
           </span>
         </div>
         <span style={{ fontSize: "0.8125rem", fontWeight: 650, color: "#176B61" }}>
@@ -136,7 +160,7 @@ export function DriveWorkspaceShowcase() {
         </span>
       </div>
 
-      {/* Main 3-Column Fixed-Height Product Shell (210px | flex | 285px) */}
+      {/* Three-Region Desktop Shell: 210px Sidebar | Side-by-Side Workspace | 285px Expertise Inspector */}
       <div
         className="ek-drive-grid"
         style={{
@@ -186,8 +210,157 @@ export function DriveWorkspaceShowcase() {
           })}
         </aside>
 
-        {/* Central Workspace */}
-        <div style={{ padding: "1.2rem 1.35rem", background: "#FFFFFF", display: "grid", gap: "1rem", alignContent: "start" }}>
+        {/* Central Working Surfaces (Execution defaults to Left Invoice + Center PO Comparison side-by-side) */}
+        <div style={{ padding: "1.15rem", background: "#FFFFFF", display: "grid", gap: "0.95rem", alignContent: "start" }}>
+          {section === "execution" && (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                <div style={{ fontSize: "1.0625rem", fontWeight: 700, color: "#102F29" }}>
+                  Invoice Reconciliation · Batch #INV-4082 (120 close items)
+                </div>
+                {!lifecycle.reducedMotion && (
+                  <button
+                    type="button"
+                    onClick={lifecycle.replay}
+                    style={{
+                      minHeight: 44,
+                      minWidth: 44,
+                      padding: "0.35rem 0.75rem",
+                      borderRadius: 999,
+                      border: "1px solid #C6D4CC",
+                      background: "#F8FAF9",
+                      color: "#102F29",
+                      fontSize: "0.8125rem",
+                      fontWeight: 600,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.35rem",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <RotateCcw size={13} aria-hidden="true" /> Replay match
+                  </button>
+                )}
+              </div>
+
+              {/* Left Realistic Supplier Invoice Document + Center PO Comparison side-by-side */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.9rem" }} className="ek-split-2">
+                {/* Left Surface: Realistic Invoice Document */}
+                <div
+                  style={{
+                    background: "#FAFBFA",
+                    border: "1px solid #CFD9D3",
+                    borderRadius: 8,
+                    padding: "0.9rem",
+                    display: "grid",
+                    gap: "0.55rem",
+                    fontSize: "0.8125rem",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #DFE7E1", paddingBottom: "0.45rem" }}>
+                    <div>
+                      <strong style={{ display: "block", fontSize: "0.875rem", color: "#102F29" }}>TAX INVOICE</strong>
+                      <span style={{ color: "#52645A" }}>Apex Logistics Ltd.</span>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <strong style={{ color: "#0E796E" }}>#INV-4082</strong>
+                      <div style={{ color: "#52645A" }}>Ref: PO-8841</div>
+                    </div>
+                  </div>
+
+                  {/* Readable Invoice Line Items with Highlighted Extracted Fields */}
+                  <div style={{ display: "grid", gap: "0.32rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", padding: "0.28rem 0.42rem", borderRadius: 4, background: fieldsLoaded ? "#E5F3EC" : "transparent", transition: "background 400ms ease" }}>
+                      <span>Logistics clearing (80 u @ ₹1,000)</span>
+                      <strong>₹80,000</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", padding: "0.28rem 0.42rem", borderRadius: 4, background: fieldsLoaded ? "#E5F3EC" : "transparent", transition: "background 400ms ease" }}>
+                      <span>Cold chain handling (40 u @ ₹1,562.50)</span>
+                      <strong>₹62,500</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", padding: "0.28rem 0.42rem", borderRadius: 4, borderTop: "1px dashed #CBD6D0" }}>
+                      <span style={{ color: "#52645A" }}>Base subtotal (120 units)</span>
+                      <strong>₹1,42,500</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", padding: "0.28rem 0.42rem", borderRadius: 4, background: "#F5EDE0", borderLeft: "3px solid #BD9254", color: "#7B5624", fontWeight: 650 }}>
+                      <span>Expedited freight surcharge (+2.8%)</span>
+                      <span>₹3,990</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1.5px solid #102F29", paddingTop: "0.35rem", fontSize: "0.875rem" }}>
+                      <strong>Invoice Total</strong>
+                      <strong>₹1,46,490</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Center Surface: PO Comparison, Matched Checks & Exception Hold */}
+                <div
+                  style={{
+                    background: "#FFFFFF",
+                    border: "1px solid #CFD9D3",
+                    borderRadius: 8,
+                    padding: "0.9rem",
+                    display: "grid",
+                    gap: "0.55rem",
+                    alignContent: "space-between",
+                    fontSize: "0.8125rem",
+                  }}
+                >
+                  <div style={{ display: "grid", gap: "0.42rem" }}>
+                    <strong style={{ fontSize: "0.875rem", color: "#102F29" }}>PO #PO-8841 Comparison</strong>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.36rem 0.55rem", borderRadius: 5, background: poVerified ? "#EAF4EF" : "#F6F8F7" }}>
+                      <span>Quantity match (120 = 120)</span>
+                      <span style={{ color: "#0E796E", fontWeight: 650 }}>
+                        {poVerified ? "Verified" : "Checking…"}
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.36rem 0.55rem", borderRadius: 5, background: poVerified ? "#EAF4EF" : "#F6F8F7" }}>
+                      <span>Base subtotal (₹1,42,500)</span>
+                      <span style={{ color: "#0E796E", fontWeight: 650 }}>
+                        {poVerified ? "0.0% delta" : "Checking…"}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        padding: "0.52rem 0.65rem",
+                        borderRadius: 6,
+                        background: exceptionDecision === "approved" ? "#E3F2EC" : "#F5EDE0",
+                        border: `1px solid ${exceptionDecision === "approved" ? "#0E796E" : "#BD9254"}`,
+                        color: exceptionDecision === "approved" ? "#102F29" : "#7B5624",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 700 }}>
+                        {exceptionDecision === "approved" ? <CheckCircle2 size={15} color="#0E796E" /> : <ShieldAlert size={15} color="#7B5624" />}
+                        <span>
+                          {exceptionDecision === "approved"
+                            ? "Local example exception cleared"
+                            : exceptionHeld
+                              ? "Exception held: +2.8% freight > 2.0%"
+                              : "Evaluating freight ceiling…"}
+                        </span>
+                      </div>
+                      <div style={{ marginTop: "0.2rem", color: "#52645A" }}>
+                        {exceptionDecision === "approved"
+                          ? "Simulated approval recorded locally."
+                          : "Paused cleanly for Financial Controller approval."}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="ek-seg-btn ek-seg-btn--light"
+                      onClick={() => setExceptionDecision(exceptionDecision === "approved" ? "pending" : "approved")}
+                    >
+                      {exceptionDecision === "approved" ? "Reset hold state" : "Record local review decision"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
           {section === "expertise" && (
             <>
               <div>
@@ -195,7 +368,7 @@ export function DriveWorkspaceShowcase() {
                   Reusable Expertise Library
                 </div>
                 <p style={{ margin: 0, fontSize: "0.875rem", color: "#52645A" }}>
-                  Select a capability record to inspect its underlying policies, rules and evaluation evidence.
+                  Inspect approved policies, rule logic and evaluation checks for each capability record.
                 </p>
               </div>
               <div style={{ border: "1px solid #DFE7E1", borderRadius: 8, overflow: "hidden" }}>
@@ -203,7 +376,7 @@ export function DriveWorkspaceShowcase() {
                   className="ek-drive-table-head"
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1.3fr 1fr 0.75fr 0.5fr",
+                    gridTemplateColumns: "1.3fr 1fr 0.85fr 0.45fr",
                     gap: "0.5rem",
                     padding: "0.55rem 0.85rem",
                     background: "#F6F8F7",
@@ -215,7 +388,7 @@ export function DriveWorkspaceShowcase() {
                 >
                   <span>Capability</span>
                   <span>Policies &amp; workflows</span>
-                  <span>Evaluations</span>
+                  <span>Checks</span>
                   <span>Ver.</span>
                 </div>
                 {(["invoice", "identity", "claims"] as const).map((key) => {
@@ -231,7 +404,7 @@ export function DriveWorkspaceShowcase() {
                         width: "100%",
                         minHeight: 44,
                         display: "grid",
-                        gridTemplateColumns: "1.3fr 1fr 0.75fr 0.5fr",
+                        gridTemplateColumns: "1.3fr 1fr 0.85fr 0.45fr",
                         gap: "0.5rem",
                         padding: "0.78rem 0.85rem",
                         border: 0,
@@ -251,7 +424,7 @@ export function DriveWorkspaceShowcase() {
                         <span style={{ display: "block", fontWeight: 600 }}>{row.policies.split(" · ")[0]}</span>
                         <span style={{ color: "#52645A" }}>{row.workflows.split(" · ")[0]}</span>
                       </div>
-                      <span style={{ color: "#176B61", fontWeight: 650 }}>{row.evaluations.split(" (")[0]}</span>
+                      <span style={{ color: "#176B61", fontWeight: 650 }}>{row.evaluations}</span>
                       <span style={{ color: "#102F29", fontWeight: 600 }}>{row.version}</span>
                     </button>
                   );
@@ -262,23 +435,20 @@ export function DriveWorkspaceShowcase() {
 
           {section === "overview" && (
             <div style={{ display: "grid", gap: "1rem" }}>
-              <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Finance Operations · Capability Overview</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.75rem" }}>
+              <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Northstar Logistics · Month-End AP Summary</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.75rem" }} className="ek-split-2">
                 {[
-                  ["Active capabilities", "3 verified", "Shared across month-end close"],
-                  ["Evaluation pass rate", "98.6%", "142 / 144 acceptance checks"],
-                  ["Exception escalations", "Guided hold", "Controller sign-off above 2%"],
+                  ["Active close batch", "120 invoices", "Matched to PO-8841 schedule"],
+                  ["Verified inside tolerance", "118 invoices", "Zero rate or quantity delta"],
+                  ["Exception hold", "2 invoices", "Freight surcharge > 2.0% ceiling"],
                 ].map(([label, val, note]) => (
                   <div key={label} style={{ padding: "0.85rem", borderRadius: 7, background: "#F7F9F8", border: "1px solid #DFE7E1" }}>
                     <span style={{ fontSize: "0.8125rem", color: "#52645A" }}>{label}</span>
-                    <strong style={{ display: "block", fontSize: "1.2rem", color: "#102F29", marginTop: "0.2rem" }}>{val}</strong>
+                    <strong style={{ display: "block", fontSize: "1.15rem", color: "#102F29", marginTop: "0.2rem" }}>{val}</strong>
                     <span style={{ fontSize: "0.8125rem", color: "#176B61" }}>{note}</span>
                   </div>
                 ))}
               </div>
-              <p style={{ margin: 0, fontSize: "0.9375rem", color: "#52645A" }}>
-                Select <strong>Knowledge</strong>, <strong>Expertise</strong>, <strong>Workflows</strong>, <strong>Execution</strong>, <strong>Evaluations</strong> or <strong>Connections</strong> to follow the same finance-operations context across each layer.
-              </p>
             </div>
           )}
 
@@ -286,9 +456,9 @@ export function DriveWorkspaceShowcase() {
             <div style={{ display: "grid", gap: "0.85rem" }}>
               <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Knowledge Library · Procurement Matching Guide v4.1</div>
               <div style={{ display: "grid", gap: "0.55rem", padding: "0.95rem", borderRadius: 8, background: "#F8FAF8", border: "1px solid #DFE7E1", fontSize: "0.875rem" }}>
-                <div><strong>Section 3.2 — Purpose:</strong> <span style={{ borderBottom: "2px solid #176B61" }}>Validate supplier invoice charges against Purchase Order and signed Goods Receipt prior to close.</span></div>
-                <div><strong>Section 3.6 — Tolerance rule:</strong> <span style={{ borderBottom: "2px solid #3C6E71" }}>Auto-reconcile line items within 0.0% price variance and ₹2,00,000 ledger ceiling.</span></div>
-                <div><strong>Section 4.3 — Exceptions:</strong> <span style={{ borderBottom: "2px solid #BD9254" }}>Any unapproved freight surcharge &gt; 2.0% must halt and route to Financial Controller approval.</span></div>
+                <div><strong>Section 3.2 — Scope:</strong> <span style={{ borderBottom: "2px solid #176B61" }}>Reconcile #INV-4082 lines against Purchase Order #PO-8841 and signed GRN.</span></div>
+                <div><strong>Section 3.6 — Auto-clear threshold:</strong> <span style={{ borderBottom: "2px solid #3C6E71" }}>Auto-clear 0.0% base variance up to ₹2,00,000.</span></div>
+                <div><strong>Section 4.3 — Freight escalation:</strong> <span style={{ borderBottom: "2px solid #BD9254" }}>Hold surcharges above 2.0% for Financial Controller review.</span></div>
               </div>
             </div>
           )}
@@ -298,12 +468,12 @@ export function DriveWorkspaceShowcase() {
               <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Workflow · AP Three-Way Reconciliation</div>
               <div style={{ display: "grid", gap: "0.5rem" }}>
                 {[
-                  ["1. Extract supplier invoice schedule", "Document extraction · Applied: Invoice matching v2.4"],
-                  ["2. Compare against PO #PO-8841 & GRN", "Enterprise ledger lookup"],
-                  ["3. Apply 2% freight variance check", "Policy rule validation"],
-                  ["4. Route variances to Controller queue", "Human review boundary"],
+                  ["1. Extract supplier invoice fields", "Document parser · Applied: Invoice matching v4.1"],
+                  ["2. Query ERP Purchase Order #PO-8841", "ERP ledger check"],
+                  ["3. Validate ±2.0% freight variance limit", "Policy tolerance check"],
+                  ["4. Route +2.8% surcharges to Controller queue", "Human review boundary"],
                 ].map(([step, note]) => (
-                  <div key={step} style={{ display: "flex", justifyContent: "space-between", padding: "0.7rem 0.85rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DFE7E1", fontSize: "0.875rem" }}>
+                  <div key={step} style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", padding: "0.7rem 0.85rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DFE7E1", fontSize: "0.875rem" }}>
                     <strong>{step}</strong>
                     <span style={{ color: "#176B61", fontWeight: 600 }}>{note}</span>
                   </div>
@@ -312,44 +482,19 @@ export function DriveWorkspaceShowcase() {
             </div>
           )}
 
-          {section === "execution" && (
-            <div style={{ display: "grid", gap: "0.85rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Transaction Execution · Batch INV-4082</div>
-                <span style={{ fontSize: "0.8125rem", fontWeight: 650, padding: "0.2rem 0.55rem", borderRadius: 4, background: exceptionApproved === true ? "#E2F2EB" : "#F5EDE0", color: exceptionApproved === true ? "#102F29" : "#7B5624" }}>
-                  {exceptionApproved === true ? "Approved locally" : "Exception requires review"}
-                </span>
-              </div>
-              <div style={{ padding: "0.85rem", borderRadius: 7, background: "#F7F9F8", border: "1px solid #DFE7E1", display: "grid", gap: "0.45rem", fontSize: "0.875rem" }}>
-                <div><CheckCircle2 size={15} color="#176B61" style={{ verticalAlign: "middle", marginRight: 6 }} /> <strong>Line quantities &amp; base rates:</strong> 120 units match PO #PO-8841 cleanly.</div>
-                <div><ShieldAlert size={15} color="#BD9254" style={{ verticalAlign: "middle", marginRight: 6 }} /> <strong>Freight surcharge variance:</strong> +2.8% exceeds 2.0% policy tolerance. Paused before posting.</div>
-              </div>
-              <div style={{ display: "flex", gap: "0.65rem" }}>
-                <button type="button" className="ek-seg-btn ek-seg-btn--light" onClick={() => setExceptionApproved(true)}>
-                  Record sample review decision
-                </button>
-                {exceptionApproved !== null && (
-                  <button type="button" className="ek-seg-btn ek-seg-btn--light" onClick={() => setExceptionApproved(null)}>
-                    Reset
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
           {section === "evaluations" && (
             <div style={{ display: "grid", gap: "0.75rem" }}>
-              <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Evaluations · Invoice Matching v2.4</div>
+              <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Evaluations · Northstar Invoice Checks</div>
               {[
-                { id: "CASE-01", desc: "Exact PO & GRN line match", expected: "Reconcile cleanly", observed: "Reconciled · Receipt matched", pass: true },
-                { id: "CASE-02", desc: "Partial delivery split receipt", expected: "Hold unreceived balance", observed: "Open balance preserved", pass: true },
-                { id: "CASE-03", desc: "Unapproved +2.8% freight fee", expected: "Escalate to Controller", observed: "Held at boundary cleanly", pass: true },
+                { id: "CASE-01", desc: "Exact PO & GRN line match (₹1,42,500)", observed: "Cleared cleanly", res: "Pass" },
+                { id: "CASE-02", desc: "Partial receipt split across deliveries", observed: "Unreceived balance kept open", res: "Pass" },
+                { id: "CASE-03", desc: "Freight surcharge +2.8% (> 2.0% rule)", observed: "Held at Controller gate", res: "Pass" },
               ].map((c) => (
-                <div key={c.id} style={{ display: "grid", gridTemplateColumns: "0.6fr 1.2fr 1fr 0.7fr", gap: "0.5rem", padding: "0.65rem 0.8rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DFE7E1", fontSize: "0.8125rem", alignItems: "center" }}>
+                <div key={c.id} style={{ display: "grid", gridTemplateColumns: "0.6fr 1.2fr 1fr 0.5fr", gap: "0.5rem", padding: "0.65rem 0.8rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DFE7E1", fontSize: "0.8125rem", alignItems: "center" }} className="ek-drive-table-row">
                   <strong>{c.id}</strong>
                   <span>{c.desc}</span>
                   <span style={{ color: "#52645A" }}>{c.observed}</span>
-                  <span style={{ color: "#176B61", fontWeight: 650 }}>Accepted</span>
+                  <span style={{ color: "#176B61", fontWeight: 650 }}>{c.res}</span>
                 </div>
               ))}
             </div>
@@ -357,14 +502,14 @@ export function DriveWorkspaceShowcase() {
 
           {section === "connections" && (
             <div style={{ display: "grid", gap: "0.75rem" }}>
-              <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Example Enterprise Connection Requirements</div>
+              <div style={{ fontSize: "1.125rem", fontWeight: 700, color: "#102F29" }}>Example Enterprise Connection Scope</div>
               <p style={{ margin: 0, fontSize: "0.875rem", color: "#52645A" }}>
-                Representative system requirements for the finance reconciliation example (no live systems connected in this view):
+                Example connection boundaries required for AP reconciliation (isolated local environment — no live systems attached):
               </p>
               {[
-                ["ERP Purchase Ledger API", "Read-only PO/GRN query + bounded voucher write after verification"],
-                ["Document Intake Queue", "PDF invoice extraction with line-item bounding coordinates"],
-                ["Controller Approval Directory", "Named role directory for tolerance exceptions"],
+                ["ERP Purchase Ledger API", "Read-only PO #PO-8841 & GRN query + bounded voucher write"],
+                ["Supplier Invoice Intake", "PDF document parsing with itemized total validation"],
+                ["Financial Controller Approval Queue", "Named owner directory for variances above 2.0%"],
               ].map(([sys, role]) => (
                 <div key={sys} style={{ padding: "0.7rem 0.85rem", borderRadius: 6, background: "#F7F9F8", border: "1px solid #DFE7E1", fontSize: "0.8125rem" }}>
                   <strong style={{ display: "block", color: "#102F29" }}>{sys}</strong>
@@ -375,7 +520,7 @@ export function DriveWorkspaceShowcase() {
           )}
         </div>
 
-        {/* Right Inspector (285px) with Collapsible Groups */}
+        {/* Right Surface (285px Inspector): Business Expertise, Policy & Approval Requirements */}
         <aside
           aria-label="Capability details inspector"
           style={{
@@ -388,7 +533,7 @@ export function DriveWorkspaceShowcase() {
           }}
         >
           <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#176B61", marginBottom: "0.2rem" }}>
-            Inspector · {rec.name}
+            Expertise &amp; Policy · {rec.name}
           </div>
           {(
             [

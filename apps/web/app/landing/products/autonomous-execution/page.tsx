@@ -37,18 +37,18 @@ export default function DrivePage() {
             gap: "1.85rem",
           }}
         >
-          <div className="ek-split-2" style={{ alignItems: "end" }}>
+          <div className="ek-split-2" style={{ alignItems: "end", gridTemplateColumns: "minmax(0, 1.32fr) minmax(0, 0.72fr)" }}>
             <div>
               <span className="ek-eyebrow-txt">Ekarvo Drive</span>
               <h1
                 style={{
-                  fontSize: "clamp(2.55rem, 5vw, 4.5rem)",
+                  fontSize: "clamp(2.35rem, 4.15vw, 3.85rem)",
                   fontWeight: 560,
-                  lineHeight: 1.02,
+                  lineHeight: 1.03,
                   letterSpacing: "-0.045em",
                   margin: 0,
                   color: "#102F29",
-                  maxWidth: "16ch",
+                  maxWidth: "22ch",
                 }}
               >
                 Your enterprise knows how to work.{" "}

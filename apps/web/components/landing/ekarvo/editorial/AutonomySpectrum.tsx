@@ -66,18 +66,19 @@ const ASSURANCE_ITEMS = [
 export function AutonomySpectrum() {
   const [mode, setMode] = useState<ControlMode>("Read");
   const [selectedAssurance, setSelectedAssurance] = useState<string>("case-3");
+  const [reviewDecision, setReviewDecision] = useState<"held" | "approved">("held");
   const cur = MODES[mode];
   const activeCase = ASSURANCE_ITEMS.find((a) => a.id === selectedAssurance) ?? ASSURANCE_ITEMS[0]!;
 
   return (
     <>
-      {/* P7.2 — 1,200 x 480 Interactive Authority Boundary */}
+      {/* P7.2 — 1,200 x 460 Horizontal Authority Boundary Pipeline */}
       <section className={styles.spectrum} aria-labelledby="autonomy-title">
         <div className="ed-wrap ed-section" style={{ display: "grid", gap: "1.75rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.25rem" }}>
             <div>
               <h2 id="autonomy-title" className={styles.spectrumTitle}>
-                Interactive authority boundary.
+                Your enterprise sets the boundaries.
               </h2>
               <p className={styles.intro} style={{ marginBottom: 0 }}>
                 See how explicit system permissions govern what software reads, recommends and executes in a simulated workflow example.
@@ -103,98 +104,126 @@ export function AutonomySpectrum() {
             </fieldset>
           </div>
 
-          {/* 1,200 x 480 Fine Continuous Teal Authorization Perimeter Environment */}
+          {/* Visual Progression Halting Cleanly at Vertical Teal Perimeter Barrier */}
           <div
             style={{
               maxWidth: 1200,
-              minHeight: 410,
+              minHeight: 430,
               borderRadius: 12,
               background: "#0B201C",
-              padding: "1.5rem",
+              border: "1px solid #355C53",
+              padding: "1.35rem 1.45rem",
               display: "grid",
-              gridTemplateColumns: "minmax(0, 1.55fr) minmax(0, 0.85fr)",
-              gap: "1.5rem",
+              gridTemplateColumns: "minmax(0, 1.85fr) 3px minmax(0, 0.95fr)",
+              gap: "1.25rem",
               alignItems: "stretch",
             }}
             className="ek-split-2"
           >
-            {/* Inside Authorization Perimeter (Fine continuous teal line) */}
-            <div
-              style={{
-                border: "2px solid #176B61",
-                borderRadius: 10,
-                padding: "1.25rem",
-                background: "rgba(23, 107, 97, 0.08)",
-                display: "grid",
-                gap: "1rem",
-              }}
-            >
+            {/* Left Side of Vertical Perimeter: Work Progression Inside Boundary */}
+            <div style={{ display: "grid", gap: "1rem", alignContent: "space-between" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
                 <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#B9DCCE" }}>
-                  INSIDE AUTHORIZATION BOUNDARY · {mode.toUpperCase()} MODE
+                  AUTHORIZED WORK PROGRESSION · {mode.toUpperCase()} MODE
                 </span>
-                <span style={{ fontSize: "0.8125rem", color: "#E6F0EC", fontWeight: 600 }}>
+                <span style={{ fontSize: "0.8125rem", color: "#E6F0EC", fontWeight: 650 }}>
                   {cur.actionStatus}
                 </span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "0.85rem" }}>
-                <div style={{ background: "#FFFFFF", color: "#102F29", borderRadius: 8, padding: "0.9rem", display: "grid", gap: "0.3rem" }}>
-                  <strong style={{ fontSize: "0.875rem", color: "#176B61" }}>Enterprise Work Record</strong>
-                  <span style={{ fontSize: "0.8125rem", fontWeight: 650 }}>CLM-408 · INV-4082</span>
-                  <span style={{ fontSize: "0.8125rem", color: "#52645A" }}>{cur.recordNote}</span>
+              {/* Three Connected Pipeline Nodes Flowing Rightward Until Teal Perimeter */}
+              <div className="ek-split-2" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.85rem", alignItems: "stretch" }}>
+                <div style={{ background: "#FFFFFF", color: "#102F29", borderRadius: 8, padding: "0.9rem", borderTop: "3px solid #176B61", display: "grid", gap: "0.35rem", alignContent: "start" }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#176B61" }}>1 · AUTHORIZED READ</span>
+                  <strong style={{ fontSize: "0.9rem" }}>PO #PO-8841 &amp; INV-4082</strong>
+                  <span style={{ fontSize: "0.8rem", color: "#52645A" }}>{cur.recordNote}</span>
                 </div>
 
-                <div style={{ background: "#FFFFFF", color: "#102F29", borderRadius: 8, padding: "0.9rem", display: "grid", gap: "0.3rem" }}>
-                  <strong style={{ fontSize: "0.875rem", color: "#176B61" }}>Permitted Applications &amp; Knowledge</strong>
-                  <span style={{ fontSize: "0.8125rem", fontWeight: 650 }}>ERP Ledger &amp; Matching SOP v4.1</span>
-                  <span style={{ fontSize: "0.8125rem", color: "#52645A" }}>{cur.appStatus}</span>
+                <div style={{ background: mode === "Read" ? "#163B34" : "#FFFFFF", color: mode === "Read" ? "#CBE0D6" : "#102F29", borderRadius: 8, padding: "0.9rem", border: mode === "Read" ? "1px dashed #4D8074" : "1px solid #CFD9D3", borderTop: `3px solid ${mode === "Read" ? "#4D8074" : "#176B61"}`, display: "grid", gap: "0.35rem", alignContent: "start" }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: mode === "Read" ? "#8AA89C" : "#176B61" }}>2 · RECOMMENDED STEP</span>
+                  <strong style={{ fontSize: "0.9rem" }}>118 lines matched · +2.8% variance</strong>
+                  <span style={{ fontSize: "0.8rem", color: mode === "Read" ? "#A7C2B7" : "#52645A" }}>
+                    {mode === "Read" ? "Suggestions inactive in Read mode" : cur.appStatus}
+                  </span>
+                </div>
+
+                <div style={{ background: mode === "Execute" ? "#EAF4EF" : "#163B34", color: mode === "Execute" ? "#102F29" : "#CBE0D6", borderRadius: 8, padding: "0.9rem", border: mode === "Execute" ? "1.5px solid #176B61" : "1px dashed #4D8074", display: "grid", gap: "0.35rem", alignContent: "start" }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: mode === "Execute" ? "#176B61" : "#8AA89C" }}>3 · PERMITTED EXECUTION</span>
+                  <strong style={{ fontSize: "0.9rem" }}>Standard receipts stored</strong>
+                  <span style={{ fontSize: "0.8rem", color: mode === "Execute" ? "#102F29" : "#A7C2B7" }}>
+                    {mode === "Execute" ? "Standard postings closed inside scope" : "Awaiting Execute authorization"}
+                  </span>
                 </div>
               </div>
 
-              <div style={{ fontSize: "0.875rem", color: "#CBE0D6", lineHeight: 1.5 }} aria-live="polite">
-                {cur.summary}
+              {/* Restricted Action Approaching Boundary & Halting */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", padding: "0.75rem 0.95rem", borderRadius: 8, background: "#14352E", border: "1px solid #355C53" }}>
+                <div style={{ fontSize: "0.8125rem", color: "#E6F0EC" }} aria-live="polite">
+                  {cur.summary}
+                </div>
+                <span style={{ padding: "0.28rem 0.65rem", borderRadius: 4, background: "#2A2014", border: "1px solid #BD9254", color: "#F2D5A9", fontSize: "0.78rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+                  Halted at perimeter &rarr; Freight +2.8% &gt; 2.0%
+                </span>
               </div>
             </div>
 
-            {/* Outside Authorization Perimeter: Restricted Action + Human Review Queue */}
+            {/* Vertical Teal Perimeter Line */}
+            <div
+              aria-hidden="true"
+              style={{
+                background: "linear-gradient(180deg, #176B61 0%, #B9DCCE 50%, #176B61 100%)",
+                borderRadius: 999,
+                minHeight: 8,
+              }}
+            />
+
+            {/* Right Side Beyond Perimeter: Human Review Decision Card */}
             <div
               style={{
-                border: "1.5px dashed #BD9254",
                 borderRadius: 10,
-                padding: "1.25rem",
-                background: "#231912",
+                padding: "1.15rem",
+                background: "#1F1913",
+                border: "1.5px solid #BD9254",
                 display: "grid",
-                gap: "0.85rem",
+                gap: "0.75rem",
                 alignContent: "space-between",
               }}
             >
-              <div>
-                <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#F2D5A9", display: "block", marginBottom: "0.35rem" }}>
-                  OUTSIDE PERIMETER · APPROVAL REQUIRED
-                </span>
-                <strong style={{ color: "#FFFFFF", fontSize: "1rem", display: "block" }}>
-                  Unapproved write-off &gt; ₹50,000
+              <div style={{ display: "grid", gap: "0.45rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
+                  <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#F2D5A9" }}>
+                    HUMAN REVIEW QUEUE · #APR-204
+                  </span>
+                  <ShieldAlert size={16} color="#BD9254" aria-hidden="true" />
+                </div>
+                <strong style={{ color: "#FFFFFF", fontSize: "1rem" }}>
+                  Unapproved variance (+₹3,990)
                 </strong>
-                <p style={{ margin: "0.45rem 0 0", fontSize: "0.875rem", color: "#EAD0A8" }}>
-                  {cur.restrictedStatus}
+                <p style={{ margin: 0, fontSize: "0.84rem", color: "#EAD0A8", lineHeight: 1.45 }}>
+                  {reviewDecision === "approved"
+                    ? "Simulated lead sign-off recorded; hold cleared cleanly in this example."
+                    : cur.restrictedStatus}
                 </p>
               </div>
-              <div
-                style={{
-                  padding: "0.75rem",
-                  borderRadius: 7,
-                  background: "rgba(255,255,255,0.06)",
-                  border: "1px solid #BD9254",
-                  color: "#FFFFFF",
-                  fontSize: "0.8125rem",
-                  display: "flex",
-                  gap: "0.5rem",
-                  alignItems: "center",
-                }}
-              >
-                <ShieldAlert size={16} color="#BD9254" aria-hidden="true" />
-                <span>Human review interface holds adjustment until named lead sign-off.</span>
+
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setReviewDecision((d) => (d === "held" ? "approved" : "held"))}
+                  style={{
+                    minHeight: 44,
+                    padding: "0.5rem 0.85rem",
+                    borderRadius: 6,
+                    border: "1px solid #BD9254",
+                    background: reviewDecision === "approved" ? "#176B61" : "rgba(255,255,255,0.08)",
+                    color: "#FFFFFF",
+                    fontSize: "0.8125rem",
+                    fontWeight: 650,
+                    cursor: "pointer",
+                  }}
+                >
+                  {reviewDecision === "approved" ? "Reset local hold" : "Approve with rationale"}
+                </button>
               </div>
             </div>
           </div>

@@ -86,7 +86,7 @@ test("Approach models two outcomes from the same cost reduction", async ({ page 
 test("Platform switches emphasis across Operations, Execution and Governance modes", async ({ page }) => {
   await page.goto("/landing/platform");
   const modes = page.getByRole("group", { name: "Explore platform mode" });
-  for (const [mode, count] of [["Operations", 6], ["Execution", 11], ["Governance", 8]] as const) {
+  for (const [mode, count] of [["Operations", 4], ["Execution", 6], ["Governance", 6]] as const) {
     const button = modes.getByRole("button", { name: mode });
     await button.click();
     await expect(button).toHaveAttribute("aria-pressed", "true");

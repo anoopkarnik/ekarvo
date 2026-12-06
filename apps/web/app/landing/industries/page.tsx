@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, ShieldAlert } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import {
   EditorialHero,
@@ -16,27 +16,30 @@ export const metadata = createSeoMetadata({
   pathname: "/landing/industries",
 });
 
-const ORGANIZATION_ROWS = [
+type OrgVisualKind = "bpm" | "gcc" | "shared";
+
+const ORGANIZATION_ROWS: readonly {
+  title: string;
+  challenge: string;
+  kind: OrgVisualKind;
+}[] = [
   {
     title: "Managed Services and BPM",
     challenge:
       "Manage overlapping client commitments, shared delivery talent pools and tight SLA cutoffs without letting one surge degrade sibling accounts.",
-    visualTitle: "Multi-Client SLA Queues",
-    visualItems: ["Account A · 17:00 Cutoff · 103.6%", "Account B · Protected donor floor", "Account C · Fixed-retainer margin tracked"],
+    kind: "bpm",
   },
   {
     title: "Global Capability Centres",
     challenge:
       "Turn specialized regional judgment into standardized capabilities shared across finance, technology and operations hubs without re-authoring procedures repeatedly.",
-    visualTitle: "Shared Cross-Hub Capabilities",
-    visualItems: ["Three-Way Reconciliation v2.4", "Payer Denial SOP v2.3", "KYC Registry Standard v3.0"],
+    kind: "gcc",
   },
   {
     title: "Enterprise Shared Services",
     challenge:
       "Coordinate peak closing windows, billing adjustments and document exceptions across core ERP, CRM and specialist review teams with clear audit evidence.",
-    visualTitle: "Unified Service Environment",
-    visualItems: ["ERP Ledger -> Verified Match", "Exception variance -> Controller Gate", "Completion receipt archived"],
+    kind: "shared",
   },
 ] as const;
 
@@ -94,33 +97,96 @@ export default function IndustriesPage() {
                   style={{
                     background: "#FFFFFF",
                     border: "1px solid #CFD9D3",
-                    borderRadius: 9,
-                    padding: "1rem 1.1rem",
+                    borderRadius: 10,
+                    padding: "1rem 1.15rem",
                     display: "grid",
-                    gap: "0.5rem",
+                    gap: "0.65rem",
+                    boxShadow: "0 10px 24px rgba(16, 47, 41, 0.04)",
                   }}
                 >
-                  <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#176B61" }}>
-                    {row.visualTitle}
-                  </div>
-                  <div style={{ display: "grid", gap: "0.35rem" }}>
-                    {row.visualItems.map((it) => (
-                      <div
-                        key={it}
-                        style={{
-                          padding: "0.42rem 0.65rem",
-                          borderRadius: 5,
-                          background: "#F6F8F7",
-                          border: "1px solid #E1E9E3",
-                          fontSize: "0.8125rem",
-                          fontWeight: 600,
-                          color: "#102F29",
-                        }}
-                      >
-                        {it}
+                  {row.kind === "bpm" && (
+                    <>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem" }}>
+                        <strong style={{ color: "#176B61" }}>Multi-Client Delivery Portfolio</strong>
+                        <span style={{ color: "#52645A", fontWeight: 600 }}>Donor floor protected</span>
                       </div>
-                    ))}
-                  </div>
+                      <div style={{ display: "grid", gap: "0.45rem" }}>
+                        {[
+                          { acct: "Meridian Health", queue: "476 claims · 17:00", load: 96, status: "103.6% · Safe", ok: true },
+                          { acct: "Northstar Logistics", queue: "120 close invoices", load: 92, status: "+24 Drive · Cutoff met", ok: true },
+                          { acct: "Atlas Underwriting", queue: "194 endorsements", load: 78, status: "108% · Headroom", ok: false },
+                        ].map((c) => (
+                          <div key={c.acct} style={{ padding: "0.52rem 0.7rem", borderRadius: 6, background: c.ok ? "#F4FAF7" : "#F6F8F7", border: `1px solid ${c.ok ? "#B7D8C9" : "#E1E9E3"}`, display: "grid", gap: "0.3rem", fontSize: "0.78rem" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem" }}>
+                              <strong style={{ color: "#102F29" }}>{c.acct}</strong>
+                              <span style={{ color: "#0E796E", fontWeight: 650 }}>{c.status}</span>
+                            </div>
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 110px", gap: "0.6rem", alignItems: "center" }}>
+                              <span style={{ color: "#52645A" }}>{c.queue}</span>
+                              <div style={{ height: 6, borderRadius: 999, background: "#E1E9E3", overflow: "hidden" }}>
+                                <div style={{ width: `${c.load}%`, height: "100%", background: c.ok ? "#176B61" : "#4869BB" }} />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {row.kind === "gcc" && (
+                    <>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem" }}>
+                        <strong style={{ color: "#176B61" }}>Shared Functional Capabilities Across Hubs</strong>
+                        <span style={{ color: "#52645A", fontWeight: 600 }}>3 hubs · 1 standard</span>
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.45rem" }}>
+                        {[
+                          { hub: "Finance Close", city: "Bengaluru", cap: "Invoice Matching v4.1" },
+                          { hub: "Claims Review", city: "Chennai", cap: "Payer Denial v2.3" },
+                          { hub: "Customer Ops", city: "Pune", cap: "Credit Note v3.0" },
+                        ].map((h) => (
+                          <div key={h.hub} style={{ padding: "0.52rem 0.6rem", borderRadius: 6, background: "#F6F8F7", border: "1px solid #DCE5DF", display: "grid", gap: "0.25rem", fontSize: "0.75rem" }}>
+                            <span style={{ color: "#52645A", fontWeight: 600 }}>{h.city}</span>
+                            <strong style={{ color: "#102F29" }}>{h.hub}</strong>
+                            <span style={{ color: "#176B61", fontWeight: 650 }}>{h.cap}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div style={{ padding: "0.48rem 0.7rem", borderRadius: 6, background: "#EAF4EF", border: "1px solid #176B61", fontSize: "0.78rem", color: "#102F29", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                        <strong>Shared Governance &amp; System Adapters</strong>
+                        <span style={{ color: "#176B61", fontWeight: 650 }}>ERP · EHR · CRM</span>
+                      </div>
+                    </>
+                  )}
+
+                  {row.kind === "shared" && (
+                    <>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem" }}>
+                        <strong style={{ color: "#176B61" }}>Integrated Service Intake to Verified Close</strong>
+                        <span style={{ color: "#52645A", fontWeight: 600 }}>Audit receipts attached</span>
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr auto 1fr", gap: "0.4rem", alignItems: "center" }}>
+                        <div style={{ padding: "0.55rem 0.6rem", borderRadius: 6, background: "#F6F8F7", border: "1px solid #DCE5DF", fontSize: "0.76rem" }}>
+                          <strong style={{ display: "block", color: "#102F29" }}>Incoming Work</strong>
+                          <span style={{ color: "#52645A" }}>Invoices, disputes &amp; close entries</span>
+                        </div>
+                        <ArrowRight size={14} color="#176B61" aria-hidden="true" />
+                        <div style={{ padding: "0.55rem 0.6rem", borderRadius: 6, background: "#F5EDE0", border: "1px solid #BD9254", fontSize: "0.76rem" }}>
+                          <strong style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "#7B5624" }}>
+                            <ShieldAlert size={13} aria-hidden="true" /> Policy Check
+                          </strong>
+                          <span style={{ color: "#102F29" }}>PO &amp; ceiling rules enforced</span>
+                        </div>
+                        <ArrowRight size={14} color="#176B61" aria-hidden="true" />
+                        <div style={{ padding: "0.55rem 0.6rem", borderRadius: 6, background: "#EAF4EF", border: "1px solid #176B61", fontSize: "0.76rem" }}>
+                          <strong style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "#102F29" }}>
+                            <CheckCircle2 size={13} color="#176B61" aria-hidden="true" /> Verified Receipt
+                          </strong>
+                          <span style={{ color: "#176B61" }}>Posted or held for review</span>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </article>
             ))}

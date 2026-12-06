@@ -11,290 +11,244 @@ type CapabilityId =
   | "economics"
   | "transform";
 
-type SuiteChapter = {
-  id: CapabilityId;
-  navLabel: string;
-  headline: string;
-  description: string;
-  windowTitle: string;
-  cards: readonly { label: string; value: string; note: string }[];
-  rows: readonly { item: string; colA: string; colB: string; badge: string }[];
-};
-
-const CHAPTERS: readonly SuiteChapter[] = [
+const TABS: readonly { id: CapabilityId; label: string; headline: string; desc: string }[] = [
   {
     id: "plan",
-    navLabel: "Plan",
+    label: "Plan",
     headline: "Know what you can deliver.",
-    description:
-      "Evaluate incoming client commitments, arrival curves, leave and shrinkage together before releasing shift plans.",
-    windowTitle: "Pulse · Demand & Capacity Planning",
-    cards: [
-      { label: "Forecast arrival", value: "6,840 u", note: "+476 added commitment" },
-      { label: "Planned capacity", value: "6,685 u", note: "With +2 flex + 1h OT" },
-      { label: "Residual gap", value: "155 u", note: "Closed from 631" },
-      { label: "Donor buffer", value: "103.6%", note: "909 u vs 877 floor" },
-    ],
-    rows: [
-      { item: "Denial Follow-up", colA: "Shift plan with +2 certified staff", colB: "476 u recovery modeled", tag: "Scheduled" },
-      { item: "Claims Intake South", colA: "Donor floor locked at 102%", colB: "32 u headroom retained", tag: "Protected" },
-      { item: "Appeals Desk North", colA: "16:00 filing deadline", colB: "Excluded from transfers", tag: "Locked" },
-    ].map((r) => ({ item: r.item, colA: r.colA, colB: r.colB, badge: r.tag })),
+    desc: "Compare demand arrival curves against certified staff pools, shrinkage and donor team floors before releasing plans.",
   },
   {
     id: "deliver",
-    navLabel: "Deliver",
+    label: "Deliver",
     headline: "Keep commitments on track.",
-    description:
-      "Track real-time queue progress against same-day filing windows and shift capacity before bottlenecks breach customer SLAs.",
-    windowTitle: "Pulse · Live Queue Delivery Control",
-    cards: [
-      { label: "Interval SLA pace", value: "97.8%", note: "+3.2 pts vs baseline" },
-      { label: "Due before 17:00", value: "1,120 u", note: "965 cleared · 155 active" },
-      { label: "Active pod staff", value: "11 FTE", note: "2 flex redeployed" },
-      { label: "At-risk items", value: "14 u", note: "Routed to senior desk" },
-    ],
-    rows: [
-      { item: "Payer Cutoff Batch A", colA: "Due 17:00 IST", colB: "98.4% cleared on pace", badge: "On track" },
-      { item: "Priority Re-submissions", colA: "Due 15:30 IST", colB: "Assigned to certified pod", badge: "Active" },
-      { item: "Holdover Escalations", colA: "Awaiting payer feed", colB: "Flagged cleanly", badge: "Tracked" },
-    ],
+    desc: "Track live queue burn-down toward same-day filing windows and shift cutoff risks.",
   },
   {
     id: "perform",
-    navLabel: "Perform",
+    label: "Perform",
     headline: "Understand how work gets done.",
-    description:
-      "Measure throughput, handle-time consistency and revision rates across teams without reducing oversight to raw keystroke surveillance.",
-    windowTitle: "Pulse · Operational Performance Explorer",
-    cards: [
-      { label: "Completed yield", value: "448 u", note: "Shift target 430 u" },
-      { label: "Median cycle time", value: "6.4 min", note: "−0.9 min with guided prefetch" },
-      { label: "First-contact resolution", value: "94.2%", note: "+2.1 pts over prior week" },
-      { label: "Reopened cases", value: "1.8%", note: "Below 3.0% ceiling" },
-    ],
-    rows: [
-      { item: "Claims Adjudication Pod B", colA: "94.8% clean pass", colB: "Stable variance across intervals", badge: "Healthy" },
-      { item: "Vendor Reconciliation Cohort", colA: "120 invoices cleared", colB: "1.4 hrs/day reclaimed", badge: "Strong" },
-      { item: "Night Shift Transition", colA: "Zero unacknowledged handoffs", colB: "Receipt audit complete", badge: "Verified" },
-    ],
+    desc: "Inspect handle-time distribution, throughput variance and revision trends across operational pods.",
   },
   {
     id: "assure",
-    navLabel: "Assure",
+    label: "Assure",
     headline: "Make quality part of delivery.",
-    description:
-      "Embed inline QA sampling and error-pattern tracking into live queue flow so rework is stopped before delivery sign-off.",
-    windowTitle: "Pulse · Quality Assurance & Sample Audits",
-    cards: [
-      { label: "Sample QA accuracy", value: "98.1%", note: "148 packets audited" },
-      { label: "Rework exposure", value: "1.9%", note: "Within 2.5% tolerance" },
-      { label: "CARC coding flags", value: "2 items", note: "Corrected prior to submit" },
-      { label: "Receipt completeness", value: "99.3%", note: "1 exception held open" },
-    ],
-    rows: [
-      { item: "CARC 16 Attachment Audit", colA: "48 / 48 matched EOB codes", colB: "Passed pre-submission gate", badge: "Passed" },
-      { item: "High-Dollar Adjustment Gate", colA: "2 adjustments > ₹50,000", colB: "Held for supervisor sign-off", badge: "Held" },
-      { item: "Missing Portal Confirmation", colA: "Claim #419 awaiting receipt", colB: "Excluded from completion total", badge: "Open" },
-    ],
+    desc: "Run sample quality audits inside live workflow execution and assign targeted coaching or SOP fixes.",
   },
   {
     id: "develop",
-    navLabel: "Develop",
+    label: "Develop",
     headline: "Build the expertise your operation needs.",
-    description:
-      "Link audit findings directly to role readiness, targeted coaching modules and multi-queue cross-certification pipelines.",
-    windowTitle: "Pulse · Workforce Skills & Readiness Matrix",
-    cards: [
-      { label: "Certified pool", value: "9 / 12 FTE", note: "Denial SOP v2.3 active" },
-      { label: "Readiness index", value: "91.4%", note: "Synced with live QA audits" },
-      { label: "In coaching", value: "2 staff", note: "Secondary payer rules" },
-      { label: "Cross-queue flex", value: "+190 u", note: "Unlocked from readiness" },
-    ],
-    rows: [
-      { item: "Denial SOP v2.3 Cohort", colA: "9 fully certified · 2 shadowing", colB: "Ready for peak coverage", badge: "Certified" },
-      { item: "New-Hire Graduation Batch", colA: "Day 8 accuracy 96.4%", colB: "Cleared for supervised desk", badge: "On pace" },
-      { item: "Cross-Skilled Appeals Bench", colA: "4 backup specialists", colB: "Protects donor SLA headroom", badge: "Ready" },
-    ],
+    desc: "Track cross-queue operator certification matrices directly alongside upcoming arrival spikes.",
   },
   {
     id: "economics",
-    navLabel: "Economics",
+    label: "Economics",
     headline: "See the economics behind every decision.",
-    description:
-      "Connect shift staffing choices, overtime costs and efficiency gains directly to client revenue and engagement margin.",
-    windowTitle: "Pulse · Account Margin & Contract Modeling",
-    cards: [
-      { label: "Move cost", value: "₹2.8L", note: "Actuals −10.9% under budget" },
-      { label: "Account margin", value: "26.4%", note: "Above 24.0% target floor" },
-      { label: "Fixed-fee contribution", value: "+40%", note: "25 -> 35 contribution units" },
-      { label: "FTE-billed sensitivity", value: "−40%", note: "25 -> 15 if billed hours drop" },
-    ],
-    rows: [
-      { item: "Outcome Retainer A", colA: "Cost 75 -> 65 units", colB: "Revenue holds 100 · +10 lift", badge: "+40% lift" },
-      { item: "Gainshare Renewal B", colA: "Shared efficiency split", colB: "Account margin holds 28.2%", badge: "Balanced" },
-      { item: "Staffing-Billed Schedule C", colA: "Fewer billed hours lower top-line", colB: "Flags renewal repricing", badge: "Review" },
-    ],
+    desc: "Model intervention costs against engagement pricing structure and portfolio contribution floors.",
   },
   {
     id: "transform",
-    navLabel: "Transform",
+    label: "Transform",
     headline: "Find better ways to deliver.",
-    description:
-      "Identify repetitive manual lookups inside queues and graduate verified rules into guided software execution.",
-    windowTitle: "Pulse · Work Redesign & Automation Readiness",
-    cards: [
-      { label: "Repetitive lookups", value: "38%", note: "Eligible for Drive execution" },
-      { label: "Time reclaimed", value: "1.4 hr/day", note: "Per certified specialist" },
-      { label: "Standardized rules", value: "12 active", note: "Documented & tested in Drive" },
-      { label: "Human review rate", value: "8%", note: "Focused on judgment edge cases" },
-    ],
-    rows: [
-      { item: "Payer Status Pre-Fetch", colA: "Moved from manual portal checks", colB: "Verified receipt rate 99.1%", badge: "Adopted" },
-      { item: "Three-Way PO Validation", colA: "Tolerance rules standardized", colB: "Exceptions routed cleanly", badge: "Active" },
-      { item: "Ambiguous Denial Appeals", colA: "Retained with Senior Specialists", colB: "Guided evidence panel added", badge: "Human-led" },
-    ],
+    desc: "Identify repetitive lookup steps ready for Drive automation while retaining human review on judgment work.",
   },
 ] as const;
 
 export function PulseWorkspaceChapters() {
   const [activeId, setActiveId] = useState<CapabilityId>("plan");
-  const current = CHAPTERS.find((c) => c.id === activeId) ?? CHAPTERS[0]!;
+  const cur = TABS.find((t) => t.id === activeId) ?? TABS[0]!;
 
   return (
     <div style={{ display: "grid", gap: "1.75rem" }}>
-      {/* Sticky horizontally scrollable capability navigation: Plan | Deliver | Perform | Assure | Develop | Economics | Transform */}
       <div className="ek-sticky-subnav">
-        <div
-          role="tablist"
-          aria-label="Pulse capability suites"
-          style={{ display: "flex", gap: "0.45rem", minWidth: "max-content" }}
-        >
-          {CHAPTERS.map((ch) => (
+        <div role="tablist" aria-label="Pulse capability suites" style={{ display: "flex", gap: "0.45rem", minWidth: "max-content" }}>
+          {TABS.map((ch) => (
             <button
               key={ch.id}
               type="button"
               role="tab"
-              aria-selected={ch.id === current.id}
+              aria-selected={ch.id === cur.id}
               className="ek-seg-btn ek-seg-btn--light"
               onClick={() => setActiveId(ch.id)}
             >
-              {ch.navLabel}
+              {ch.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Single Large 1,280 x 650 Product Stage (300px Copy Left | ~940px Product Window Right) */}
+      {/* 1,280 x 650 Suite Stage with Distinct Authentic Suite Screen per Selection */}
       <div
-        key={current.id}
+        key={cur.id}
         style={{
           display: "grid",
           gridTemplateColumns: "minmax(250px, 300px) minmax(0, 1fr)",
-          gap: "clamp(1.75rem, 3.5vw, 3.25rem)",
+          gap: "clamp(1.75rem, 3.2vw, 3rem)",
           alignItems: "center",
           minHeight: 500,
-          animation: "ek-pulse-slide-in 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+          animation: "ek-pulse-slide-in 380ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className="ek-split-exhibit"
       >
-        {/* Left 300px copy */}
         <div style={{ display: "grid", gap: "0.85rem", alignContent: "start" }}>
-          <span className="ek-eyebrow-txt" style={{ marginBottom: 0 }}>
-            Pulse · {current.navLabel}
-          </span>
-          <h2 style={{ fontSize: "clamp(1.85rem, 2.9vw, 2.6rem)", margin: 0 }}>
-            {current.headline}
-          </h2>
-          <p style={{ margin: 0, color: "#52645A", fontSize: "1.0625rem" }}>
-            {current.description}
-          </p>
+          <span className="ek-eyebrow-txt" style={{ marginBottom: 0 }}>Pulse · {cur.label}</span>
+          <h2 style={{ fontSize: "clamp(1.85rem, 2.8vw, 2.5rem)", margin: 0 }}>{cur.headline}</h2>
+          <p style={{ margin: 0, color: "#52645A", fontSize: "1.0625rem" }}>{cur.desc}</p>
         </div>
 
-        {/* Right ~940px authentic Pulse workspace */}
         <div
           style={{
             background: "#FFFFFF",
-            borderRadius: 10,
+            borderRadius: 11,
             border: "1px solid #CFD9D3",
             boxShadow: "0 24px 60px rgba(16, 47, 41, 0.08)",
             overflow: "hidden",
+            minHeight: 470,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "0.8rem 1.2rem",
-              background: "#F6F8F7",
-              borderBottom: "1px solid #E2EAE5",
-            }}
-          >
-            <strong style={{ fontSize: "0.9375rem", color: "#102F29" }}>
-              {current.windowTitle}
-            </strong>
-            <span style={{ fontSize: "0.8125rem", color: "#176B61", fontWeight: 650 }}>
-              {current.navLabel} workspace
-            </span>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "0.75rem 1.15rem", background: "#F5F7F6", borderBottom: "1px solid #DCE3E8", fontSize: "0.875rem" }}>
+            <strong style={{ color: "#102F29" }}>Pulse / {cur.label} Suite</strong>
+            <span style={{ color: "#0E796E", fontWeight: 650 }}>Meridian Health Portfolio</span>
           </div>
 
-          <div style={{ padding: "1.25rem", display: "grid", gap: "1rem" }}>
-            <div className="ek-metric-4">
-              {current.cards.map((kpi, idx) => (
-                <div
-                  key={kpi.label}
-                  style={{
-                    padding: "0.78rem",
-                    borderRadius: 6,
-                    background: idx === 0 ? "#EAF4EF" : "#F7F9F8",
-                    border: "1px solid #DCE5DF",
-                  }}
-                >
-                  <div style={{ fontSize: "0.8125rem", color: "#52645A" }}>{kpi.label}</div>
-                  <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#102F29", fontVariantNumeric: "tabular-nums" }}>
-                    {kpi.value}
+          <div style={{ padding: "1.25rem", display: "grid", gap: "1.1rem" }}>
+            {activeId === "plan" && (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }} className="ek-split-2">
+                  <div style={{ padding: "0.85rem", borderRadius: 7, border: "1px solid #DCE3E8" }}>
+                    <strong style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.5rem" }}>Demand vs. Planned Supply (Claims/Day)</strong>
+                    <svg viewBox="0 0 360 130" width="100%">
+                      {[95, 110, 128, 114, 98].map((v, i) => (
+                        <g key={i}>
+                          <rect x={22 + i * 68} y={115 - v * 0.78} width={22} height={v * 0.78} rx={2} fill="#4869BB" />
+                          <rect x={46 + i * 68} y={115 - (v - 4) * 0.78} width={22} height={(v - 4) * 0.78} rx={2} fill="#0E796E" />
+                        </g>
+                      ))}
+                    </svg>
                   </div>
-                  <div style={{ fontSize: "0.8125rem", color: "#176B61", fontWeight: 600 }}>{kpi.note}</div>
+                  <div style={{ padding: "0.85rem", borderRadius: 7, background: "#EAF4EF", border: "1px solid #0E796E", display: "grid", gap: "0.4rem", alignContent: "start", fontSize: "0.8125rem" }}>
+                    <strong>Intervention Comparison</strong>
+                    <div>Baseline gap: 631 claims</div>
+                    <div>Move: +2 certified staff (318) + 1h OT (158) = +476</div>
+                    <div>Residual: 155 claims · Donor headroom 909 / 877</div>
+                  </div>
                 </div>
-              ))}
-            </div>
+              </>
+            )}
 
-            <div style={{ display: "grid", gap: "0.5rem" }}>
-              {current.rows.map((r) => (
-                <div
-                  key={r.item}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: "0.75rem",
-                    padding: "0.72rem 0.9rem",
-                    borderRadius: 6,
-                    background: "#F8FAF8",
-                    border: "1px solid #E2EAE5",
-                    fontSize: "0.875rem",
-                  }}
-                >
-                  <strong style={{ color: "#102F29" }}>{r.item}</strong>
-                  <span style={{ color: "#52645A" }}>{r.colA}</span>
-                  <span style={{ color: "#102F29", fontWeight: 550 }}>{r.colB}</span>
-                  <span
-                    style={{
-                      fontSize: "0.8125rem",
-                      fontWeight: 650,
-                      padding: "0.2rem 0.55rem",
-                      borderRadius: 4,
-                      background: "#E2F2EB",
-                      color: "#102F29",
-                    }}
-                  >
-                    {r.badge}
-                  </span>
+            {activeId === "deliver" && (
+              <div style={{ display: "grid", gap: "0.9rem" }}>
+                <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#102F29" }}>Live Queue Burn-Down Toward 17:00 Cutoff</div>
+                {[
+                  { name: "Payer Cutoff Batch A", cleared: 84, due: "17:00 IST", risk: "Low" },
+                  { name: "Secondary Resubmissions", cleared: 92, due: "15:30 IST", risk: "Protected" },
+                  { name: "CARC Exception Escalations", cleared: 68, due: "Supervisor desk", risk: "Watch" },
+                ].map((q) => (
+                  <div key={q.name} style={{ display: "grid", gap: "0.35rem", padding: "0.75rem", borderRadius: 7, background: "#F8FAF9", border: "1px solid #DCE3E8" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.875rem" }}>
+                      <strong>{q.name}</strong>
+                      <span style={{ color: "#52645A" }}>{q.due} · {q.risk}</span>
+                    </div>
+                    <div style={{ height: 10, borderRadius: 5, background: "#E1E9E4", overflow: "hidden" }}>
+                      <div style={{ width: `${q.cleared}%`, height: "100%", background: q.risk === "Watch" ? "#BD9254" : "#0E796E" }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeId === "perform" && (
+              <div style={{ display: "grid", gap: "0.9rem" }}>
+                <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#102F29" }}>Cycle Time &amp; First-Contact Attainment Across Pods</div>
+                <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr 0.7fr", gap: "0.5rem", fontSize: "0.8125rem", padding: "0.5rem 0.7rem", background: "#F5F7F6", fontWeight: 650 }}>
+                  <span>Operational pod</span>
+                  <span>Median cycle</span>
+                  <span>Clean pass</span>
                 </div>
-              ))}
-            </div>
+                {[
+                  ["Denial Recovery Pod B", "6.4 min", "432 / 448"],
+                  ["Northstar Invoice Close", "3.1 min", "118 / 120"],
+                  ["Appeals North Shift 2", "8.2 min", "204 / 210"],
+                ].map(([pod, cyc, pass]) => (
+                  <div key={pod} style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr 0.7fr", gap: "0.5rem", fontSize: "0.875rem", padding: "0.65rem 0.7rem", borderBottom: "1px solid #EAEFEA" }}>
+                    <strong>{pod}</strong>
+                    <span style={{ color: "#52645A" }}>{cyc}</span>
+                    <span style={{ color: "#0E796E", fontWeight: 650 }}>{pass}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeId === "assure" && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }} className="ek-split-2">
+                <div style={{ padding: "0.9rem", borderRadius: 7, background: "#F8FAF9", border: "1px solid #DCE3E8", display: "grid", gap: "0.45rem" }}>
+                  <strong style={{ fontSize: "0.875rem", color: "#102F29" }}>Primary Quality Findings</strong>
+                  <div style={{ fontSize: "0.8125rem", color: "#52645A" }}>• Denial reason mismatch (Meridian CARC 16)</div>
+                  <div style={{ fontSize: "0.8125rem", color: "#52645A" }}>• Filing window confirmation unchecked</div>
+                  <div style={{ fontSize: "0.8125rem", color: "#52645A" }}>• Purchase order freight override &gt; 2.0%</div>
+                </div>
+                <div style={{ padding: "0.9rem", borderRadius: 7, background: "#EAF4EF", border: "1px solid #0E796E", display: "grid", gap: "0.45rem" }}>
+                  <strong style={{ fontSize: "0.875rem", color: "#102F29" }}>Remediation Assignment</strong>
+                  <div style={{ fontSize: "0.8125rem" }}>Owner: Quality Lead · Action: Coaching &amp; SOP gate</div>
+                  <div style={{ fontSize: "0.8125rem", color: "#7B5624", fontWeight: 650 }}>2 claims lacking portal receipt held open cleanly</div>
+                </div>
+              </div>
+            )}
+
+            {activeId === "develop" && (
+              <div style={{ display: "grid", gap: "0.75rem" }}>
+                <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#102F29" }}>Certification &amp; Readiness Matrix (Denial SOP v2.3)</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "0.55rem" }}>
+                  {["Claims Intake", "Denial Audit", "CARC Codes", "AP 3-Way Match"].map((skill, idx) => (
+                    <div key={skill} style={{ padding: "0.75rem", borderRadius: 7, background: idx < 3 ? "#EAF4EF" : "#F5EDE0", border: "1px solid #CFD9D3", fontSize: "0.8125rem" }}>
+                      <strong style={{ display: "block", color: "#102F29" }}>{skill}</strong>
+                      <span style={{ color: idx < 3 ? "#0E796E" : "#7B5624", fontWeight: 650 }}>
+                        {idx === 0 ? "11 certified" : idx === 1 ? "9 certified · 2 shadow" : idx === 2 ? "9 certified" : "Controller gated"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeId === "economics" && (
+              <div style={{ display: "grid", gap: "0.85rem" }}>
+                <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#102F29" }}>Contract Commercial Comparison (100-unit revenue baseline)</div>
+                {[
+                  { label: "Baseline (cost 75 · contribution 25)", cost: 75, contrib: 25, lost: 0 },
+                  { label: "Staffing-billed (rev 80 · cost 65 · contrib 15)", cost: 65, contrib: 15, lost: 20 },
+                  { label: "Fixed-retainer (rev 100 · cost 65 · contrib 35)", cost: 65, contrib: 35, lost: 0 },
+                ].map((bar) => (
+                  <div key={bar.label} style={{ display: "grid", gap: "0.28rem", fontSize: "0.8125rem" }}>
+                    <strong>{bar.label}</strong>
+                    <div style={{ display: "flex", height: 22, borderRadius: 4, overflow: "hidden", background: "#EEF2EF" }}>
+                      <div style={{ width: `${bar.cost}%`, background: "#102F29" }} />
+                      <div style={{ width: `${bar.contrib}%`, background: "#B9DCCE" }} />
+                      {bar.lost > 0 && <div style={{ width: `${bar.lost}%`, background: "#F5EDE0" }} />}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeId === "transform" && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }} className="ek-split-2">
+                <div style={{ padding: "0.95rem", borderRadius: 7, background: "#F8FAF9", border: "1px solid #DCE3E8" }}>
+                  <strong style={{ fontSize: "0.875rem", color: "#0E796E" }}>Graduated to Drive Verification</strong>
+                  <p style={{ margin: "0.35rem 0 0", fontSize: "0.8125rem", color: "#52645A" }}>
+                    PO quantity checks, tax rate validation and standard portal status prefetch move cleanly into governed Drive steps.
+                  </p>
+                </div>
+                <div style={{ padding: "0.95rem", borderRadius: 7, background: "#0D2622", color: "#FFFFFF" }}>
+                  <strong style={{ fontSize: "0.875rem", color: "#B9DCCE" }}>Retained for Specialist Judgment</strong>
+                  <p style={{ margin: "0.35rem 0 0", fontSize: "0.8125rem", color: "#D6E5DE" }}>
+                    Freight surcharges above 2.0%, CARC coding appeals and credit overrides remain explicitly human-led.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

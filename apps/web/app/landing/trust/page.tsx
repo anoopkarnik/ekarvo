@@ -60,10 +60,10 @@ export default function TrustPage() {
       {/* P7.2 & P7.3 — Authority Boundary & Assurance */}
       <AutonomySpectrum />
 
-      {/* P7.4 — Enterprise Considerations (7 compact sections) */}
+      {/* P7.4 — Enterprise Controls (7 compact sections) */}
       <section className={`ed-wrap ed-section ed-rule ${styles.control}`}>
         <div>
-          <h2>Enterprise governance considerations.</h2>
+          <h2>Control at every step.</h2>
           <p>
             Give the operating owner, technology team and reviewer one explicit record of permitted access and oversight.
           </p>

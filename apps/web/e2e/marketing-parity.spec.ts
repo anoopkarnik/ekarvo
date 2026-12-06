@@ -263,7 +263,9 @@ test("forced graphics failure leaves complete static story and source artwork", 
   ])
     await expect(page.locator(`#${id} h1,#${id} h2`)).toBeVisible();
   await page.goto("/landing/products/operations-os");
-  await expect(page.locator('main img[src*="/images/public-products/"]').first()).toBeVisible();
+  await expect(
+    page.locator('main [role="img"], main img[src*="/images/public-products/"]').first(),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Run the operation with the whole picture." }),
   ).toBeVisible();

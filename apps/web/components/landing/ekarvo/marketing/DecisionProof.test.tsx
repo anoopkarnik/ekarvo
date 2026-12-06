@@ -70,7 +70,7 @@ describe("Pulse product flow", () => {
     ).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();
     expect(
-      screen.getByRole("img", { name: /^Pulse Decision Lab/ }),
+      screen.getByRole("img", { name: /Demand versus qualified capacity/ }),
     ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Explore capabilities" }),

@@ -3,16 +3,16 @@
 import { isoPrism, type IsoConfig } from "./iso";
 
 const LEFT_ISO: IsoConfig = {
-  originX: 190,
-  originY: 230,
+  originX: 205,
+  originY: 228,
   scaleX: 0.72,
   scaleY: 0.36,
   scaleZ: 1,
 };
 
 const RIGHT_ISO: IsoConfig = {
-  originX: 985,
-  originY: 245,
+  originX: 1055,
+  originY: 228,
   scaleX: 0.72,
   scaleY: 0.36,
   scaleZ: 1,
@@ -20,32 +20,31 @@ const RIGHT_ISO: IsoConfig = {
 
 function renderIsoWorkstations(cfg: IsoConfig, withArtifacts: boolean) {
   const desks = [
-    { x: -110, y: -55 },
-    { x: 0, y: -55 },
-    { x: 110, y: -55 },
-    { x: -110, y: 55 },
-    { x: 0, y: 55 },
-    { x: 110, y: 55 },
+    { x: -95, y: -48 },
+    { x: 0, y: -48 },
+    { x: 95, y: -48 },
+    { x: -95, y: 48 },
+    { x: 0, y: 48 },
+    { x: 95, y: 48 },
   ];
   return desks.map((d, idx) => {
-    const desk = isoPrism(d.x - 28, d.y - 20, 0, 56, 40, 14, cfg);
-    // Person standing/seated next to desk — exact same count (6) on left and right!
+    const desk = isoPrism(d.x - 26, d.y - 18, 0, 52, 36, 13, cfg);
     const px = cfg.originX + (d.x - d.y) * cfg.scaleX;
-    const py = cfg.originY + (d.x + d.y) * cfg.scaleY - 26;
+    const py = cfg.originY + (d.x + d.y) * cfg.scaleY - 24;
     return (
       <g key={idx}>
         <polygon points={desk.frontLeft} fill="#14453D" stroke="#0D2622" />
         <polygon points={desk.frontRight} fill="#0D342E" stroke="#0D2622" />
         <polygon points={desk.top} fill={withArtifacts ? "#4D9E8B" : "#1D5E52"} stroke="#B9DCCE" strokeWidth={1} />
-        {/* Person marker (consistent team count preserved) */}
-        <circle cx={px} cy={py - 12} r={6.5} fill="#B9DCCE" />
-        <path d={`M${px - 8} ${py + 4} C${px - 5} ${py - 4}, ${px + 5} ${py - 4}, ${px + 8} ${py + 4}`} fill="#B9DCCE" />
+        <circle cx={px} cy={py - 11} r={6} fill="#B9DCCE" />
+        <path d={`M${px - 7.5} ${py + 4} C${px - 4.5} ${py - 4}, ${px + 4.5} ${py - 4}, ${px + 7.5} ${py + 4}`} fill="#B9DCCE" />
         {withArtifacts && (
           <g>
-            {/* Expanded software interfaces & delivered outcomes around unchanged headcount */}
-            <rect x={px + 12} y={py - 28} width={28} height={18} rx={3} fill="#FFFFFF" stroke="#176B61" strokeWidth={1.2} />
-            <line x1={px + 16} y1={py - 21} x2={px + 34} y2={py - 21} stroke="#176B61" strokeWidth={2} />
-            <line x1={px + 16} y1={py - 15} x2={px + 29} y2={py - 15} stroke="#B9DCCE" strokeWidth={2} />
+            {/* Connected software panels, conversation waveforms & document links beside teams */}
+            <rect x={px + 11} y={py - 28} width={34} height={22} rx={3} fill="#FFFFFF" stroke="#176B61" strokeWidth={1.2} />
+            <line x1={px + 15} y1={py - 21} x2={px + 39} y2={py - 21} stroke="#176B61" strokeWidth={2} />
+            <line x1={px + 15} y1={py - 15} x2={px + 33} y2={py - 15} stroke="#4869BB" strokeWidth={1.8} />
+            <circle cx={px + 40} cy={py - 11} r={2.3} fill="#176B61" />
           </g>
         )}
       </g>
@@ -53,60 +52,87 @@ function renderIsoWorkstations(cfg: IsoConfig, withArtifacts: boolean) {
   });
 }
 
-/** P8.1 — Panoramic 1,200 x 430 Isometric Editorial Illustration. */
+/** P8.1 — Panoramic 1,280 x 430 Isometric Landscape Illustration (continuous ground plane, zero box diagrams). */
 export function DeliveryShiftVisual() {
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
       <div className="ek-k-viewport--desktop-only">
         <svg
-          viewBox="0 0 1200 410"
+          viewBox="0 0 1280 430"
           width="100%"
           role="img"
-          aria-label="Panoramic isometric illustration showing six operational specialists at workstations on the left extending their capabilities with reusable procedures on the right to deliver broader enterprise workloads with the same team"
+          aria-label="Panoramic isometric illustration showing delivery teams on the left passing operational procedures along a continuous shared plane into software-supported operations on the right"
           style={{
-            maxWidth: 1200,
+            maxWidth: 1280,
             marginInline: "auto",
             display: "block",
-            background: "linear-gradient(180deg, #F3F1EB 0%, #E3EDE7 100%)",
+            background: "linear-gradient(180deg, #F3F1EB 0%, #E2ECE6 100%)",
             borderRadius: 12,
             border: "1px solid #D1DCD5",
           }}
         >
-          {/* Left third: Organized human workforce (6 people & isometric workstations) */}
-          <text x={190} y={42} textAnchor="middle" fill="#102F29" fontSize={14} fontWeight={700}>
-            6 Specialists · Core Operations
+          {/* Continuous Isometric Ground Plane Across All Three Thirds */}
+          <polygon
+            points="60,248 640,86 1220,248 640,398"
+            fill="#EAECE5"
+            stroke="#C7D3CC"
+            strokeWidth={1.2}
+          />
+          <polygon
+            points="440,218 640,164 840,218 640,276"
+            fill="#DCE8E1"
+            stroke="#A5BEB2"
+            strokeWidth={1}
+          />
+
+          {/* Left Third: Enterprise Workforce at Workstations */}
+          <text x={205} y={40} textAnchor="middle" fill="#102F29" fontSize={14} fontWeight={700}>
+            Enterprise Teams · Domain Rigor
           </text>
           {renderIsoWorkstations(LEFT_ISO, false)}
-          <text x={190} y={376} textAnchor="middle" fill="#52645A" fontSize={13.5}>
-            Human judgment &amp; domain discipline
+          <text x={205} y={402} textAnchor="middle" fill="#52645A" fontSize={13.5}>
+            Human judgment &amp; established operational knowledge
           </text>
 
-          {/* Center third: Flowing operating procedures & reusable business knowledge */}
-          <path d="M 355 195 C 430 195, 450 165, 515 165" fill="none" stroke="#176B61" strokeWidth={2.2} />
-          <path d="M 355 215 C 430 215, 450 245, 515 245" fill="none" stroke="#176B61" strokeWidth={2.2} />
+          {/* Center Third: Procedures, Rules & Policies Organizing Along Shared Isometric Knowledge Tracks */}
+          <text x={640} y={40} textAnchor="middle" fill="#176B61" fontSize={14} fontWeight={700}>
+            Procedures &amp; Policies Organized as Shared Knowledge
+          </text>
+          {[0, 1, 2].map((track) => {
+            const dy = (track - 1) * 34;
+            return (
+              <g key={track}>
+                <path
+                  d={`M 365 ${232 + dy * 0.65} C 470 ${232 + dy * 0.65}, 485 ${225 + dy}, 640 ${225 + dy} C 795 ${225 + dy}, 810 ${232 + dy * 0.65}, 905 ${232 + dy * 0.65}`}
+                  fill="none"
+                  stroke="#176B61"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                />
+                {/* Isometric SOP Strip Along Track */}
+                <polygon
+                  points={`575,${219 + dy} 695,${202 + dy} 715,${214 + dy} 595,${231 + dy}`}
+                  fill="#0D2622"
+                  stroke="#B9DCCE"
+                  strokeWidth={1}
+                />
+                <circle cx={640} cy={216 + dy} r={4} fill="#B9DCCE" />
+              </g>
+            );
+          })}
+          <text x={640} y={402} textAnchor="middle" fill="#52645A" fontSize={13.5}>
+            Operating rules structured once along the workflow
+          </text>
 
-          {[0, 1, 2].map((i) => (
-            <g key={i} transform={`translate(${520}, ${112 + i * 68})`}>
-              <rect x={0} y={0} width={160} height={52} rx={7} fill="#0D2622" stroke="#176B61" strokeWidth={1.3} />
-              <text x={14} y={23} fill="#B9DCCE" fontSize={13} fontWeight={700}>
-                {["Operating SOPs", "Policy Constraints", "Verified Checks"][i]}
-              </text>
-              <text x={14} y={41} fill="#FFFFFF" fontSize={12.5}>
-                Reusable capability
-              </text>
-            </g>
-          ))}
-
-          <path d="M 685 165 C 745 165, 765 195, 818 195" fill="none" stroke="#176B61" strokeWidth={2.2} />
-          <path d="M 685 245 C 745 245, 765 215, 818 215" fill="none" stroke="#176B61" strokeWidth={2.2} />
-
-          {/* Right third: Exact same 6 people supported by software interfaces & expanded delivered work */}
-          <text x={985} y={42} textAnchor="middle" fill="#176B61" fontSize={14} fontWeight={700}>
-            6 Specialists + Software, Conversation &amp; Systems
+          {/* Right Third: Same Workforce Delivering Broader Work Alongside Software, Conversations & System Links */}
+          <text x={1055} y={40} textAnchor="middle" fill="#176B61" fontSize={14} fontWeight={700}>
+            Same Teams · Expanded Operational Delivery
           </text>
           {renderIsoWorkstations(RIGHT_ISO, true)}
-          <text x={985} y={376} textAnchor="middle" fill="#102F29" fontSize={13.5} fontWeight={650}>
-            Broader multi-domain capacity without shrinking teams
+          {/* Ambient Waveform & System Connection Overlay */}
+          <path d="M 940 76 Q 970 60 1000 76 T 1060 76 T 1120 76" fill="none" stroke="#176B61" strokeWidth={2} />
+          <text x={1055} y={402} textAnchor="middle" fill="#102F29" fontSize={13.5} fontWeight={650}>
+            Wider software, document &amp; conversation reach
           </text>
         </svg>
       </div>

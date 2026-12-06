@@ -15,7 +15,65 @@ const EIGHTEEN_ITEMS = Array.from({ length: 18 }, (_, i) => ({
   id: String(i + 1).padStart(2, "0"),
 }));
 
-/** P4.2 — Stacked 1,180 x 150 streams comparing Optimize individual tasks vs. Optimize the operation. */
+const TOTAL_MINUTES = 40;
+
+type PacketZone = "prepare" | "queue" | "review" | "complete";
+
+interface PacketSimState {
+  id: string;
+  zone: PacketZone;
+  queueIndex: number;
+  completeIndex: number;
+}
+
+/** Deterministic discrete-time queueing model over T = 0..40 min for 18 identical work packets. */
+function simulateApproach(
+  elapsedMin: number,
+  options: { prepDur: number; reviewDur: number; wipCap?: number },
+): { packets: PacketSimState[]; completeCount: number; queueCount: number } {
+  const { prepDur, reviewDur, wipCap } = options;
+  const arrivalRate = 2.0; // 1 new packet enters every 2.0 minutes (last arrives at t=34)
+  let prevPrepEnd = 0;
+  let prevReviewEnd = 0;
+  const results: Omit<PacketSimState, "queueIndex" | "completeIndex">[] = [];
+  const revEndTimes: number[] = [];
+
+  for (let i = 0; i < EIGHTEEN_ITEMS.length; i++) {
+    const arrival = i * arrivalRate;
+    const wipGate =
+      wipCap && i >= wipCap ? (revEndTimes[i - wipCap] ?? arrival) : arrival;
+    const prepStart = Math.max(arrival, wipGate, prevPrepEnd);
+    const prepEnd = prepStart + prepDur * (wipCap ? 1 : 0.72);
+    prevPrepEnd = prepStart + 1.0; // single preparation lane cadence
+    const revStart = Math.max(prepEnd, prevReviewEnd);
+    const revEnd = revStart + reviewDur;
+    prevReviewEnd = revEnd;
+    revEndTimes.push(revEnd);
+
+    let zone: PacketZone = "prepare";
+    if (elapsedMin >= revEnd) {
+      zone = "complete";
+    } else if (elapsedMin >= revStart) {
+      zone = "review";
+    } else if (elapsedMin >= prepEnd) {
+      zone = "queue";
+    } else {
+      zone = "prepare";
+    }
+    results.push({ id: EIGHTEEN_ITEMS[i]!.id, zone });
+  }
+
+  let qIdx = 0;
+  let cIdx = 0;
+  const packets: PacketSimState[] = results.map((r) => ({
+    ...r,
+    queueIndex: r.zone === "queue" ? qIdx++ : -1,
+    completeIndex: r.zone === "complete" ? cIdx++ : -1,
+  }));
+  return { packets, completeCount: cIdx, queueCount: qIdx };
+}
+
+/** P4.2 — Stacked 1,180 x 150 discrete-time queueing streams comparing Optimize individual tasks vs. Optimize the operation. */
 export function ApproachSystemFlowComparison({
   forcedReducedMotion,
 }: {
@@ -24,22 +82,25 @@ export function ApproachSystemFlowComparison({
   const [compared, setCompared] = useState(true);
   const lifecycle = useSceneLifecycle({
     stages: STAGES,
-    durationMs: 6000,
+    durationMs: 6500,
     initialStage: 2,
     forcedReducedMotion,
   });
 
-  const p = lifecycle.reducedMotion ? 1 : compared ? lifecycle.progress : 0.12;
+  const p = lifecycle.reducedMotion ? 1 : compared ? lifecycle.progress : 0.2;
+  const elapsedMin = Math.round(p * TOTAL_MINUTES);
+  const topSim = simulateApproach(elapsedMin, { prepDur: 1.5, reviewDur: 4.0 });
+  const bottomSim = simulateApproach(elapsedMin, { prepDur: 1.8, reviewDur: 2.45, wipCap: 2 });
 
   return (
     <div ref={lifecycle.containerRef} style={{ display: "grid", gap: "1.75rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem" }}>
         <div>
           <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#B9DCCE", display: "block", marginBottom: "0.35rem" }}>
-            System capacity &amp; queue comparison (elapsed T+2 hrs)
+            System capacity &amp; queue simulation (T = {elapsedMin} / {TOTAL_MINUTES} min · 18 identical packets)
           </span>
-          <p style={{ margin: 0, color: "#CBE0D6", maxWidth: "56ch", fontSize: "1rem" }}>
-            Both models begin with 18 work packets and the same Review station capacity (8 packets/hr). Speeding up only Preparation creates congestion ahead of Review.
+          <p style={{ margin: 0, color: "#CBE0D6", maxWidth: "58ch", fontSize: "1rem" }}>
+            Packets arrive every 2.0 min. Speeding up only Preparation fills the Review backlog ahead of a fixed 4.0 min/packet Review station. Coordinating WIP release and Review capacity protects flow.
           </p>
         </div>
         <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -72,30 +133,48 @@ export function ApproachSystemFlowComparison({
       <div className="ek-k-viewport--desktop-only" style={{ display: "grid", gap: "1.25rem", maxWidth: 1180 }}>
         {/* Top Stream: Optimize individual tasks */}
         <div style={{ background: "#12342E", border: "1px solid #355C53", borderRadius: 9, padding: "1rem 1.15rem", display: "grid", gap: "0.55rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.875rem" }}>
-            <strong style={{ color: "#FFFFFF" }}>Optimize individual tasks.</strong>
-            <span style={{ color: "#F2D5A9", fontWeight: 650 }}>Prepare 2x faster · Review unchanged &rarr; Queue accumulates</span>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", fontSize: "0.875rem" }}>
+            <div>
+              <strong style={{ color: "#FFFFFF" }}>Optimize individual tasks.</strong>{" "}
+              <span style={{ color: "#CBE0D6", fontSize: "0.8125rem" }}>
+                (Prepare 1.5m/pkt · Review fixed 4.0m/pkt)
+              </span>
+            </div>
+            <span style={{ color: "#F2D5A9", fontWeight: 650 }}>
+              Completed: {topSim.completeCount} · Waiting in Review queue: {topSim.queueCount}
+            </span>
           </div>
-          <svg viewBox="0 0 1140 124" width="100%" height="124" role="img" aria-label="Top stream shows amber queue accumulating between Prepare and Review stations">
+          <svg viewBox="0 0 1140 132" width="100%" height="132" role="img" aria-label="Top stream shows amber queue accumulating between Prepare and Review stations">
             {[
-              { x: 30, label: "Prepare (2x)", w: 180 },
-              { x: 520, label: "Review (8/hr)", w: 180 },
-              { x: 930, label: "Complete", w: 180 },
-            ].map((st) => (
+              { x: 24, label: "Prepare (1.5m)", w: 175, stroke: "#4D8074" },
+              { x: 224, label: `Review Backlog (${topSim.queueCount})`, w: 280, stroke: "#BD9254" },
+              { x: 528, label: "Review (4.0m/pkt)", w: 195, stroke: "#4D8074" },
+              { x: 750, label: `Complete (${topSim.completeCount})`, w: 366, stroke: "#4D8074" },
+            ].map((st, idx) => (
               <g key={st.label} transform={`translate(${st.x}, 10)`}>
-                <rect x={0} y={0} width={st.w} height={104} rx={7} fill="#0D2622" stroke="#4D8074" strokeWidth={1.3} />
-                <text x={st.w / 2} y={24} textAnchor="middle" fill="#CBE0D6" fontSize={13} fontWeight={650}>{st.label}</text>
+                <rect x={0} y={0} width={st.w} height={112} rx={7} fill={idx === 1 ? "#241E15" : "#0D2622"} stroke={st.stroke} strokeWidth={1.3} strokeDasharray={idx === 1 ? "4 3" : undefined} />
+                <text x={14} y={24} fill={idx === 1 ? "#F2D5A9" : "#CBE0D6"} fontSize={12.5} fontWeight={650}>{st.label}</text>
               </g>
             ))}
-            {EIGHTEEN_ITEMS.map((item, idx) => {
-              const completed = idx < Math.round(5 * p);
-              const queued = !completed && idx < 5 + Math.round(11 * p);
-              const x = completed ? 948 + idx * 30 : queued ? 245 + (idx - 5) * 23 : 42 + (idx % 3) * 32;
-              const y = completed ? 58 : queued ? 34 + (idx % 2) * 34 : 58;
+            {topSim.packets.map((pkt, idx) => {
+              const x =
+                pkt.zone === "complete"
+                  ? 764 + (pkt.completeIndex % 10) * 34
+                  : pkt.zone === "review"
+                    ? 544 + (idx % 4) * 36
+                    : pkt.zone === "queue"
+                      ? 238 + (pkt.queueIndex % 9) * 28
+                      : 38 + (idx % 4) * 34;
+              const y =
+                pkt.zone === "complete"
+                  ? pkt.completeIndex < 10 ? 48 : 80
+                  : pkt.zone === "queue"
+                    ? pkt.queueIndex < 9 ? 48 : 80
+                    : 64;
               return (
-                <g key={item.id} transform={`translate(${x}, ${y})`}>
-                  <rect x={0} y={0} width={20} height={22} rx={3} fill={queued ? "#BD9254" : completed ? "#176B61" : "#4869BB"} />
-                  <text x={10} y={14.5} textAnchor="middle" fill="#FFFFFF" fontSize={9.5} fontWeight={700}>{item.id}</text>
+                <g key={pkt.id} transform={`translate(${x}, ${y})`}>
+                  <rect x={0} y={0} width={22} height={22} rx={3.5} fill={pkt.zone === "queue" ? "#BD9254" : pkt.zone === "complete" ? "#176B61" : "#4869BB"} />
+                  <text x={11} y={14.5} textAnchor="middle" fill="#FFFFFF" fontSize={9.5} fontWeight={700}>{pkt.id}</text>
                 </g>
               );
             })}
@@ -104,30 +183,46 @@ export function ApproachSystemFlowComparison({
 
         {/* Bottom Stream: Optimize the operation */}
         <div style={{ background: "#12342E", border: "1.5px solid #B9DCCE", borderRadius: 9, padding: "1rem 1.15rem", display: "grid", gap: "0.55rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.875rem" }}>
-            <strong style={{ color: "#FFFFFF" }}>Optimize the operation.</strong>
-            <span style={{ color: "#B9DCCE", fontWeight: 650 }}>Paced release matches Review capacity &rarr; Balanced flow to Complete</span>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", fontSize: "0.875rem" }}>
+            <div>
+              <strong style={{ color: "#FFFFFF" }}>Optimize the operation.</strong>{" "}
+              <span style={{ color: "#CBE0D6", fontSize: "0.8125rem" }}>
+                (WIP cap 2 · Review strengthened 2.45m/pkt)
+              </span>
+            </div>
+            <span style={{ color: "#B9DCCE", fontWeight: 650 }}>
+              Completed: {bottomSim.completeCount} · Waiting in Review queue: {bottomSim.queueCount}
+            </span>
           </div>
-          <svg viewBox="0 0 1140 124" width="100%" height="124" role="img" aria-label="Bottom stream paces intake to Review capacity and completes work cleanly">
+          <svg viewBox="0 0 1140 132" width="100%" height="132" role="img" aria-label="Bottom stream paces intake to Review capacity and completes work cleanly">
             {[
-              { x: 30, label: "Prepare (paced)", w: 180 },
-              { x: 520, label: "Review (+protected)", w: 180 },
-              { x: 930, label: "Complete", w: 180 },
-            ].map((st) => (
+              { x: 24, label: "Prepare (WIP cap 2)", w: 175, stroke: "#B9DCCE" },
+              { x: 224, label: `Buffer (${bottomSim.queueCount})`, w: 280, stroke: "#4D8074" },
+              { x: 528, label: "Review (2.45m/pkt)", w: 195, stroke: "#B9DCCE" },
+              { x: 750, label: `Complete (${bottomSim.completeCount})`, w: 366, stroke: "#B9DCCE" },
+            ].map((st, idx) => (
               <g key={st.label} transform={`translate(${st.x}, 10)`}>
-                <rect x={0} y={0} width={st.w} height={104} rx={7} fill="#0D2622" stroke="#B9DCCE" strokeWidth={1.3} />
-                <text x={st.w / 2} y={24} textAnchor="middle" fill="#FFFFFF" fontSize={13} fontWeight={650}>{st.label}</text>
+                <rect x={0} y={0} width={st.w} height={112} rx={7} fill="#0D2622" stroke={st.stroke} strokeWidth={1.3} strokeDasharray={idx === 1 ? "4 3" : undefined} />
+                <text x={14} y={24} fill="#FFFFFF" fontSize={12.5} fontWeight={650}>{st.label}</text>
               </g>
             ))}
-            {EIGHTEEN_ITEMS.map((item, idx) => {
-              const completed = idx < Math.round(12 * p);
-              const inReview = !completed && idx < Math.round(15 * p);
-              const x = completed ? 938 + (idx % 6) * 26 : inReview ? 536 + (idx % 3) * 42 : 42 + (idx % 3) * 32;
-              const y = completed ? (idx < 6 ? 46 : 74) : 60;
+            {bottomSim.packets.map((pkt, idx) => {
+              const x =
+                pkt.zone === "complete"
+                  ? 764 + (pkt.completeIndex % 10) * 34
+                  : pkt.zone === "review"
+                    ? 544 + (idx % 4) * 36
+                    : pkt.zone === "queue"
+                      ? 238 + pkt.queueIndex * 32
+                      : 38 + (idx % 4) * 34;
+              const y =
+                pkt.zone === "complete"
+                  ? pkt.completeIndex < 10 ? 48 : 80
+                  : 64;
               return (
-                <g key={item.id} transform={`translate(${x}, ${y})`}>
-                  <rect x={0} y={0} width={20} height={22} rx={3} fill={completed ? "#176B61" : "#2D7A6E"} stroke="#B9DCCE" strokeWidth={0.8} />
-                  <text x={10} y={14.5} textAnchor="middle" fill="#FFFFFF" fontSize={9.5} fontWeight={700}>{item.id}</text>
+                <g key={pkt.id} transform={`translate(${x}, ${y})`}>
+                  <rect x={0} y={0} width={22} height={22} rx={3.5} fill={pkt.zone === "complete" ? "#176B61" : pkt.zone === "queue" ? "#BD9254" : "#2D7A6E"} stroke="#B9DCCE" strokeWidth={0.8} />
+                  <text x={11} y={14.5} textAnchor="middle" fill="#FFFFFF" fontSize={9.5} fontWeight={700}>{pkt.id}</text>
                 </g>
               );
             })}

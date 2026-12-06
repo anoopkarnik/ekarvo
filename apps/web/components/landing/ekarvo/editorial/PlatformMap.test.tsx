@@ -20,15 +20,15 @@ it("illuminates relevant platform components across Operations, Execution and Go
   const governance = within(map).getByRole("button", { name: "Governance" });
 
   expect(operations).toHaveAttribute("aria-pressed", "true");
-  expect(map.querySelectorAll('[data-highlight="true"]')).toHaveLength(6);
+  expect(map.querySelectorAll('[data-highlight="true"]')).toHaveLength(4);
 
   fireEvent.click(execution);
   expect(execution).toHaveAttribute("aria-pressed", "true");
-  expect(map.querySelectorAll('[data-highlight="true"]')).toHaveLength(11);
+  expect(map.querySelectorAll('[data-highlight="true"]')).toHaveLength(6);
 
   fireEvent.click(governance);
   expect(governance).toHaveAttribute("aria-pressed", "true");
   expect(map.querySelector('[aria-live="polite"]')).toHaveTextContent(
-    "Explicit business policy",
+    "Explicit policy ceilings",
   );
 });
