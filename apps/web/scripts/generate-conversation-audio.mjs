@@ -14,8 +14,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
+const IS_DRIVE = process.argv.includes("--target=drive");
 const ROOT = path.resolve(import.meta.dirname, "..");
-const OUT_DIR = path.join(ROOT, "public", "audio", "products-conversation");
+const AUDIO_SUBDIR = IS_DRIVE ? "drive-voice" : "products-conversation";
+const OUT_DIR = path.join(ROOT, "public", "audio", AUDIO_SUBDIR);
 const TMP_DIR = path.join(ROOT, ".tmp-tts");
 
 const MODEL_PRIORITY = [
@@ -36,14 +38,24 @@ const GEMINI_VOICES = {
     direction:
       "Speak in a calm, clear, articulate female voice, naturally paced and confident like an experienced operational advisor—warm and precise, never robotic or like a narrator.",
   },
+  rohan: {
+    voiceName: "Charon",
+    direction: "Speak in a natural, collaborative Indian English male voice asking about an invoice close status.",
+  },
+  maya: {
+    voiceName: "Aoede",
+    direction: "Speak in a calm, clear female voice as a finance operations analyst explaining a purchase order match.",
+  },
 };
 
 const EDGE_VOICES = {
   jordan: { voice: "en-IN-PrabhatNeural", rate: "+4%" },
   ekarvo: { voice: "en-US-AvaMultilingualNeural", rate: "-2%" },
+  rohan: { voice: "en-IN-PrabhatNeural", rate: "+2%" },
+  maya: { voice: "en-US-AvaMultilingualNeural", rate: "-1%" },
 };
 
-const TURNS = [
+const PRODUCTS_TURNS = [
   {
     id: "turn-01",
     speaker: "jordan",
@@ -85,6 +97,41 @@ const TURNS = [
     text: "Here it is. Existing capacity, the proposed reallocation, and the eighty invoices eligible for automation. You can review the assumptions before approving anything.",
   },
 ];
+
+const DRIVE_TURNS = [
+  {
+    id: "turn-01",
+    speaker: "rohan",
+    text: "Hi Maya, calling about invoice INV-4082 for Northstar Logistics. Did it clear purchase order matching for Friday's close?",
+  },
+  {
+    id: "turn-02",
+    speaker: "maya",
+    text: "Almost everything matched. PO-8841 confirms the base quantity and the forty-eight thousand rupee subtotal with zero variance.",
+  },
+  {
+    id: "turn-03",
+    speaker: "rohan",
+    text: "Wait, is there still a hold on the freight line?",
+  },
+  {
+    id: "turn-04",
+    speaker: "maya",
+    text: "Yes, there's a five hundred rupee freight surcharge that isn't on the purchase order. Under Invoice Matching version 3.2, freight variances require approval before posting to the ledger.",
+  },
+  {
+    id: "turn-05",
+    speaker: "rohan",
+    text: "Got it, we uploaded the carrier receipt GRN-408 this morning. Can I send it to the controller queue?",
+  },
+  {
+    id: "turn-06",
+    speaker: "maya",
+    text: "Already queued with GRN-408 attached. The ERP journal update holds safely until sign-off is recorded.",
+  },
+];
+
+const TURNS = IS_DRIVE ? DRIVE_TURNS : PRODUCTS_TURNS;
 
 function findEdgeTtsBin() {
   for (const candidate of ["/tmp/venv-tts/bin/edge-tts", "edge-tts"]) {
@@ -252,13 +299,13 @@ async function main() {
       const rawMp3 = path.join(TMP_DIR, `${turn.id}.raw.mp3`);
       generateWithEdge(edgeBin, turn, rawMp3);
       const { durationMs, waveform } = processAndMeasure(rawMp3, outMp3);
-      assets.push({ id: turn.id, audioUrl: `/audio/products-conversation/${turn.id}.mp3`, durationMs, waveform });
+      assets.push({ id: turn.id, audioUrl: `/audio/${AUDIO_SUBDIR}/${turn.id}.mp3`, durationMs, waveform });
       console.log(`Generated ${turn.id} (${EDGE_VOICES[turn.speaker].voice}): ${durationMs}ms`);
     } else {
       const rawWav = path.join(TMP_DIR, `${turn.id}.wav`);
       await generateWithGemini(apiKey, MODEL_PRIORITY[0], turn, rawWav);
       const { durationMs, waveform } = processAndMeasure(rawWav, outMp3);
-      assets.push({ id: turn.id, audioUrl: `/audio/products-conversation/${turn.id}.mp3`, durationMs, waveform });
+      assets.push({ id: turn.id, audioUrl: `/audio/${AUDIO_SUBDIR}/${turn.id}.mp3`, durationMs, waveform });
       console.log(`Generated ${turn.id} (Gemini ${GEMINI_VOICES[turn.speaker].voiceName}): ${durationMs}ms`);
     }
   }
@@ -269,9 +316,13 @@ async function main() {
       {
         status: "ready",
         model: providerLabel,
-        voices: forceEdge
-          ? { jordan: EDGE_VOICES.jordan.voice, ekarvo: EDGE_VOICES.ekarvo.voice }
-          : { jordan: GEMINI_VOICES.jordan.voiceName, ekarvo: GEMINI_VOICES.ekarvo.voiceName },
+        voices: IS_DRIVE
+          ? forceEdge
+            ? { rohan: EDGE_VOICES.rohan.voice, maya: EDGE_VOICES.maya.voice }
+            : { rohan: GEMINI_VOICES.rohan.voiceName, maya: GEMINI_VOICES.maya.voiceName }
+          : forceEdge
+            ? { jordan: EDGE_VOICES.jordan.voice, ekarvo: EDGE_VOICES.ekarvo.voice }
+            : { jordan: GEMINI_VOICES.jordan.voiceName, ekarvo: GEMINI_VOICES.ekarvo.voiceName },
         generatedAt: new Date().toISOString(),
         turns: assets,
       },
