@@ -7,6 +7,8 @@ import {
   LayoutGroup,
   motion,
   useReducedMotion,
+  useMotionValue,
+  useSpring,
   useScroll,
   useTransform,
 } from "framer-motion";
@@ -201,6 +203,12 @@ export function ProductsHero() {
     offset: ["start start", "end start"],
   });
   const drift = useTransform(scrollYProgress, [0, 1], [0, 90]);
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const rotateY = useSpring(pointerX, { stiffness: 110, damping: 25 });
+  const rotateX = useSpring(pointerY, { stiffness: 110, damping: 25 });
+  const sceneScale = useTransform(scrollYProgress, [0, 0.7], [1, 0.96]);
+  const sceneLift = useTransform(scrollYProgress, [0, 0.7], [0, -26]);
   const current = stages[active]!;
   const gap = demand - current.allocation;
 
@@ -214,8 +222,7 @@ export function ProductsHero() {
         <div>
           <p className={styles.eyebrow}>Ekarvo Products</p>
           <h1 id="products-hero-title">
-            Scale delivery,{" "}
-            <br />
+            Scale delivery, <br />
             not just headcount.
           </h1>
         </div>
@@ -238,8 +245,27 @@ export function ProductsHero() {
       </div>
       <div className={`ed-wrap ${styles.experience}`}>
         <LayoutGroup>
-          <figure
+          <motion.figure
             className={styles.scene}
+            style={
+              reduce
+                ? undefined
+                : { rotateX, rotateY, scale: sceneScale, y: sceneLift }
+            }
+            onPointerMove={(event) => {
+              if (reduce || event.pointerType !== "mouse") return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              pointerX.set(
+                ((event.clientX - bounds.left) / bounds.width - 0.5) * 3,
+              );
+              pointerY.set(
+                ((event.clientY - bounds.top) / bounds.height - 0.5) * -2,
+              );
+            }}
+            onPointerLeave={() => {
+              pointerX.set(0);
+              pointerY.set(0);
+            }}
             data-step={active}
             aria-label="An operating decision moving from Pulse to Drive"
           >
@@ -256,6 +282,15 @@ export function ProductsHero() {
               aria-hidden="true"
             >
               <path d="M 540 185 C 587 185 602 263 668 263" />
+              {!reduce && (
+                <circle className={styles.traveller} r="4">
+                  <animateMotion
+                    dur="3.6s"
+                    repeatCount="indefinite"
+                    path="M 540 185 C 587 185 602 263 668 263"
+                  />
+                </circle>
+              )}
               {active === 2 && !reduce && (
                 <motion.circle
                   r="5"
@@ -396,7 +431,7 @@ export function ProductsHero() {
                 </div>
               </div>
             </motion.div>
-          </figure>
+          </motion.figure>
         </LayoutGroup>
         <div
           className={styles.stageRail}
