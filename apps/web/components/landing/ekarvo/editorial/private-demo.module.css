@@ -1,5 +1,10 @@
 .stage {
-  background: linear-gradient(124deg, #f3efe3 0%, #faf8f1 47%, #e6eee6 100%);
+  background: radial-gradient(
+    ellipse at 15% 12%,
+    #416752 0%,
+    #1c4437 38%,
+    #0c2922 75%
+  );
   padding-block: clamp(2.75rem, 6vw, 6rem) clamp(3.5rem, 7vw, 7rem);
 }
 
@@ -13,25 +18,32 @@
   row-gap: clamp(1.55rem, 4vw, 2.75rem);
 }
 
-.introduction { grid-area: intro; }
-.guide { grid-area: guide; }
-.panel { grid-area: form; }
+.introduction {
+  grid-area: intro;
+}
+.guide {
+  grid-area: guide;
+}
+.panel {
+  grid-area: form;
+}
 
 .stage .layout .introduction h1 {
-  max-width: 15ch;
+  max-width: 10ch;
   margin: 0;
-  color: #102f29;
-  font-size: clamp(2.6rem, 4.8vw, 4.6rem);
-  font-weight: 600;
-  line-height: 1.02;
-  letter-spacing: -0.055em;
+  color: #f8f5e8;
+  font:
+    400 clamp(3.8rem, 7.35vw, 7.6rem) / 0.92 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.075em;
   text-wrap: pretty;
 }
 
 .stage .layout p.lead {
   max-width: 41ch;
   margin: 1.25rem 0 0;
-  color: #465f53;
+  color: #e1ede0;
   font-size: clamp(1rem, 2vw, 1.22rem);
 }
 
@@ -44,22 +56,16 @@
 }
 
 .agenda {
-  padding: clamp(1.1rem, 2.55vw, 1.85rem);
-  border: 1px solid #2b594c;
-  border-radius: 14px;
-  overflow: hidden;
+  padding: 1.1rem 0;
+  border-block: 1px solid #688e79;
   color: #eaf3e7;
-  background:
-    radial-gradient(ellipse at 92% 0%, rgba(44, 108, 88, 0.72), transparent 64%),
-    #11382e;
-  box-shadow: 0 20px 38px -20px #0e372f90;
 }
 
 .agendaHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0.45rem 0.75rem;
   margin-bottom: 0.7rem;
 }
@@ -68,7 +74,7 @@
   margin: 0;
   color: #f5f8ed;
   font-size: 1.15rem;
-  letter-spacing: -.02em;
+  letter-spacing: -0.02em;
 }
 
 .agendaBadge {
@@ -76,9 +82,9 @@
   align-items: center;
   padding: 0.22rem 0.6rem;
   border: 1px solid rgba(185, 220, 206, 0.34);
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgba(255, 255, 255, 0.08);
-  color: #d6eed8;
+  color: #e8f3d6;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -97,7 +103,7 @@
   gap: 0.4rem;
   margin: 0.9rem 0 0;
   padding: 0.85rem 0 0;
-  border-top: 1px solid rgba(154, 210, 179, 0.22);
+  border-top: 1px solid #688e79;
   list-style: none;
 }
 
@@ -144,10 +150,10 @@
 .notes svg {
   box-sizing: content-box;
   padding: 7px;
-  background: #2c5b4b;
-  border: 1px solid #487e68;
+  background: #224939;
+  border: 1px solid #6d917e;
   border-radius: 50%;
-  color: #d1f0ca;
+  color: #d9edbd;
 }
 
 .notes p,
@@ -155,14 +161,14 @@
   margin: 0;
 }
 
-.secondary {
-  color: #465f53;
+.notes p {
+  color: #ccded1;
+  font-size: 0.91rem;
 }
-
-.notes p { color: #ccded1; font-size: .91rem; }
 
 .secondary {
   display: flex;
+  color: #e0e9dc;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.2rem 1.2rem;
@@ -170,13 +176,19 @@
   font-size: 0.89rem;
 }
 
-.secondary a {
-  color: #176b61;
+.layout .secondary a {
+  color: #e1edc8;
   overflow-wrap: anywhere;
   min-height: 44px;
 }
 
+.layout .secondary a:is(:hover, :focus-visible) {
+  color: #fff5d0;
+}
+
 .secondary p a {
+  display: inline-flex;
+  align-items: center;
   font-weight: 630;
   text-decoration: underline;
   text-underline-offset: 0.16em;
@@ -187,9 +199,13 @@
   padding: clamp(1.25rem, 3.5vw, 3rem);
   background: #fffefa;
   color: #202824;
-  border: 1px solid #bbcbbe;
-  border-radius: 16px;
-  box-shadow: 0 22px 48px -24px #163f3240;
+  border: 1px solid #d9e5d8;
+  border-radius: 12px;
+  box-shadow: 0 30px 80px -35px #07181199;
+}
+
+.panel form {
+  margin: 0;
 }
 
 .layout .panel h2.formTitle {
@@ -217,17 +233,20 @@
   font-size: 0.9rem;
 }
 
-.fields label span {
-  font-weight: 400;
-  color: #4d6257;
+.fields :is(input, select, textarea) {
+  display: block;
+  min-height: 45px;
+  border-radius: 5px;
+  background-color: #fefefa;
+  font: inherit;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
 }
 
-.fields input,
-.fields select,
 .fields textarea {
-  display: block;
-  font: inherit;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  resize: vertical;
 }
 
 .fields :is(input, select, textarea):hover:not(:disabled) {
@@ -324,7 +343,16 @@
   text-underline-offset: 0.2em;
 }
 
-.panel :is(input, select, textarea, button, a, [tabindex="-1"]):focus-visible {
+.panel
+  :is(
+    input,
+    select,
+    textarea,
+    button,
+    a,
+    summary,
+    [tabindex="-1"]
+  ):focus-visible {
   outline: 3px solid #176b61;
   outline-offset: 3px;
 }
@@ -346,4 +374,40 @@
   .fields {
     grid-template-columns: 1fr;
   }
+}
+
+.fields button[type="submit"] {
+  width: 100%;
+  justify-content: space-between;
+}
+.fields button[type="submit"] svg {
+  transition: transform 0.22s ease;
+}
+.fields button[type="submit"]:is(:hover, :focus-visible) svg {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fields :is(input, select, textarea, button svg) {
+    transition: none;
+  }
+}
+
+.outcome {
+  border-block: 1px solid #c5d4c5;
+}
+.outcome summary {
+  min-height: 44px;
+  padding-block: 0.65rem;
+  cursor: pointer;
+  color: #285647;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.outcome summary span {
+  color: #4d6257;
+  font-weight: 400;
+}
+.outcome[open] {
+  padding-bottom: 0.6rem;
 }

@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
-import { AlertTriangle, ArrowUpRight, CheckCircle2, FileText, ShieldCheck } from "lucide-react";
-import { DriveMechanismExample } from "@/components/landing/ekarvo/editorial/DriveMechanismExample";
+import { AlertTriangle, CheckCircle2, FileText } from "lucide-react";
 
 type TraceId = "supplier-po" | "subtotal" | "freight-gate";
 
@@ -57,7 +55,7 @@ export function DriveVerificationWorkspace() {
   const [resolution, setResolution] = useState<"pending" | "approved" | "returned">("pending");
 
   return (
-    <section className="ek-band-ivory" id="verify-invoice" aria-labelledby="drive-verify-heading">
+    <section className="ek-band-ivory dr-invoice-evidence" aria-labelledby="drive-verify-heading">
       <div className="ed-wrap" style={{ display: "grid", gap: "3.25rem" }}>
         {/* Connected 3-Column Traceability Matrix (Ref 10) */}
         <div style={{ display: "grid", gap: "1.65rem" }}>
@@ -385,34 +383,6 @@ export function DriveVerificationWorkspace() {
           </div>
         </div>
 
-        {/* Governance Mechanism Selector (#capabilities preserved for E2E & unit test parity) */}
-        <div
-          className="ed-rule ed-example-split"
-          id="capabilities"
-          style={{ paddingTop: "2.5rem" }}
-          aria-labelledby="mechanism-heading"
-        >
-          <div>
-            <h2 id="mechanism-heading" style={{ fontSize: "clamp(1.65rem, 2.6vw, 2.2rem)" }}>
-              Keep authority and accountability with the enterprise.
-            </h2>
-            <p>
-              Every action follows explicit scope limits. Routine checks complete cleanly; exceptions pause for human approval and preserve verifiable receipts.
-            </p>
-            <div style={{ display: "grid", gap: "0.65rem", marginBlock: "1rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#102F29", fontSize: "0.94rem", fontWeight: 600 }}>
-                <CheckCircle2 size={18} color="#0B6158" aria-hidden="true" /> Named approver required above monetary threshold
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#102F29", fontSize: "0.94rem", fontWeight: 600 }}>
-                <ShieldCheck size={18} color="#8A5311" aria-hidden="true" /> Ambiguous cases route immediately to supervisor review
-              </div>
-            </div>
-            <Link className="ed-link" href="/landing/demo#execution">
-              Run the report simulation <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-          <DriveMechanismExample />
-        </div>
       </div>
     </section>
   );

@@ -18,76 +18,75 @@ function openStep(name: string) {
 it("retains source context across documents, voice settings and scoped access", () => {
   render(<PlatformJourney />);
 
-  fireEvent.click(
-    screen.getByRole("button", { name: /INV-5182.*Freight above tolerance/ }),
-  );
-  const pdf = within(screen.getByRole("tabpanel", { name: "Read" }));
-  expect(pdf.getByText("₹3,990")).toBeInTheDocument();
-  expect(screen.getByText("₹1,46,490")).toBeInTheDocument();
-
-  const voice = openStep("Listen");
+  const voice = openStep("Voice AI");
   fireEvent.click(voice.getByRole("checkbox", { name: /speaker opts in/i }));
-  const transcript = voice.getByRole("blockquote");
-  expect(transcript).toHaveTextContent("₹3,990");
-  expect(voice.getByText(/original transcript retained/i)).toBeInTheDocument();
+  expect(voice.getByRole("blockquote")).toHaveTextContent("before five");
+  expect(voice.getByRole("status")).toHaveTextContent(
+    /original transcript retained/i,
+  );
 
-  const check = openStep("Check");
-  expect(check.getByText("2.0%")).toBeInTheDocument();
-  expect(check.getByText("2.8%")).toBeInTheDocument();
-  fireEvent.click(check.getByRole("button", { name: "API response" }));
-  expect(check.getByText(/"purchase_order": "PO-2181"/)).toBeInTheDocument();
+  const pdf = openStep("Documents");
+  expect(pdf.getByText("SR-2058")).toBeInTheDocument();
+  expect(pdf.getByText("17:00")).toBeInTheDocument();
+
+  const coverage = openStep("Applications");
+  expect(coverage.getByText("Through 18:00")).toBeInTheDocument();
+  fireEvent.click(coverage.getByRole("button", { name: "API response" }));
+  expect(coverage.getByText(/"coverage_ends": "18:00"/)).toBeInTheDocument();
+  expect(openStep("Voice AI").getByRole("checkbox")).toBeChecked();
 });
 
-it("requires approval and a matching receipt and clears evidence when the decision changes", () => {
+it("requires approval, execution and a matching acknowledgment in order", () => {
   render(<PlatformJourney />);
 
-  const evidence = openStep("Verify");
+  const evidence = openStep("Outcome verification");
   expect(
-    evidence.queryByRole("button", { name: /check example receipt/i }),
+    evidence.queryByRole("button", { name: /verify the acknowledgment/i }),
   ).not.toBeInTheDocument();
-  fireEvent.click(
-    evidence.getByRole("button", { name: /open controller review/i }),
+  fireEvent.click(evidence.getByRole("button", { name: "Open execution" }));
+  const execution = within(
+    screen.getByRole("tabpanel", { name: "Governed execution" }),
   );
-
-  const review = within(screen.getByRole("tabpanel", { name: "Review" }));
-  expect(review.getByText("₹1,140")).toBeInTheDocument();
-  fireEvent.click(review.getByRole("button", { name: "Approve variance" }));
-  expect(review.getByText(/receipt pending/i)).toBeInTheDocument();
-
-  const approved = openStep("Verify");
-  fireEvent.click(
-    approved.getByRole("button", { name: /check example receipt/i }),
-  );
-  expect(approved.getByText("AP-0742")).toBeInTheDocument();
   expect(
-    approved.getByText(/INV-5182 · ₹1,46,490 matches/),
-  ).toBeInTheDocument();
-
-  fireEvent.click(
-    openStep("Review").getByRole("button", { name: "Return for correction" }),
-  );
-  const returned = openStep("Verify");
-  expect(returned.queryByText("AP-0742")).not.toBeInTheDocument();
-  expect(
-    returned.queryByRole("button", { name: /check example receipt/i }),
+    execution.queryByRole("button", { name: "Simulate transfer" }),
   ).not.toBeInTheDocument();
+  fireEvent.click(execution.getByRole("button", { name: "Open approval" }));
+  const review = within(
+    screen.getByRole("tabpanel", { name: "Employee assistance" }),
+  );
+  fireEvent.click(review.getByRole("button", { name: "Return to sender" }));
+  expect(review.getByRole("status")).toHaveTextContent(
+    "Transfer remains blocked.",
+  );
+  fireEvent.click(review.getByRole("button", { name: "Approve transfer" }));
+  expect(review.getByRole("status")).toHaveTextContent("Transfer approved.");
+
+  const approved = openStep("Governed execution");
+  fireEvent.click(approved.getByRole("button", { name: "Simulate transfer" }));
+  const submitted = openStep("Outcome verification");
+  expect(submitted.getByText("Q-0416")).toBeInTheDocument();
+  fireEvent.click(
+    submitted.getByRole("button", { name: "Verify the acknowledgment" }),
+  );
+  expect(submitted.getByRole("status")).toHaveTextContent("Transfer verified.");
 
   fireEvent.click(screen.getByRole("button", { name: "Restart walkthrough" }));
-  expect(screen.getByRole("tab", { name: "Ask" })).toHaveFocus();
-  expect(
-    openStep("Review").getByText(/held until a controller decides/i),
-  ).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Voice AI" })).toHaveFocus();
+  expect(openStep("Employee assistance").getByRole("status")).toHaveTextContent(
+    /awaiting operations lead approval/i,
+  );
 });
 
 it("supports keyboard navigation across the walkthrough", () => {
   render(<PlatformJourney />);
-
-  fireEvent.keyDown(screen.getByRole("tab", { name: "Ask" }), {
+  fireEvent.keyDown(screen.getByRole("tab", { name: "Voice AI" }), {
     key: "ArrowRight",
   });
-  const read = screen.getByRole("tab", { name: "Read" });
-  expect(read).toHaveFocus();
-  expect(read).toHaveAttribute("aria-selected", "true");
-  fireEvent.keyDown(read, { key: "End" });
-  expect(screen.getByRole("tab", { name: "Verify" })).toHaveFocus();
+  const documents = screen.getByRole("tab", { name: "Documents" });
+  expect(documents).toHaveFocus();
+  expect(documents).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(documents, { key: "End" });
+  expect(
+    screen.getByRole("tab", { name: "Outcome verification" }),
+  ).toHaveFocus();
 });

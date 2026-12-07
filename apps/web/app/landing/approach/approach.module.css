@@ -1,0 +1,109 @@
+.hero {
+  display: grid;
+  grid-template-columns: 1.22fr 0.78fr;
+  align-items: center;
+  min-height: clamp(490px, 60vw, 730px);
+  overflow: hidden;
+  background: #e8ebe0;
+  color: #18362b;
+}
+.inner {
+  display: grid;
+  grid-template-columns: 1.22fr 0.78fr;
+  align-items: center;
+  grid-column: 1 / -1;
+  min-height: inherit;
+  gap: clamp(1rem, 4vw, 3.5rem);
+}
+.copy {
+  padding-block: clamp(2rem, 7vw, 6rem);
+  z-index: 1;
+}
+.copy > p:first-child {
+  color: #356347;
+  font:
+    650 0.76rem/1.4 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.copy h1 {
+  max-width: 12ch;
+  margin: 0 0 1.2rem;
+  color: #163528;
+  font-weight: 530;
+  font-size: clamp(3rem, 6.6vw, 7.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.064em;
+  text-wrap: balance;
+}
+.copy > p:not(:first-child) {
+  max-width: 35ch;
+  margin: 0 0 0.65rem;
+  color: #42584c;
+  font-size: clamp(1rem, 1.65vw, 1.3rem);
+}
+.copy a {
+  min-height: 44px;
+}
+.illustration {
+  width: 100%;
+  max-height: 650px;
+  overflow: visible;
+  color: #366750;
+}
+.illustration path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.illustration path:nth-child(3n) {
+  stroke-width: 1.7;
+}
+.illustration path:first-child {
+  stroke: #955e39;
+  opacity: 0.8;
+}
+.illustration circle {
+  fill: #366750;
+}
+.illustration .trace {
+  stroke-width: 2;
+  stroke: #579865;
+  stroke-dasharray: 8 510;
+  animation: trace 1.75s cubic-bezier(0.2, 0.7, 0.18, 1) 0.25s both;
+}
+.experiment {
+  padding-top: clamp(2.25rem, 5.5vw, 5rem);
+  scroll-margin-top: calc(var(--header-height) + 0.5rem);
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -497;
+  }
+}
+@media (max-width: 720px) {
+  .hero,
+  .inner {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .inner {
+    gap: 0;
+  }
+  .copy {
+    padding-bottom: 0;
+  }
+  .illustration {
+    height: clamp(180px, 52vw, 290px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .illustration .trace {
+    animation: none;
+    display: none;
+  }
+}

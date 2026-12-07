@@ -3,7 +3,6 @@ import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import {
   EditorialClose,
-  EditorialHero,
   EditorialPage,
 } from "@/components/landing/ekarvo/editorial/Editorial";
 import { ContractEconomics } from "@/components/landing/ekarvo/editorial/ContractEconomics";
@@ -12,6 +11,8 @@ import {
   ApproachSystemFlowComparison,
   OutcomeGateSpec,
 } from "@/components/landing/ekarvo/kinetic/ApproachComparisons";
+
+import styles from "./approach.module.css";
 
 export const metadata = createSeoMetadata({
   title: "Our approach",
@@ -23,16 +24,51 @@ export const metadata = createSeoMetadata({
 export default function ApproachPage() {
   return (
     <EditorialPage active="Approach">
-      <EditorialHero
-        title="More automation does not necessarily create a better operation."
-        lead="A faster task can still miss the cutoff. See how redesigning the handoff changes what the operation delivers."
-      >
-        <a className="ed-link" href="#cutoff-experiment">
-          Run the cutoff experiment <ArrowDown size={16} aria-hidden="true" />
-        </a>
-      </EditorialHero>
+      <section className={styles.hero} aria-labelledby="approach-heading">
+        <div className={`ed-wrap ${styles.inner}`}>
+          <div className={styles.copy}>
+            <p>Ekarvo’s approach</p>
+            <h1 id="approach-heading">Improve the whole operation.</h1>
+            <p>
+              A faster task can still miss the cutoff. Changing the handoff can
+              change what the entire team delivers.
+            </p>
+            <a className="ed-link" href="#cutoff-experiment">
+              Run the cutoff experiment{" "}
+              <ArrowDown size={16} aria-hidden="true" />
+            </a>
+          </div>
+          <svg
+            className={styles.illustration}
+            viewBox="0 0 470 390"
+            aria-hidden="true"
+          >
+            {Array.from({ length: 22 }, (_, lane) => {
+              const from = 22 + lane * 15;
+              const middle = lane < 8 ? 85 + lane * 7 : 177 + (lane - 8) * 3;
+              const to = lane < 8 ? 45 + lane * 15 : 202 + (lane - 8) * 8;
+              return (
+                <path
+                  key={lane}
+                  d={`M 0 ${from} C 91 ${from}, 108 ${middle}, 224 ${middle} S 357 ${to}, 431 ${to}`}
+                />
+              );
+            })}
+            <path
+              className={styles.trace}
+              d="M 0 82 C 91 82, 108 113, 224 113 S 357 105, 431 105"
+            />
+            <circle cx="224" cy="113" r="4" />
+            <circle cx="431" cy="105" r="4" />
+          </svg>
+        </div>
+      </section>
 
-      <section className="ed-wrap" id="cutoff-experiment" aria-label="Compare operating designs">
+      <section
+        className={`ed-wrap ${styles.experiment}`}
+        id="cutoff-experiment"
+        aria-label="Compare operating designs"
+      >
         <ApproachSystemFlowComparison />
       </section>
 
@@ -62,7 +98,7 @@ export default function ApproachPage() {
             evidence to a named reviewer.
           </p>
           <Link className="ed-link" href="/landing/platform">
-            Follow an invoice through the platform{" "}
+            Follow a service request through the platform{" "}
             <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>

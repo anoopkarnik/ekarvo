@@ -3,15 +3,12 @@ import {
   EditorialClose,
   EditorialPage,
 } from "@/components/landing/ekarvo/editorial/Editorial";
-import { DriveCaseHero } from "@/components/landing/ekarvo/product-pages/ProductCaseHero";
-import { DriveKnowledgeToExpertise } from "@/components/landing/ekarvo/drive-page/DriveKnowledgeToExpertise";
-import { DriveExpertiseReuse } from "@/components/landing/ekarvo/drive-page/DriveExpertiseReuse";
-import { DriveMultimodalStudio } from "@/components/landing/ekarvo/drive-page/DriveMultimodalStudio";
-import { DriveVerificationWorkspace } from "@/components/landing/ekarvo/drive-page/DriveVerificationWorkspace";
-import { DriveProductExplorer } from "@/components/landing/ekarvo/drive-page/DriveProductExplorer";
-import "@/components/landing/ekarvo/kinetic/kinetic.css";
-import "@/components/landing/ekarvo/pulse-page/pulse-drive-pages.css";
-import "../product-details.css";
+import {
+  DriveJourneyHero,
+  DriveKnowledgeFlow,
+} from "@/components/landing/ekarvo/drive-page/DriveJourney";
+import { DriveExecutionJourney } from "@/components/landing/ekarvo/drive-page/DriveExecutionJourney";
+import "@/components/landing/ekarvo/drive-page/drive-journey.css";
 
 export const metadata = createSeoMetadata({
   title: "Ekarvo Drive",
@@ -23,17 +20,11 @@ export const metadata = createSeoMetadata({
 export default function DrivePage() {
   return (
     <EditorialPage active="Products">
-      <div className="ed-drive-detail">
-        <DriveCaseHero />
-        <DriveKnowledgeToExpertise />
-        <DriveExpertiseReuse />
-        <DriveMultimodalStudio />
-        <DriveVerificationWorkspace />
-        <DriveProductExplorer />
-        <EditorialClose
-          title="Put your enterprise expertise to work."
-          product="drive"
-        />
+      <div className="dr-page">
+        <DriveJourneyHero />
+        <DriveKnowledgeFlow />
+        <DriveExecutionJourney />
+        <EditorialClose title="Put your enterprise expertise to work." product="drive" />
       </div>
     </EditorialPage>
   );

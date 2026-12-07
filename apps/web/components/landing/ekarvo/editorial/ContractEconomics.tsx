@@ -7,7 +7,8 @@ const baseline = { revenue: 100, cost: 75 };
 const contracts = [
   {
     name: "Staffing-based revenue",
-    assumption: "Billable staffing falls. The invoice falls with it.",
+    assumption:
+      "In this example, each unit of saved operating cost reduces staffing-based revenue by two units.",
   },
   {
     name: "Fixed revenue",
@@ -34,29 +35,38 @@ function ContributionBar({
   cost: number;
 }) {
   const contribution = revenue - cost;
-  const lostRevenue = Math.max(0, 100 - revenue);
+  const lostRevenue = Math.max(0, baseline.revenue - revenue);
+  const paidCost = Math.min(revenue, cost);
+  const uncoveredCost = Math.max(0, cost - revenue);
+  const surplus = Math.max(0, contribution);
+  const remaining = baseline.revenue - Math.max(revenue, cost);
   return (
     <div className="ed-econ-row">
       <strong>{title}</strong>
       <div className={`ed-econ-bar ${styles.bar}`} aria-hidden="true">
-        <div style={{ width: `${cost}%` }}>{cost}</div>
-        <div style={{ width: `${contribution}%` }}>{contribution}</div>
-        {lostRevenue > 0 && (
-          <div
-            style={{
-              width: `${lostRevenue}%`,
-              background: "#F5EDE0",
-              color: "#7B5624",
-              borderLeft: "1px dashed #BD9254",
-            }}
-          >
-            −{lostRevenue}
+        <div data-segment="cost" style={{ width: `${paidCost}%` }}>
+          {paidCost}
+        </div>
+        {surplus > 0 && (
+          <div data-segment="contribution" style={{ width: `${surplus}%` }}>
+            {surplus}
+          </div>
+        )}
+        {uncoveredCost > 0 && (
+          <div data-segment="uncovered" style={{ width: `${uncoveredCost}%` }}>
+            {uncoveredCost}
+          </div>
+        )}
+        {remaining > 0 && (
+          <div data-segment="lost" style={{ width: `${remaining}%` }}>
+            {remaining}
           </div>
         )}
       </div>
       <small>
         {revenue} revenue · {cost} cost · {contribution} contribution
         {lostRevenue > 0 ? ` · ${lostRevenue} lost revenue` : ""}
+        {uncoveredCost > 0 ? ` · ${uncoveredCost} uncovered cost` : ""}
       </small>
     </div>
   );
@@ -72,7 +82,8 @@ export function ContractEconomics() {
   const change = Math.round(
     ((contribution - startingContribution) / startingContribution) * 100,
   );
-  const effortSavedPct = Math.round(((baseline.cost - cost) / baseline.cost) * 100);
+  const costSavedPct = ((baseline.cost - cost) / baseline.cost) * 100;
+  const roundedSavings = Math.round(costSavedPct);
 
   // SVG chart coordinates (X: 0% to 40% effort saved -> cost 75 down to 45)
   const chartW = 440;
@@ -92,7 +103,7 @@ export function ContractEconomics() {
   // Staffing-based contribution: 25 at 0% saved -> 15 at 13% saved (cost 65) -> -5 at 40% saved (cost 45)
   const staffingLine = `M ${toX(0)} ${toY(25)} L ${toX(40)} ${toY(-5)}`;
 
-  const activeX = toX(effortSavedPct);
+  const activeX = toX(costSavedPct);
   const activeY = toY(contribution);
 
   return (
@@ -114,7 +125,7 @@ export function ContractEconomics() {
       </fieldset>
       <div className={styles.costControl}>
         <label htmlFor="operating-cost">
-          Operating cost after efficiency ({effortSavedPct}% effort saved)
+          Operating cost after efficiency ({roundedSavings}% lower)
         </label>
         <input
           id="operating-cost"
@@ -122,7 +133,7 @@ export function ContractEconomics() {
           min={45}
           max={75}
           value={cost}
-          aria-valuetext={`${cost} units of operating cost, ${effortSavedPct}% effort saved`}
+          aria-valuetext={`${cost} units of operating cost, ${roundedSavings}% lower cost`}
           onChange={(event) => setCost(event.currentTarget.valueAsNumber)}
         />
         <span aria-hidden="true">{cost}</span>
@@ -131,7 +142,7 @@ export function ContractEconomics() {
       {/* Interactive Margin & Revenue Divergence Chart */}
       <div className={styles.chartWrap}>
         <div className={styles.chartHeader}>
-          <span>Contribution trajectory (0% → 40% effort saved)</span>
+          <span>Contribution trajectory (0% → 40% lower cost)</span>
           <div className={styles.chartLegend}>
             <span data-series="outcome">Outcome / Fixed</span>
             <span data-series="staffing">Staffing-based</span>
@@ -141,7 +152,7 @@ export function ContractEconomics() {
           viewBox={`0 0 ${chartW} ${chartH}`}
           className={styles.divergenceSvg}
           role="img"
-          aria-label="Margin divergence chart comparing staffing-based and outcome contracts across efficiency gains"
+          aria-label="Margin divergence chart comparing staffing-based and outcome contracts across operating cost reductions"
         >
           {[0, 15, 25, 40, 55].map((tick) => (
             <g key={tick}>
@@ -179,12 +190,7 @@ export function ContractEconomics() {
             strokeWidth="2.2"
             strokeDasharray="5 4"
           />
-          <path
-            d={fixedLine}
-            fill="none"
-            stroke="#102f29"
-            strokeWidth="2.6"
-          />
+          <path d={fixedLine} fill="none" stroke="#102f29" strokeWidth="2.6" />
 
           {/* Current slider vertical guide & marker */}
           <line
@@ -223,12 +229,19 @@ export function ContractEconomics() {
 
       <div className="ed-econ-result" aria-live="polite" aria-atomic="true">
         <p className="ed-econ-key">
-          <span>Operating cost</span>
-          <span>Contribution</span>
-          <span>Lost revenue</span>
+          <span data-segment="cost">Operating cost</span>
+          <span data-segment="contribution">Contribution</span>
+          {contribution < 0 && (
+            <span data-segment="uncovered">Uncovered cost</span>
+          )}
+          <span data-segment="lost">Lost revenue</span>
         </p>
         <ContributionBar title="Current operation" {...baseline} />
-        <ContributionBar title="After the change" revenue={currentRevenue} cost={cost} />
+        <ContributionBar
+          title="After the change"
+          revenue={currentRevenue}
+          cost={cost}
+        />
         <p className="ed-econ-change">
           <strong className={styles.change} data-decline={change < 0}>
             {change > 0 ? "+" : change < 0 ? "−" : ""}

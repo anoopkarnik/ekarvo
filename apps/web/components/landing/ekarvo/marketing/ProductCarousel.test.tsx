@@ -250,17 +250,17 @@ describe("Products overview route", () => {
     expect(metadata.alternates?.canonical).toMatch(/\/landing\/products$/);
   });
 
-  it("connects a capacity decision to invoice evidence and an approval hold", () => {
+  it("connects the capacity plan to policy and the approval hold", () => {
     render(<ProductsPage />);
-    const constraint = screen.getByRole("tab", { name: "Find the constraint" });
+    const constraint = screen.getByRole("button", { name: /^See the constraint/ });
     fireEvent.keyDown(constraint, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "Build the plan" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("1,200 invoices planned")).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Verify the work" }));
-    expect(screen.getByText("1 invoice held for review")).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "APIs" }));
-    expect(screen.getByText('"HELD"')).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Build the plan/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("img", { name: "1,120 of 1,200 requests planned" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^Verify the work/ }));
+    expect(screen.getByText("Security review required")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "APIs", exact: true }));
+    expect(screen.getByText("Policy service · SR-4082")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
-    expect(screen.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
+    expect(screen.getByText("Before you approve")).toBeVisible();
   });
 });

@@ -4,9 +4,7 @@ import {
   EditorialPage,
 } from "@/components/landing/ekarvo/editorial/Editorial";
 import { PulsePageClient } from "@/components/landing/ekarvo/pulse-page/PulsePageClient";
-import "@/components/landing/ekarvo/kinetic/kinetic.css";
-import "@/components/landing/ekarvo/pulse-page/pulse-drive-pages.css";
-import "../product-details.css";
+import "@/components/landing/ekarvo/pulse-page/pulse-editorial.css";
 
 export const metadata = createSeoMetadata({
   title: "Ekarvo Pulse",
@@ -19,7 +17,10 @@ export default function PulsePage() {
   return (
     <EditorialPage active="Products">
       <PulsePageClient />
-      <EditorialClose title="Bring your next operating decision." product="pulse" />
+      <EditorialClose
+        title="Bring your next operating decision."
+        product="pulse"
+      />
     </EditorialPage>
   );
 }

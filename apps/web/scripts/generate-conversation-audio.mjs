@@ -6,26 +6,33 @@
  * Supports:
  *   1. Open Neural Speech via `edge-tts` (`--provider edge`, default when GEMINI_API_KEY is absent)
  *   2. Gemini Speech Generation (`GEMINI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY`)
+ *   3. Pre-rendered PCM clips (`--input-dir /path/to/turn-wavs`)
  *
- * Requires: `ffmpeg`, `ffprobe`, and either Gemini API key or `edge-tts` binary.
+ * Requires `ffmpeg` and `ffprobe`. Offline clips are named turn-01.wav, etc.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { execFileSync } from "node:child_process";
 
 const IS_DRIVE = process.argv.includes("--target=drive");
 const ROOT = path.resolve(import.meta.dirname, "..");
 const AUDIO_SUBDIR = IS_DRIVE ? "drive-voice" : "products-conversation";
 const OUT_DIR = path.join(ROOT, "public", "audio", AUDIO_SUBDIR);
-const TMP_DIR = path.join(ROOT, ".tmp-tts");
-
-const MODEL_PRIORITY = [
-  "gemini-2.5-pro-preview-tts",
-  "gemini-3.8-flash-tts",
-  "gemini-2.5-flash-preview-tts",
-  "gemini-3.8-flash-lite-tts",
-];
+const INPUT_FLAG = process.argv.indexOf("--input-dir");
+const INPUT_DIR = INPUT_FLAG >= 0 ? process.argv[INPUT_FLAG + 1] : undefined;
+const GEMINI_MODEL =
+  process.env.GEMINI_TTS_MODEL || "gemini-2.5-pro-preview-tts";
+const PRODUCTS_TURNS = JSON.parse(
+  fs.readFileSync(
+    path.join(
+      ROOT,
+      "components/landing/ekarvo/kinetic/conversationNarration.json",
+    ),
+    "utf8",
+  ),
+);
 
 const GEMINI_VOICES = {
   jordan: {
@@ -40,11 +47,13 @@ const GEMINI_VOICES = {
   },
   rohan: {
     voiceName: "Charon",
-    direction: "Speak in a natural, collaborative Indian English male voice asking about an invoice close status.",
+    direction:
+      "Speak in a natural, collaborative Indian English male voice asking about an invoice close status.",
   },
   maya: {
     voiceName: "Aoede",
-    direction: "Speak in a calm, clear female voice as a finance operations analyst explaining a purchase order match.",
+    direction:
+      "Speak in a calm, clear female voice as a finance operations analyst explaining a purchase order match.",
   },
 };
 
@@ -54,49 +63,6 @@ const EDGE_VOICES = {
   rohan: { voice: "en-IN-PrabhatNeural", rate: "+1%", pitch: "-4Hz" },
   maya: { voice: "en-US-AvaMultilingualNeural", rate: "-2%", pitch: "+2Hz" },
 };
-
-const PRODUCTS_TURNS = [
-  {
-    id: "turn-01",
-    speaker: "jordan",
-    text: "Hey — can we take on another two hundred invoices next week without pushing our existing work back?",
-  },
-  {
-    id: "turn-02",
-    speaker: "ekarvo",
-    text: "We're a little tight. We've got capacity for one thousand invoices, and that would take us to twelve hundred... but there is a way to make it work.",
-  },
-  {
-    id: "turn-03",
-    speaker: "jordan",
-    text: "Okay. What would you change?",
-  },
-  {
-    id: "turn-04",
-    speaker: "ekarvo",
-    text: "We could move qualified capacity across to cover another one hundred and twenty. That leaves eighty invoices — which are suitable for automated matching, subject to the usual approval checks.",
-  },
-  {
-    id: "turn-05",
-    speaker: "jordan",
-    text: "And if we keep everything manual?",
-  },
-  {
-    id: "turn-06",
-    speaker: "ekarvo",
-    text: "Then we'd still be eighty short. We'd need extra capacity, or we'd have to revisit the delivery date.",
-  },
-  {
-    id: "turn-07",
-    speaker: "jordan",
-    text: "Right. Show me the combined option.",
-  },
-  {
-    id: "turn-08",
-    speaker: "ekarvo",
-    text: "Here it is. Existing capacity, the proposed reallocation, and the eighty invoices eligible for automation. You can review the assumptions before approving anything.",
-  },
-];
 
 const DRIVE_TURNS = [
   {
@@ -145,7 +111,12 @@ function findEdgeTtsBin() {
   return null;
 }
 
-function pcmToWavBuffer(pcmBuf, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
+function pcmToWavBuffer(
+  pcmBuf,
+  sampleRate = 24000,
+  channels = 1,
+  bitsPerSample = 16,
+) {
   const header = Buffer.alloc(44);
   const byteRate = (sampleRate * channels * bitsPerSample) / 8;
   const blockAlign = (channels * bitsPerSample) / 8;
@@ -169,10 +140,10 @@ async function generateWithGemini(apiKey, model, turn, rawPath) {
   const persona = GEMINI_VOICES[turn.speaker];
   const promptText = `[Style direction: ${persona.direction}]\n\n${turn.text}`;
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: promptText }] }],
         generationConfig: {
@@ -188,11 +159,15 @@ async function generateWithGemini(apiKey, model, turn, rawPath) {
   );
   if (!res.ok) throw new Error(`Gemini TTS ${model} HTTP ${res.status}`);
   const json = await res.json();
-  const inline = json?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData)?.inlineData;
+  const inline = json?.candidates?.[0]?.content?.parts?.find(
+    (p) => p?.inlineData,
+  )?.inlineData;
   if (!inline?.data) throw new Error(`No audio data returned for ${turn.id}`);
   const raw = Buffer.from(inline.data, "base64");
   const rateMatch = (inline.mimeType || "").match(/rate=(\d+)/);
-  const wav = (inline.mimeType || "").includes("wav") ? raw : pcmToWavBuffer(raw, rateMatch ? Number(rateMatch[1]) : 24000);
+  const wav = (inline.mimeType || "").includes("wav")
+    ? raw
+    : pcmToWavBuffer(raw, rateMatch ? Number(rateMatch[1]) : 24000);
   fs.writeFileSync(rawPath, wav);
 }
 
@@ -214,34 +189,33 @@ function generateWithEdge(edgeBin, turn, rawMp3Path) {
 
 function processAndMeasure(rawInputPath, outMp3Path) {
   const normWav = rawInputPath.replace(/\.(wav|mp3)$/, ".norm.wav");
-  execFileSync("ffmpeg", [
-    "-y",
-    "-i",
-    rawInputPath,
-    "-af",
+  execFileSync(
+    "ffmpeg",
     [
-      "silenceremove=start_periods=1:start_silence=0.03:start_threshold=-45dB",
-      "areverse",
-      "silenceremove=start_periods=1:start_silence=0.06:start_threshold=-45dB",
-      "areverse",
-      "loudnorm=I=-16:TP=-1.5:LRA=9",
-    ].join(","),
-    "-ar",
-    "24000",
-    "-ac",
-    "1",
-    normWav,
-  ], { stdio: "ignore" });
-  execFileSync("ffmpeg", [
-    "-y",
-    "-i",
-    normWav,
-    "-codec:a",
-    "libmp3lame",
-    "-b:a",
-    "96k",
-    outMp3Path,
-  ], { stdio: "ignore" });
+      "-y",
+      "-i",
+      rawInputPath,
+      "-af",
+      [
+        "silenceremove=start_periods=1:start_silence=0.03:start_threshold=-45dB",
+        "areverse",
+        "silenceremove=start_periods=1:start_silence=0.06:start_threshold=-45dB",
+        "areverse",
+        "loudnorm=I=-16:TP=-1.5:LRA=9",
+      ].join(","),
+      "-ar",
+      "24000",
+      "-ac",
+      "1",
+      normWav,
+    ],
+    { stdio: "ignore" },
+  );
+  execFileSync(
+    "ffmpeg",
+    ["-y", "-i", normWav, "-codec:a", "libmp3lame", "-b:a", "96k", outMp3Path],
+    { stdio: "ignore" },
+  );
 
   const probe = execFileSync("ffprobe", [
     "-v",
@@ -256,19 +230,18 @@ function processAndMeasure(rawInputPath, outMp3Path) {
     .trim();
   const durationMs = Math.round(Number(probe) * 1000);
 
-  // Extract 32 RMS speech amplitude bins directly from normalized WAV samples
+  // Read the per-turn amplitude envelope from normalized PCM.
   const buf = fs.readFileSync(normWav);
   const dataIdx = buf.indexOf("data");
   const pcmOffset = dataIdx >= 0 ? dataIdx + 8 : 44;
   const pcm = buf.subarray(pcmOffset);
   const totalSamples = Math.floor(pcm.length / 2);
-  const bins = 32;
-  const step = Math.max(1, Math.floor(totalSamples / bins));
+  const bins = Math.max(32, Math.round(durationMs / 40));
   const waveform = [];
   for (let b = 0; b < bins; b++) {
     let sumSq = 0;
-    const start = b * step;
-    const end = Math.min(totalSamples, start + step);
+    const start = Math.floor((b * totalSamples) / bins);
+    const end = Math.floor(((b + 1) * totalSamples) / bins);
     for (let s = start; s < end; s++) {
       const sample = pcm.readInt16LE(s * 2) / 32768;
       sumSq += sample * sample;
@@ -281,23 +254,48 @@ function processAndMeasure(rawInputPath, outMp3Path) {
 
 // Match the inter-turn beats in conversationScript.ts. The durations shipped in
 // the manifest remain the source for the transcript and analysis cue points.
-const PRODUCT_PAUSES_MS = [750, 450, 720, 480, 750, 480, 720, 0];
+const PRODUCT_PAUSES_MS = PRODUCTS_TURNS.map((turn) => turn.pauseAfterMs);
 const DRIVE_PAUSES_MS = [450, 420, 520, 450, 540, 0];
 const PAUSES_MS = IS_DRIVE ? DRIVE_PAUSES_MS : PRODUCT_PAUSES_MS;
 
-function stitchConversation(assets) {
-  const inputs = assets.flatMap(({ id }) => ["-i", path.join(OUT_DIR, `${id}.mp3`)]);
+function stitchConversation(assets, directory = OUT_DIR) {
+  const inputs = assets.flatMap(({ id }) => [
+    "-i",
+    path.join(directory, `${id}.mp3`),
+  ]);
   const clips = assets.map(({ durationMs }, index) => {
     const clipSeconds = (durationMs + (PAUSES_MS[index] ?? 0)) / 1000;
     return `[${index}:a]asetpts=N/SR/TB,apad=whole_dur=${clipSeconds},atrim=duration=${clipSeconds}[clip${index}]`;
   });
   const chain = assets.map((_, index) => `[clip${index}]`).join("");
-  const filters = [...clips, `${chain}concat=n=${assets.length}:v=0:a=1[conversation]`].join(";");
-  execFileSync("ffmpeg", [
-    "-hide_banner", "-loglevel", "error", "-y", ...inputs,
-    "-filter_complex", filters, "-map", "[conversation]", "-ar", "24000", "-ac", "1",
-    "-codec:a", "libmp3lame", "-b:a", "64k", path.join(OUT_DIR, "conversation.mp3"),
-  ], { stdio: "inherit" });
+  const filters = [
+    ...clips,
+    `${chain}concat=n=${assets.length}:v=0:a=1[conversation]`,
+  ].join(";");
+  execFileSync(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-y",
+      ...inputs,
+      "-filter_complex",
+      filters,
+      "-map",
+      "[conversation]",
+      "-ar",
+      "24000",
+      "-ac",
+      "1",
+      "-codec:a",
+      "libmp3lame",
+      "-b:a",
+      "64k",
+      path.join(directory, "conversation.mp3"),
+    ],
+    { stdio: "inherit" },
+  );
   return `/audio/${AUDIO_SUBDIR}/conversation.mp3`;
 }
 
@@ -306,67 +304,88 @@ async function main() {
     const manifestPath = path.join(OUT_DIR, "manifest.json");
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     manifest.audioUrl = stitchConversation(manifest.turns);
-    if (IS_DRIVE) manifest.pausesMs = DRIVE_PAUSES_MS;
+    manifest.pausesMs = PAUSES_MS;
     fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  const edgeBin = findEdgeTtsBin();
-  const forceEdge = process.argv.includes("--provider=edge") || !apiKey;
-
-  if (!apiKey && !edgeBin) {
-    console.error("Neither GEMINI_API_KEY nor edge-tts is available.");
-    process.exit(2);
+  if (INPUT_FLAG >= 0 && !INPUT_DIR) {
+    throw new Error(
+      "--input-dir requires a directory with rendered WAV clips.",
+    );
   }
 
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.mkdirSync(TMP_DIR, { recursive: true });
+  const apiKey =
+    process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const useEdge =
+    !INPUT_DIR && (process.argv.includes("--provider=edge") || !apiKey);
+  const edgeBin = useEdge ? findEdgeTtsBin() : null;
+  if (useEdge && !edgeBin) throw new Error("No speech provider is configured.");
 
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ekarvo-tts-"));
+  const model = INPUT_DIR
+    ? "offline-rendered"
+    : useEdge
+      ? "neural-speech-edge-tts"
+      : GEMINI_MODEL;
+  const voices = {};
   const assets = [];
-  const providerLabel = forceEdge ? "neural-speech-edge-tts" : MODEL_PRIORITY[0];
 
-  for (const turn of TURNS) {
-    const outMp3 = path.join(OUT_DIR, `${turn.id}.mp3`);
-    if (forceEdge && edgeBin) {
-      const rawMp3 = path.join(TMP_DIR, `${turn.id}.raw.mp3`);
-      generateWithEdge(edgeBin, turn, rawMp3);
-      const { durationMs, waveform } = processAndMeasure(rawMp3, outMp3);
-      assets.push({ id: turn.id, audioUrl: `/audio/${AUDIO_SUBDIR}/${turn.id}.mp3`, durationMs, waveform });
-      console.log(`Generated ${turn.id} (${EDGE_VOICES[turn.speaker].voice}): ${durationMs}ms`);
-    } else {
-      const rawWav = path.join(TMP_DIR, `${turn.id}.wav`);
-      await generateWithGemini(apiKey, MODEL_PRIORITY[0], turn, rawWav);
-      const { durationMs, waveform } = processAndMeasure(rawWav, outMp3);
-      assets.push({ id: turn.id, audioUrl: `/audio/${AUDIO_SUBDIR}/${turn.id}.mp3`, durationMs, waveform });
-      console.log(`Generated ${turn.id} (Gemini ${GEMINI_VOICES[turn.speaker].voiceName}): ${durationMs}ms`);
+  try {
+    for (const turn of TURNS) {
+      const rawPath = path.join(
+        tmpDir,
+        `${turn.id}.${useEdge ? "mp3" : "wav"}`,
+      );
+      if (INPUT_DIR) {
+        fs.copyFileSync(path.join(INPUT_DIR, `${turn.id}.wav`), rawPath);
+      } else if (useEdge) {
+        generateWithEdge(edgeBin, turn, rawPath);
+      } else {
+        await generateWithGemini(apiKey, GEMINI_MODEL, turn, rawPath);
+      }
+      voices[turn.speaker] = INPUT_DIR
+        ? "Offline recording"
+        : useEdge
+          ? EDGE_VOICES[turn.speaker].voice
+          : GEMINI_VOICES[turn.speaker].voiceName;
+
+      const outMp3 = path.join(tmpDir, `${turn.id}.mp3`);
+      // Keep source and processed paths distinct when Edge returns an MP3.
+      const processedPath = path.join(tmpDir, `processed-${turn.id}.mp3`);
+      const { durationMs, waveform } = processAndMeasure(
+        rawPath,
+        processedPath,
+      );
+      if (!durationMs || waveform.every((value) => value === 0)) {
+        throw new Error(`Silent or invalid clip for ${turn.id}.`);
+      }
+      fs.renameSync(processedPath, outMp3);
+      assets.push({
+        id: turn.id,
+        audioUrl: `/audio/${AUDIO_SUBDIR}/${turn.id}.mp3`,
+        durationMs,
+        waveform,
+      });
+      console.log(`Prepared ${turn.id}: ${durationMs}ms`);
     }
-  }
 
-  fs.writeFileSync(
-    path.join(OUT_DIR, "manifest.json"),
-    JSON.stringify(
-      {
-        status: "ready",
-        model: providerLabel,
-        voices: IS_DRIVE
-          ? forceEdge
-            ? { rohan: EDGE_VOICES.rohan.voice, maya: EDGE_VOICES.maya.voice }
-            : { rohan: GEMINI_VOICES.rohan.voiceName, maya: GEMINI_VOICES.maya.voiceName }
-          : forceEdge
-            ? { jordan: EDGE_VOICES.jordan.voice, ekarvo: EDGE_VOICES.ekarvo.voice }
-            : { jordan: GEMINI_VOICES.jordan.voiceName, ekarvo: GEMINI_VOICES.ekarvo.voiceName },
-        generatedAt: new Date().toISOString(),
-        audioUrl: stitchConversation(assets),
-        ...(IS_DRIVE ? { pausesMs: DRIVE_PAUSES_MS } : {}),
-        turns: assets,
-      },
-      null,
-      2,
-    ),
-  );
-  fs.rmSync(TMP_DIR, { recursive: true, force: true });
-  console.log("manifest.json updated with measured turn durations and RMS waveforms.");
+    const audioUrl = stitchConversation(assets, tmpDir);
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    for (const asset of [...assets, { id: "conversation" }]) {
+      const filename = `${asset.id}.mp3`;
+      fs.copyFileSync(
+        path.join(tmpDir, filename),
+        path.join(OUT_DIR, filename),
+      );
+    }
+    fs.writeFileSync(
+      path.join(OUT_DIR, "manifest.json"),
+      `${JSON.stringify({ status: "ready", model, voices, audioUrl, pausesMs: PAUSES_MS, turns: assets }, null, 2)}\n`,
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 main().catch((err) => {

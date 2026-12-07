@@ -70,11 +70,11 @@ describe("Pulse product flow", () => {
     ).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();
     expect(
-      screen.getByRole("img", { name: /Demand versus qualified capacity/ }),
+      screen.getByRole("img", { name: /Friday demand is 1,200 items/ }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Explore the suites" }),
-    ).toHaveAttribute("href", "#capabilities-carousel");
+      screen.getByRole("link", { name: "Explore a decision" }),
+    ).toHaveAttribute("href", "#workflow-example");
     expect(
       screen
         .getAllByRole("link", { name: "Request a private demo" })
@@ -95,14 +95,21 @@ describe("Pulse product flow", () => {
     ]) {
       expect(screen.getByRole("tab", { name: tab })).toBeVisible();
     }
-    expect(screen.getByText("200 invoices short")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Move qualified staff" }));
-    expect(screen.getByText("80 invoices short")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Add eligible work" }));
-    expect(screen.getByText("1,200 invoices planned")).toBeVisible();
+    expect(screen.getByText("200 items uncovered")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Preview reallocation" }),
+    );
+    expect(screen.getByText("80 items uncovered")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Add eligible work" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getByRole("radio", { name: /Reallocate qualified staff/ }),
+    ).toBeChecked();
+    fireEvent.click(
+      screen.getByRole("radio", { name: /Combine people and rules/ }),
+    );
+    expect(screen.getByText("Coverage pending approval")).toBeVisible();
+    expect(
+      screen.getByRole("img", { name: /Friday demand.*covers 1,200 items/ }),
+    ).toBeVisible();
     expect(metadata.title).toMatch(/^Ekarvo Pulse/);
     expect(metadata.alternates?.canonical).toContain(
       "/landing/products/operations-os",

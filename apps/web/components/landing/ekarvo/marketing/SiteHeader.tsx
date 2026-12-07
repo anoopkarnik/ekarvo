@@ -3,7 +3,15 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ArrowUpRight, ChevronDown, Layers, Menu, Route, X } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  ChevronDown,
+  Layers,
+  Menu,
+  Route,
+  X,
+} from "lucide-react";
 import { Icon } from "./Icon";
 import { MARKETING_NAV, marketingHref } from "./navigation";
 
@@ -39,7 +47,10 @@ export function SiteHeader({
   const trigger = useRef<HTMLButtonElement>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelId = useId();
-  const [productsOpen, setProductsOpen] = useState(false);
+  const [productsMenu, setProductsMenu] = useState<"hover" | "pinned" | null>(
+    null,
+  );
+  const productsOpen = productsMenu !== null;
   const clearHoverTimer = () => {
     if (hoverTimer.current) {
       clearTimeout(hoverTimer.current);
@@ -48,7 +59,7 @@ export function SiteHeader({
   };
   const closeDropdown = () => {
     clearHoverTimer();
-    setProductsOpen(false);
+    setProductsMenu(null);
   };
 
   const closeMenu = () => menu.current?.removeAttribute("open");
@@ -59,7 +70,8 @@ export function SiteHeader({
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (productsOpen) {
-        if (dropdownRef.current?.contains(document.activeElement)) trigger.current?.focus();
+        if (dropdownRef.current?.contains(document.activeElement))
+          trigger.current?.focus();
         closeDropdown();
       }
       if (menu.current?.open) {
@@ -68,8 +80,17 @@ export function SiteHeader({
       }
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (editorial && menu.current?.open && !menu.current.contains(event.target as Node)) closeMenu();
-      if (productsOpen && dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        editorial &&
+        menu.current?.open &&
+        !menu.current.contains(event.target as Node)
+      )
+        closeMenu();
+      if (
+        productsOpen &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         closeDropdown();
       }
     };
@@ -82,9 +103,11 @@ export function SiteHeader({
   }, [editorial, productsOpen]);
 
   const current = (label: string, href: string) =>
-    (active
-      ? active === label || active === href
-      : pathname === href || pathname?.startsWith(`${href}/`))
+    (
+      active
+        ? active === label || active === href
+        : pathname === href || pathname?.startsWith(`${href}/`)
+    )
       ? ("page" as const)
       : undefined;
 
@@ -96,7 +119,11 @@ export function SiteHeader({
       className={`site-header${cinematic ? " site-header--cinematic" : ""}`}
     >
       <div className="container header-inner">
-        <Link href={marketingHref("/")} className="wordmark" aria-label="Ekarvo home">
+        <Link
+          href={marketingHref("/")}
+          className="wordmark"
+          aria-label="Ekarvo home"
+        >
           EKARVO
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
@@ -108,18 +135,23 @@ export function SiteHeader({
                 className="ed-nav-dropdown"
                 onMouseEnter={() => {
                   clearHoverTimer();
-                  setProductsOpen(true);
+                  setProductsMenu((mode) => mode ?? "hover");
                 }}
                 onMouseLeave={() => {
                   clearHoverTimer();
                   hoverTimer.current = setTimeout(() => {
-                    if (!dropdownRef.current?.contains(document.activeElement)) {
-                      setProductsOpen(false);
+                    if (
+                      !dropdownRef.current?.contains(document.activeElement)
+                    ) {
+                      setProductsMenu((mode) =>
+                        mode === "hover" ? null : mode,
+                      );
                     }
                   }, 140);
                 }}
                 onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) closeDropdown();
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    closeDropdown();
                 }}
               >
                 <div className="ed-nav-dropdown-trigger">
@@ -135,19 +167,28 @@ export function SiteHeader({
                     aria-expanded={productsOpen}
                     onClick={() => {
                       clearHoverTimer();
-                      setProductsOpen((open) => !open);
+                      setProductsMenu((mode) =>
+                        mode === "pinned" ? null : "pinned",
+                      );
                     }}
                   >
                     <ChevronDown size={14} aria-hidden="true" />
                   </button>
                 </div>
-                <div id={panelId} className="ed-nav-panel" role="group" aria-label="Products submenu" hidden={!productsOpen}>
+                <div
+                  id={panelId}
+                  className="ed-nav-panel"
+                  role="group"
+                  aria-label="Products submenu"
+                  hidden={!productsOpen}
+                >
                   {[
                     {
                       brandPrefix: "Ekarvo ",
                       name: "Pulse",
                       path: "/products/operations-os",
-                      detail: "Operational intelligence across capacity, delivery & economics",
+                      detail:
+                        "Plan capacity, manage delivery and see the economics",
                       Symbol: Activity,
                       variant: "pulse",
                     },
@@ -155,7 +196,8 @@ export function SiteHeader({
                       brandPrefix: "Ekarvo ",
                       name: "Drive",
                       path: "/products/autonomous-execution",
-                      detail: "Governed execution built from reusable enterprise expertise",
+                      detail:
+                        "Apply your rules across systems and verify the outcome",
                       Symbol: Route,
                       variant: "drive",
                     },
@@ -163,29 +205,44 @@ export function SiteHeader({
                       brandPrefix: "",
                       name: "Products overview",
                       path: "/products",
-                      detail: "How Pulse and Drive connect planning to execution",
+                      detail:
+                        "How Pulse and Drive connect planning to execution",
                       Symbol: Layers,
                       variant: "overview",
                     },
-                  ].map(({ brandPrefix, name, path, detail, Symbol, variant }) => (
-                    <Link
-                      key={path}
-                      href={marketingHref(path)}
-                      aria-current={pathname === marketingHref(path) ? "page" : undefined}
-                      onClick={closeDropdown}
-                      className={`ed-nav-product-card ed-nav-product-card--${variant}`}
-                    >
-                      <span className="ed-nav-symbol" aria-hidden="true"><Symbol size={20} /></span>
-                      <span className="ed-nav-product-head">
-                        <strong>
-                          {brandPrefix && <span aria-hidden="true" className="ed-nav-brand">{brandPrefix}</span>}
-                          {name}
-                        </strong>
-                        <span>{detail}</span>
-                      </span>
-                      <ArrowUpRight className="ed-nav-arrow" size={16} aria-hidden="true" />
-                    </Link>
-                  ))}
+                  ].map(
+                    ({ brandPrefix, name, path, detail, Symbol, variant }) => (
+                      <Link
+                        key={path}
+                        href={marketingHref(path)}
+                        aria-current={
+                          pathname === marketingHref(path) ? "page" : undefined
+                        }
+                        onClick={closeDropdown}
+                        className={`ed-nav-product-card ed-nav-product-card--${variant}`}
+                      >
+                        <span className="ed-nav-symbol" aria-hidden="true">
+                          <Symbol size={20} />
+                        </span>
+                        <span className="ed-nav-product-head">
+                          <strong>
+                            {brandPrefix && (
+                              <span aria-hidden="true" className="ed-nav-brand">
+                                {brandPrefix}
+                              </span>
+                            )}
+                            {name}
+                          </strong>
+                          <span>{detail}</span>
+                        </span>
+                        <ArrowUpRight
+                          className="ed-nav-arrow"
+                          size={16}
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    ),
+                  )}
                 </div>
               </div>
             ) : (
@@ -203,7 +260,10 @@ export function SiteHeader({
         </div>
         <details className="mobile-menu" ref={menu}>
           <summary>
-            Menu <Icon icon={Menu} />{editorial && <X className="ed-menu-close" size={20} aria-hidden="true" />}
+            Menu <Icon icon={Menu} />
+            {editorial && (
+              <X className="ed-menu-close" size={20} aria-hidden="true" />
+            )}
           </summary>
           <nav
             aria-label="Mobile navigation"
@@ -213,17 +273,28 @@ export function SiteHeader({
           >
             {links.map(([label, href]) => (
               <React.Fragment key={href}>
-                <Link href={href} aria-current={current(label, href)}>{label}</Link>
+                <Link href={href} aria-current={current(label, href)}>
+                  {label}
+                </Link>
                 {editorial && label === "Products" && (
                   <div className="ed-mobile-products">
-                    <Link href={marketingHref("/products/operations-os")}><Activity size={17} aria-hidden="true" /> Ekarvo Pulse</Link>
-                    <Link href={marketingHref("/products/autonomous-execution")}><Route size={17} aria-hidden="true" /> Ekarvo Drive</Link>
+                    <Link href={marketingHref("/products/operations-os")}>
+                      <Activity size={17} aria-hidden="true" /> Ekarvo Pulse
+                    </Link>
+                    <Link
+                      href={marketingHref("/products/autonomous-execution")}
+                    >
+                      <Route size={17} aria-hidden="true" /> Ekarvo Drive
+                    </Link>
                   </div>
                 )}
               </React.Fragment>
             ))}
             <MarketingLogin />
-            <Link className={editorial ? "ed-mobile-cta" : undefined} href={marketingHref("/contact")}>
+            <Link
+              className={editorial ? "ed-mobile-cta" : undefined}
+              href={marketingHref("/contact")}
+            >
               {cta} <Icon icon={ArrowUpRight} />
             </Link>
           </nav>

@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { ArrowDown } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
 import {
   EditorialClose,
-  EditorialHero,
   EditorialPage,
 } from "@/components/landing/ekarvo/editorial/Editorial";
 import { AutonomySpectrum } from "@/components/landing/ekarvo/editorial/AutonomySpectrum";
@@ -21,32 +21,32 @@ const considerations = [
     title: "Data protection",
     tag: "Minimized scope",
     detail:
-      "Limit workflow inputs to the minimum records required and agree where processing occurs and how long outputs are kept.",
-    mechanism: "Field-level redaction & workflow-scoped retention windows",
+      "Limit workflow inputs to the records required, then agree where processing occurs and how long outputs are kept.",
+    mechanism: "Eligible fields, processing location and retention limits",
     owner: "Enterprise Data Owner",
   },
   {
     title: "Identity and access",
-    tag: "Tenant isolation",
+    tag: "Scoped access",
     detail:
-      "Enforce tenant workspace, user identity and role boundaries so operational data stays compartmentalized.",
-    mechanism: "Workspace-scoped sessions & role-based queue permissions",
+      "Define which workspace, user and role can read or change each record.",
+    mechanism: "Workspace access and role permissions",
     owner: "Identity Administrator",
   },
   {
     title: "Execution permissions",
-    tag: "Signed limits",
+    tag: "Action limits",
     detail:
       "Name the approver and fix permitted applications, write limits and time windows before actions proceed.",
-    mechanism: "Tolerance caps, idempotency keys & read-only fallback",
-    owner: "Finance / Operations Controller",
+    mechanism: "Action limits, approval records and retry rules",
+    owner: "Process owner",
   },
   {
     title: "Human oversight",
     tag: "Named escalation",
     detail:
-      "Assign accountable owners for exception queues, stop conditions and discretionary financial adjustments.",
-    mechanism: "Mandatory rationale capture before above-cap posting",
+      "Assign accountable owners for exception queues, stop conditions and discretionary changes.",
+    mechanism: "Decision rationale and named approver",
     owner: "Queue Supervisor",
   },
   {
@@ -54,7 +54,7 @@ const considerations = [
     tag: "Pre-scope audit",
     detail:
       "Verify behavior against agreed business rules and sample audits prior to expanding workflow scope.",
-    mechanism: "De-identified benchmark packs & reviewer agreement checks",
+    mechanism: "Representative cases and reviewer agreement checks",
     owner: "Quality & Compliance Lead",
   },
   {
@@ -62,15 +62,15 @@ const considerations = [
     tag: "Visible holds",
     detail:
       "Hold conflicting fields or missing receipts open visibly for specialist review rather than silently closing items.",
-    mechanism: "Explicit hold states preventing silent auto-completion",
+    mechanism: "Open status until source evidence is available",
     owner: "Exception Specialist",
   },
   {
     title: "Recovery",
     tag: "Safe stop",
     detail:
-      "Pause queued execution cleanly, inspect submitted steps and reconcile open items without corrupting downstream ledgers.",
-    mechanism: "Queue kill-switch & destination-receipt reconciliation lock",
+      "Pause queued execution cleanly, inspect submitted steps and reconcile open items before attempting another action.",
+    mechanism: "Pause control and reconciliation of in-flight work",
     owner: "Operations Duty Lead",
   },
 ] as const;
@@ -78,10 +78,28 @@ const considerations = [
 export default function TrustPage() {
   return (
     <EditorialPage active="Trust">
-      <EditorialHero
-        title="Intelligence with enterprise control."
-        lead="Follow an invoice through a permission boundary, a human decision and a source-system receipt."
-      />
+      <section className={styles.hero} aria-labelledby="trust-heading">
+        <div className={`ed-wrap ${styles.heroInner}`}>
+          <div>
+            <p className={styles.heroLabel}>Trust and control</p>
+            <h1 id="trust-heading">
+              Authority first.
+              <br />
+              Evidence at the end.
+            </h1>
+          </div>
+          <div>
+            <p>
+              Set who can act, what they can change and how the receiving system
+              confirms the result.
+            </p>
+            <a href="#authority-workbench" className="ed-link">
+              Test an approval boundary{" "}
+              <ArrowDown size={16} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </section>
 
       <AutonomySpectrum />
 
@@ -107,11 +125,11 @@ export default function TrustPage() {
                 <p>{detail}</p>
                 <dl className={styles.controlFacts}>
                   <div>
-                    <dt>Enforcement mechanism</dt>
+                    <dt>Control to agree</dt>
                     <dd>{mechanism}</dd>
                   </div>
                   <div>
-                    <dt>Accountable owner</dt>
+                    <dt>Typical owner</dt>
                     <dd>{owner}</dd>
                   </div>
                 </dl>
@@ -184,9 +202,9 @@ export default function TrustPage() {
             work after the review window closes.
           </p>
           <p>
-            The invoice example above models Drive execution boundaries. Review
-            which permissions, evidence and recovery controls apply to the
-            workflow you want to evaluate.
+            The service request above illustrates a Drive approval path. Confirm
+            the permissions, data handling, evidence and recovery controls for
+            your workflow before production use.
           </p>
           <Link href="/landing/legal/privacy-policy">
             Read the website privacy notice

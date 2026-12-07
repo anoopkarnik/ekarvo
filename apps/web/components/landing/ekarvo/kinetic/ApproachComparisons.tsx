@@ -17,7 +17,10 @@ import {
 } from "lucide-react";
 import styles from "./ApproachComparisons.module.css";
 
-const invoiceCount = 120;
+const requestCount = 120;
+const standardCount = 100;
+const reviewOpens = 660;
+const cutoff = 1020;
 const reviewCount = 20;
 const minutesPerReview = 15;
 const scenarios = [
@@ -26,7 +29,7 @@ const scenarios = [
     eligibleForRule: 0,
     release: "10:00",
     releaseMinutes: 600,
-    note: "Intake finishes 40% earlier, yet all 20 exceptions still queue behind one reviewer.",
+    note: "Intake releases the batch an hour earlier. All 20 exceptions still need the same reviewer.",
   },
   {
     label: "Redesign the handoff",
@@ -47,37 +50,28 @@ function formatClock(totalMinutes: number) {
 export function ApproachSystemFlowComparison() {
   const [index, setIndex] = useState(0);
   const [reviewerMinutes, setReviewerMinutes] = useState(270);
-  // Start at 17:00 (1020 mins) so initial render shows end-of-day cutoff state
-  const [clockMinutes, setClockMinutes] = useState(1020);
+  const [clockMinutes, setClockMinutes] = useState(cutoff);
   const [playing, setPlaying] = useState(false);
   const diagramId = useId();
 
   const scenario = scenarios[index] ?? scenarios[0];
   const reviewDemand = reviewCount - scenario.eligibleForRule;
 
-  // Progress factor from release time to 17:00 cutoff (1020m)
-  const windowTotal = 1020 - scenario.releaseMinutes;
-  const elapsedSinceRelease = Math.max(0, clockMinutes - scenario.releaseMinutes);
-  const dayProgress =
-    clockMinutes >= 1020 ? 1 : Math.min(1, elapsedSinceRelease / windowTotal);
-
-  const arrivedBatch = clockMinutes >= scenario.releaseMinutes ? invoiceCount : Math.round((clockMinutes - 480) / (scenario.releaseMinutes - 480) * 100);
-  const standardCleared = clockMinutes >= scenario.releaseMinutes ? 100 : Math.min(100, arrivedBatch);
+  const released = clockMinutes >= scenario.releaseMinutes;
+  const standardCleared = released ? standardCount : 0;
   const ruleCleared =
-    clockMinutes >= scenario.releaseMinutes
-      ? Math.round(scenario.eligibleForRule * Math.min(1, dayProgress * 2.2))
-      : 0;
-
-  const effectiveReviewerBudget = Math.floor(reviewerMinutes * dayProgress);
+    clockMinutes >= scenario.releaseMinutes + 15 ? scenario.eligibleForRule : 0;
+  const reviewStart = Math.max(reviewOpens, scenario.releaseMinutes);
+  const effectiveReviewerBudget = Math.min(
+    reviewerMinutes,
+    Math.max(0, clockMinutes - reviewStart),
+  );
   const manuallyResolved = Math.min(
     reviewDemand,
     Math.floor(effectiveReviewerBudget / minutesPerReview),
   );
-  const held =
-    clockMinutes < scenario.releaseMinutes
-      ? reviewCount
-      : Math.max(0, reviewCount - ruleCleared - manuallyResolved);
-  const ready = Math.max(0, standardCleared + ruleCleared + manuallyResolved);
+  const held = released ? reviewCount - ruleCleared - manuallyResolved : 0;
+  const ready = standardCleared + ruleCleared + manuallyResolved;
 
   const reviewHours = new Intl.NumberFormat("en", {
     maximumFractionDigits: 2,
@@ -90,30 +84,26 @@ export function ApproachSystemFlowComparison() {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      setClockMinutes(1020);
+      setClockMinutes(cutoff);
       setPlaying(false);
       return;
     }
 
-    const timer = window.setInterval(() => {
-      setClockMinutes((prev) => {
-        if (prev >= 1020) {
-          setPlaying(false);
-          return 1020;
-        }
-        return Math.min(1020, prev + 15);
-      });
+    const next = Math.min(cutoff, clockMinutes + 15);
+    const timer = window.setTimeout(() => {
+      setClockMinutes(next);
+      if (next === cutoff) setPlaying(false);
     }, 180);
 
-    return () => window.clearInterval(timer);
-  }, [playing]);
+    return () => window.clearTimeout(timer);
+  }, [clockMinutes, playing]);
 
   function togglePlay() {
     if (playing) {
       setPlaying(false);
       return;
     }
-    if (clockMinutes >= 1020) {
+    if (clockMinutes >= cutoff) {
       setClockMinutes(480);
     }
     setPlaying(true);
@@ -121,18 +111,20 @@ export function ApproachSystemFlowComparison() {
 
   return (
     <figure
+      data-redesign={scenario.eligibleForRule > 0}
       className={styles.experiment}
-      aria-label="Compare two approaches to the same invoice batch"
+      aria-label="Compare two approaches to the same service request batch"
     >
       <figcaption className={styles.caption}>
-        <ArrowDownToLine size={15} aria-hidden="true" /> Invoice cutoff experiment
+        <ArrowDownToLine size={15} aria-hidden="true" /> Service cutoff
+        experiment
       </figcaption>
       <div className={styles.scenarioHead}>
         <div>
           <h2>Where does the work actually wait?</h2>
           <p>
-            120 invoices. Twenty require a decision. Try getting the batch in sooner
-            or changing how the exceptions are handled.
+            120 requests. Twenty require a decision. Try getting the batch in
+            sooner or changing how the exceptions are handled.
           </p>
         </div>
         <div
@@ -160,9 +152,15 @@ export function ApproachSystemFlowComparison() {
             type="button"
             className={styles.playBtn}
             onClick={togglePlay}
-            aria-label={playing ? "Pause day simulation" : "Play 08:00 to 17:00 cutoff"}
+            aria-label={
+              playing ? "Pause day simulation" : "Play 08:00 to 17:00 cutoff"
+            }
           >
-            {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+            {playing ? (
+              <Pause size={15} aria-hidden="true" />
+            ) : (
+              <Play size={15} aria-hidden="true" />
+            )}
             <span>{playing ? "Pause" : "Simulate day"}</span>
           </button>
           <button
@@ -170,7 +168,7 @@ export function ApproachSystemFlowComparison() {
             className={styles.resetClockBtn}
             onClick={() => {
               setPlaying(false);
-              setClockMinutes(1020);
+              setClockMinutes(cutoff);
             }}
             aria-label="Jump to 17:00 cutoff"
           >
@@ -187,7 +185,7 @@ export function ApproachSystemFlowComparison() {
             id={`${diagramId}-clock`}
             type="range"
             min={480}
-            max={1020}
+            max={cutoff}
             step={15}
             value={clockMinutes}
             aria-valuetext={`${formatClock(clockMinutes)} IST`}
@@ -196,7 +194,9 @@ export function ApproachSystemFlowComparison() {
               setClockMinutes(e.currentTarget.valueAsNumber);
             }}
           />
-          <strong className={styles.clockReadout}>{formatClock(clockMinutes)}</strong>
+          <strong className={styles.clockReadout}>
+            {formatClock(clockMinutes)}
+          </strong>
         </div>
       </div>
 
@@ -209,10 +209,24 @@ export function ApproachSystemFlowComparison() {
             </linearGradient>
           </defs>
           {/* Intake node */}
-          <rect x="8" y="28" width="128" height="72" rx="6" fill="#11362e" stroke="#629382" />
-          <text x="20" y="52" fill="#b9dcce" fontSize="11" fontWeight="650">INTAKE BATCH</text>
-          <text x="20" y="74" fill="#f3f1eb" fontSize="18" fontWeight="600">{arrivedBatch} / 120</text>
-          <text x="20" y="90" fill="#9bc0b2" fontSize="10">Release {scenario.release}</text>
+          <rect
+            x="8"
+            y="28"
+            width="128"
+            height="72"
+            rx="6"
+            fill="#11362e"
+            stroke="#629382"
+          />
+          <text x="20" y="52" fill="#b9dcce" fontSize="11" fontWeight="650">
+            INTAKE BATCH
+          </text>
+          <text x="20" y="74" fill="#f3f1eb" fontSize="18" fontWeight="600">
+            {released ? requestCount : 0} / {requestCount}
+          </text>
+          <text x="20" y="90" fill="#9bc0b2" fontSize="10">
+            Release {scenario.release}
+          </text>
 
           {/* Standard path */}
           <path
@@ -221,13 +235,22 @@ export function ApproachSystemFlowComparison() {
             stroke={`url(#${diagramId}-std)`}
             strokeWidth={Math.max(2, (standardCleared / 100) * 7)}
           />
-          <rect x="260" y="8" width="150" height="30" rx="4" fill="#174238" stroke="#62c4af" />
+          <rect
+            x="260"
+            y="8"
+            width="150"
+            height="30"
+            rx="4"
+            fill="#174238"
+            stroke="#62c4af"
+          />
           <text x="272" y="27" fill="#d5ebd1" fontSize="11" fontWeight="600">
             {standardCleared} standard · direct pass
           </text>
 
           {/* Rule triage lane (active in redesign) */}
           <path
+            className={styles.policyRoute}
             d="M 136 64 C 210 64, 240 64, 330 64 L 566 64"
             fill="none"
             stroke={scenario.eligibleForRule > 0 ? "#62c4af" : "#37594e"}
@@ -272,7 +295,7 @@ export function ApproachSystemFlowComparison() {
             stroke={held > 0 ? "#f6b97d" : "#89b79f"}
           />
           <text x="272" y="108" fill="#f3f1eb" fontSize="11" fontWeight="600">
-            Reviewer queue · {manuallyResolved} cleared · {held} waiting
+            Reviewer queue · {manuallyResolved} cleared
           </text>
 
           {/* Cutoff output gate */}
@@ -292,7 +315,9 @@ export function ApproachSystemFlowComparison() {
             fontSize="10"
             fontWeight="650"
           >
-            {clockMinutes >= 1020 ? "AT 17:00 CUTOFF" : `AT ${formatClock(clockMinutes)}`}
+            {clockMinutes >= cutoff
+              ? "AT 17:00 CUTOFF"
+              : `AT ${formatClock(clockMinutes)}`}
           </text>
           <text
             x="584"
@@ -310,13 +335,21 @@ export function ApproachSystemFlowComparison() {
             fontSize="11"
             fontWeight="600"
           >
-            {held === 0 ? "Queue clear" : `${held} stalled at gate`}
+            {!released
+              ? "Awaiting intake"
+              : held === 0
+                ? "Queue clear"
+                : `${held} stalled at gate`}
           </text>
         </svg>
         <p className={styles.flowNote}>{scenario.note}</p>
       </div>
 
-      <div className={styles.result} aria-live="polite" aria-atomic="true">
+      <div
+        className={styles.result}
+        aria-live={playing ? "off" : "polite"}
+        aria-atomic="true"
+      >
         <div className={styles.correction}>
           <div className={styles.incoming}>
             <span>Intake releases batch</span>
@@ -324,10 +357,12 @@ export function ApproachSystemFlowComparison() {
             <small>100 standard · 20 exceptions</small>
           </div>
           <div className={styles.confluence} aria-hidden="true">
-            <span /><span /><span />
+            <span />
+            <span />
+            <span />
           </div>
           <div className={styles.capacity}>
-            <span>20 exceptions · each tile is one invoice</span>
+            <span>20 exceptions · one tile per request</span>
             <div className={styles.batchMarks} aria-hidden="true">
               {Array.from({ length: reviewCount }, (_, marker) => (
                 <span
@@ -337,7 +372,9 @@ export function ApproachSystemFlowComparison() {
                       ? "rule"
                       : marker < reviewCount - held
                         ? "review"
-                        : "held"
+                        : released
+                          ? "held"
+                          : "pending"
                   }
                 />
               ))}
@@ -345,16 +382,31 @@ export function ApproachSystemFlowComparison() {
             <ul className={styles.legend}>
               <li data-state="rule">{ruleCleared} by rule</li>
               <li data-state="review">{manuallyResolved} by reviewer</li>
-              <li data-state="held">{held} held</li>
+              <li data-state="held">
+                {released ? `${held} held` : "Awaiting batch"}
+              </li>
             </ul>
           </div>
           <div className={styles.confluence} aria-hidden="true">
-            <span /><span /><span />
+            <span />
+            <span />
+            <span />
           </div>
           <div className={styles.finish}>
-            <span>Ready at cutoff</span>
-            <strong>{ready}<small> / {invoiceCount}</small></strong>
-            <small>{held === 0 ? "No unresolved invoices" : `${held} invoices on hold`}</small>
+            <span>
+              {clockMinutes === cutoff ? "Ready at cutoff" : "Ready so far"}
+            </span>
+            <strong>
+              {ready}
+              <small> / {requestCount}</small>
+            </strong>
+            <small>
+              {!released
+                ? "Awaiting intake"
+                : held === 0
+                  ? "No unresolved requests"
+                  : `${held} requests on hold`}
+            </small>
           </div>
         </div>
       </div>
@@ -370,19 +422,21 @@ export function ApproachSystemFlowComparison() {
           step={15}
           value={reviewerMinutes}
           aria-valuetext={`${reviewHours} hours`}
-          onChange={(event) => setReviewerMinutes(event.currentTarget.valueAsNumber)}
+          onChange={(event) =>
+            setReviewerMinutes(event.currentTarget.valueAsNumber)
+          }
         />
         <span aria-hidden="true">{reviewHours} h</span>
-        <small>15 minutes per invoice</small>
+        <small>15 minutes per review</small>
       </div>
 
       <details className={styles.assumptions}>
         <summary>See the model assumptions</summary>
         <p>
-          One reviewer, no new arrivals or interruptions, and a review window
-          that opens after both intake times. The redesign assumes 12 exceptions
-          have matching receipts and fall within the approved tolerance. Ready
-          means eligible to proceed to posting.
+          Each batch is released together. The reviewer starts at 11:00 and
+          clears one exception per 15 minutes of allotted time. In the redesign,
+          12 policy-eligible requests clear together 15 minutes after release.
+          Ready means the case can move to the receiving team.
         </p>
       </details>
     </figure>
@@ -391,28 +445,28 @@ export function ApproachSystemFlowComparison() {
 
 const checks = [
   {
-    title: "Match the receipt",
-    detail: "Compare the invoiced quantity with what was received.",
+    title: "Confirm the source",
+    detail: "Match the case reference to the requester’s confirmation.",
     icon: FileCheck2,
-    ruleCode: "GRN-MATCH-01",
-    sampleInput: "PO-2181 · 240 units received = 240 invoiced",
-    disposition: "Auto-verified · zero reviewer minutes",
+    ruleCode: "SOURCE-MATCH",
+    sampleInput: "SR-2058 · Case reference matches the source form",
+    disposition: "Source verified · no reviewer needed",
   },
   {
-    title: "Apply the tolerance",
-    detail: "Use the approved freight ceiling for this purchase order.",
+    title: "Look up eligibility",
+    detail: "Check which team has coverage through the new deadline.",
     icon: Check,
-    ruleCode: "FREIGHT-CAP-02",
-    sampleInput: "Freight ₹3,990 (2.8%) vs 2.0% ceiling",
-    disposition: "Flagged +₹1,140 variance · queued with carrier audio",
+    ruleCode: "QUEUE-COVERAGE",
+    sampleInput: "Priority support · coverage through 18:00",
+    disposition: "Coverage confirmed · priority transfer needs approval",
   },
   {
     title: "Assign the exception",
-    detail: "Send the source records to the finance controller.",
+    detail: "Give the operations lead the request and its evidence.",
     icon: UserRound,
-    ruleCode: "ESCALATE-CTRL-03",
-    sampleInput: "Owner: Regional Finance Controller · SLA 17:00",
-    disposition: "One-click approve or return with ledger receipt",
+    ruleCode: "TRANSFER-REVIEW",
+    sampleInput: "Decision owner · Operations lead",
+    disposition: "Approve the transfer or return it with a reason",
   },
 ] as const;
 
@@ -423,14 +477,16 @@ export function ApproachReuseVisual() {
   return (
     <figure
       className={styles.rulebook}
-      aria-label="A reviewed purchase policy applied at the point of work"
+      aria-label="An approved routing procedure applied at the point of work"
     >
       <div className={styles.ruleSource}>
         <GitBranch size={26} strokeWidth={1.4} aria-hidden="true" />
         <div>
-          <strong>Policy-in-Work Side Panel</strong>
-          <p>Approved tolerance, source requirements and reviewer ownership.</p>
-          <span className={styles.policyTag}>v4.1 · Controller signed</span>
+          <strong>Approved routing procedure</strong>
+          <p>Required sources, eligible queues and escalation owner.</p>
+          <span className={styles.policyTag}>
+            Version 3 · Operations approved
+          </span>
         </div>
       </div>
       <ArrowRight className={styles.ruleArrow} size={22} aria-hidden="true" />
@@ -475,9 +531,9 @@ const contractGates = [
     summary:
       "Agree the cutoff, accepted result, eligible inputs and approval owner.",
     specs: [
-      ["Cutoff SLA", "17:00 IST daily close"],
-      ["Eligible batch", "Matched PO + tax invoice PDF"],
-      ["Named owner", "AP Operations Lead"],
+      ["Cutoff SLA", "17:00 service cutoff"],
+      ["Eligible batch", "Service request and confirmed deadline"],
+      ["Named owner", "Operations lead"],
     ],
   },
   {
@@ -487,9 +543,9 @@ const contractGates = [
     summary:
       "Use software for repeatable checks, refer judgment calls to the responsible person and record why work was held.",
     specs: [
-      ["Deterministic rule", "Clear <= 2.0% variance automatically"],
-      ["Human judgment", "Hold > 2.0% with voice & PDF attached"],
-      ["Stop condition", "Missing GRN blocks posting"],
+      ["Deterministic rule", "Route requests to an eligible queue"],
+      ["Human judgment", "Approve priority transfers individually"],
+      ["Stop condition", "Missing source reference blocks transfer"],
     ],
   },
   {
@@ -499,7 +555,7 @@ const contractGates = [
     summary:
       "Match evidence from the destination system to the agreed result before marking it complete.",
     specs: [
-      ["Destination proof", "ERP voucher receipt ID + exact amount"],
+      ["Destination proof", "Receiving queue acknowledgment and matching case"],
       ["Audit retention", "Approval rationale + source lineage"],
       ["Commercial credit", "Counted only after receipt matches"],
     ],
@@ -514,15 +570,14 @@ export function OutcomeGateSpec() {
     <div className={styles.gateSpec}>
       <div
         className={styles.gateTabs}
-        role="tablist"
-        aria-label="Outcome contract gate specification"
+        role="group"
+        aria-label="Outcome contract gates"
       >
         {contractGates.map((gate, idx) => (
           <button
             key={gate.id}
             type="button"
-            role="tab"
-            aria-selected={selected === idx}
+            aria-pressed={selected === idx}
             onClick={() => setSelected(idx)}
           >
             <span>{gate.step}</span>
@@ -530,7 +585,7 @@ export function OutcomeGateSpec() {
           </button>
         ))}
       </div>
-      <div className={styles.gateBody} role="tabpanel" aria-live="polite">
+      <div className={styles.gateBody} aria-live="polite">
         <div className={styles.gateHead}>
           <ShieldCheck size={18} aria-hidden="true" />
           <strong>

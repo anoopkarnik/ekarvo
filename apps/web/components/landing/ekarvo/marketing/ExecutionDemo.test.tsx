@@ -145,17 +145,30 @@ describe("Drive execution island", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
-  it("traces the invoice and keeps it open without posting evidence", () => {
+  it("requires service-owner approval and destination evidence, with invoice controls available on demand", async () => {
+    vi.useRealTimers();
     render(<DrivePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Turn enterprise expertise into execution.",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Match purchase order" }));
+    expect(screen.getByText("1 of 3 requirements verified.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Match purchase order" })).toBeNull();
+    click("Record example approval");
+    expect(screen.getByText("2 of 3 requirements verified.")).toBeVisible();
+    click("Check missing receipt");
+    expect(screen.getByText("Destination receipt missing")).toBeVisible();
+    expect(screen.queryByText(/Outcome accepted/)).toBeNull();
+    click("Check matching receipt");
+    expect(screen.getByText("3 of 3 requirements verified.")).toBeVisible();
+    expect(screen.getByText(/Outcome accepted/)).toBeVisible();
+
+    fireEvent.click(screen.getByText("Explore an accounts payable example"));
+    fireEvent.click(await screen.findByRole("button", { name: "Match purchase order" }));
     expect(screen.getByRole("heading", { name: "The ₹48,000 base amount matches" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Review unlisted freight" }));
+    click("Review unlisted freight");
     expect(screen.getByRole("heading", { name: "₹500 requires approval" })).toBeVisible();
     expect(screen.getByText("2 of 3 requirements verified.")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Preview approval" }));
+    click("Preview approval");
     expect(screen.getByText(/matching ledger receipt would still be required/)).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Deterministic rules" }),

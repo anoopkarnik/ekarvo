@@ -1,0 +1,58 @@
+[
+  {
+    "id": "turn-01",
+    "speaker": "jordan",
+    "text": "Could we take on another two hundred requests next week without delaying the work we’ve promised?",
+    "pauseAfterMs": 720,
+    "stage": "ask"
+  },
+  {
+    "id": "turn-02",
+    "speaker": "ekarvo",
+    "text": "We can cover a thousand with the current team. That takes the queue to twelve hundred, so we’d be two hundred short.",
+    "pauseAfterMs": 420,
+    "stage": "constraint"
+  },
+  {
+    "id": "turn-03",
+    "speaker": "jordan",
+    "text": "Okay. Is there a way to cover the gap?",
+    "pauseAfterMs": 850,
+    "stage": "constraint"
+  },
+  {
+    "id": "turn-04",
+    "speaker": "ekarvo",
+    "text": "We can move some qualified time across and cover another hundred and twenty. The other queue still has enough time for its own work.",
+    "pauseAfterMs": 380,
+    "stage": "reallocate"
+  },
+  {
+    "id": "turn-05",
+    "speaker": "jordan",
+    "text": "So we’d still have eighty left?",
+    "pauseAfterMs": 480,
+    "stage": "reallocate"
+  },
+  {
+    "id": "turn-06",
+    "speaker": "ekarvo",
+    "text": "Right. Those eighty already meet the rules for automated routing. We can include them once a lead signs off.",
+    "pauseAfterMs": 420,
+    "stage": "automate"
+  },
+  {
+    "id": "turn-07",
+    "speaker": "jordan",
+    "text": "Show me that plan. I’ll review the staffing and the routing rules.",
+    "pauseAfterMs": 620,
+    "stage": "automate"
+  },
+  {
+    "id": "turn-08",
+    "speaker": "ekarvo",
+    "text": "Here it is. A thousand from the current team, a hundred and twenty from reallocation, and eighty from routing. That covers the request if both checks pass.",
+    "pauseAfterMs": 0,
+    "stage": "plan"
+  }
+]

@@ -6,16 +6,13 @@ import {
   EditorialPage,
   productPaths,
 } from "@/components/landing/ekarvo/editorial/Editorial";
-import {
-  PlatformJourney,
-  PlatformTechnologyExplorer,
-} from "./PlatformJourney";
+import { PlatformJourney } from "./PlatformJourney";
 import styles from "./platform-journey.module.css";
 
 export const metadata = createSeoMetadata({
   title: "Platform — Ekarvo",
   description:
-    "Follow an invoice across conversation, documents, systems, human approval and evidence in the Ekarvo platform experience.",
+    "Follow a service request across voice, documents, applications, human approval and verified outcomes.",
   pathname: "/landing/platform",
 });
 
@@ -24,7 +21,7 @@ const layers = [
     name: "Intelligence",
     verb: "Interpret the work",
     description:
-      "Understand the invoice, the vendor’s explanation and the buying rules together.",
+      "Connect the source document, the caller’s explanation and the approved procedure.",
   },
   {
     name: "Execution",
@@ -44,7 +41,6 @@ export default function PlatformPage() {
   return (
     <EditorialPage active="Platform">
       <PlatformJourney />
-      <PlatformTechnologyExplorer />
 
       <section
         className={`ed-wrap ${styles.foundation}`}

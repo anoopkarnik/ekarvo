@@ -693,3 +693,82 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.hero {
+  background: #e9ece2;
+}
+.heroInner {
+  min-height: clamp(340px, 37vw, 520px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
+  gap: clamp(1.2rem, 6vw, 5rem);
+  align-items: end;
+  padding-block: clamp(2.5rem, 7vw, 6rem);
+}
+.hero .heroLabel {
+  margin: 0 0 .9rem;
+  color: #306347;
+  font: 650 .74rem/1.3 ui-monospace, monospace;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.hero h1 {
+  margin: 0;
+  color: #193529;
+  font-weight: 520;
+  font-size: clamp(2.85rem, 6.1vw, 7rem);
+  line-height: .98;
+  letter-spacing: -.067em;
+}
+.hero p {
+  max-width: 33ch;
+  color: #43594e;
+  margin: 0 0 1rem;
+}
+.hero a { min-height: 44px; }
+.spectrum { scroll-margin-top: var(--header-height); }
+.circuit {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 100%, #355441 0, transparent 69%),
+    repeating-linear-gradient(90deg, transparent 0 41px, #c3e2c80d 41px 42px),
+    #0c271f;
+  border-bottom: 1px solid #577b6a;
+}
+.circuit svg { display: block; width: 100%; height: clamp(105px, 17vw, 190px); }
+.circuit svg g { color: #759b87; transition: color 185ms; }
+.circuit svg g[data-gate="current"] { color: #f5c698; }
+.circuit svg g[data-gate="pass"] { color: #dbf4b7; }
+.circuit svg g[data-gate="blocked"] { color: #efa875; }
+.circuit svg g path { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.circuit svg g path:nth-child(2) { opacity: .65; }
+.circuit svg g path:nth-child(3) { opacity: .46; }
+.circuit svg g circle { fill: currentColor; stroke: #142e23; stroke-width: 4; }
+.circuitTrack, .circuitPulse { fill: none; }
+.circuitTrack { stroke: #729982; stroke-dasharray: 4 8; stroke-width: 1; }
+.circuitPulse { stroke: #dcf6b9; stroke-width: 2.4; stroke-dasharray: var(--coverage, 0) 100; animation: circuit-forward 390ms cubic-bezier(.2,.68,.34,1) both; }
+.circuit[data-state="waiting"] { --coverage: 17.4; }
+.circuit[data-state="approved"] { --coverage: 50; }
+.circuit[data-state="sent"] { --coverage: 82.6; }
+.circuit[data-state="verified"] { --coverage: 100; }
+.circuit[data-state="held"] { --coverage: 17.4; }
+.circuit[data-state="held"] .circuitPulse { stroke: #efa875; }
+@keyframes circuit-forward { from { stroke-dasharray: 0 100; } }
+@media (max-width: 740px) {
+  .heroInner {
+    grid-template-columns: 1fr;
+    align-content: end;
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circuitPulse { animation: none; }
+  .circuit svg g { transition: none; }
+}
+
+.ledgerLog summary {
+  min-height: 44px;
+  padding-block: .75rem;
+  cursor: pointer;
+}

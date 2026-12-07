@@ -40,29 +40,29 @@ test("Required asset failures follow the configured origin on another port", asy
   expect(failedAssets).toEqual([`${origin}/required.png`]);
 });
 
-test("Products showcases Pulse & Drive hero, ProductExhibition tabs, Jordan & Ekarvo conversation and ExecutionFabric", async ({ page }) => {
+test("Products follows one operating decision across Pulse, Drive and the recorded conversation", async ({ page }) => {
   await page.goto("/landing/products");
-  const hero = page.locator(".ek-hero-stage");
-  await expect(hero.getByRole("link", { name: "Explore Ekarvo Pulse" }).first()).toHaveAttribute("href", "/landing/products/operations-os");
+  const hero = page.locator("section[aria-labelledby=products-hero-title]");
+  await expect(hero.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute("href", "/landing/products/operations-os");
   await expect(hero.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
-  await expect(page.locator("main").getByRole("link", { name: "Request a private demo" }).first()).toBeVisible();
-  await expect(hero.getByText("Operations Command Center")).toBeVisible();
-  await expect(hero.getByText("Drive / Invoice reconciliation")).toBeVisible();
-
-  await page.getByRole("tab", { name: "Ekarvo Drive" }).click();
-  await expect(page.getByText("Put enterprise expertise to work.")).toBeVisible();
-  await page.getByRole("tab", { name: "Ekarvo Pulse" }).click();
-  await expect(page.getByText("See the whole operation.")).toBeVisible();
+  await expect(hero.getByRole("img", { name: "1,000 of 1,200 requests planned" })).toBeVisible();
+  await hero.getByRole("button", { name: /Build the plan/ }).press("Enter");
+  await expect(hero.getByRole("img", { name: "1,120 of 1,200 requests planned" })).toBeVisible();
+  await hero.getByRole("button", { name: /Build the plan/ }).press("ArrowRight");
+  await expect(hero.getByRole("img", { name: "1,200 of 1,200 requests planned" })).toBeVisible();
+  await expect(hero.getByText("Security review required")).toBeVisible();
 
   const convo = page.getByRole("region", { name: "Conversational intelligence planning workspace" });
-  await expect(convo.getByText(/another two hundred invoices/)).toBeVisible();
+  await expect(convo.locator("p").filter({ hasText: /another two hundred requests/ })).toBeVisible();
   await convo.getByRole("button", { name: "Play conversation" }).click();
   await expect(convo.getByRole("button", { name: "Pause conversation" })).toBeVisible();
   await convo.getByRole("button", { name: "Review assumptions" }).click();
-  await expect(convo.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
+  await expect(convo.getByText("Before you approve")).toBeVisible();
 
-  await page.getByRole("button", { name: "Reconcile an invoice" }).click();
-  await expect(page.getByText("Voucher #INV-912")).toBeVisible();
+  const surfaces = page.getByRole("region", { name: "Follow the work." });
+  await surfaces.getByRole("button", { name: "Human assistance" }).click();
+  await expect(surfaces.getByText("Approval queue · SR-4082")).toBeVisible();
+  await expect(surfaces.getByRole("status")).toHaveText("Awaiting approval");
 });
 
 test("Products keeps hero copy, product links and conversation transcript readable without JavaScript at mobile width", async ({ browser, baseURL }) => {
@@ -79,12 +79,12 @@ test("Products keeps hero copy, product links and conversation transcript readab
 
 test("Approach models two outcomes from the same cost reduction", async ({ page }) => {
   await page.goto("/landing/approach");
-  const comparison = page.getByRole("figure", { name: "Compare two approaches to the same invoice batch" });
-  await expect(comparison.getByText("2 invoices on hold")).toBeVisible();
+  const comparison = page.getByRole("figure", { name: "Compare two approaches to the same service request batch" });
+  await expect(comparison.getByText("2 requests on hold")).toBeVisible();
   await comparison.getByRole("button", { name: "Redesign the handoff" }).press("Enter");
-  await expect(comparison.getByText("No unresolved invoices")).toBeVisible();
+  await expect(comparison.getByText("No unresolved requests")).toBeVisible();
   await comparison.getByRole("button", { name: "Speed up intake" }).click();
-  await expect(comparison.getByText("2 invoices on hold")).toBeVisible();
+  await expect(comparison.getByText("2 requests on hold")).toBeVisible();
   const exhibit = page.locator(".ed-econ");
   await expect(exhibit.getByText("−40%", { exact: true })).toBeVisible();
   await exhibit.getByRole("button", { name: "Fixed revenue" }).press("Enter");
@@ -93,31 +93,30 @@ test("Approach models two outcomes from the same cost reduction", async ({ page 
 });
 
 for (const width of [390, 1440]) {
-  test(`platform carries the invoice, speaker consent and posting limit across modes at ${width}px`, async ({ page }) => {
+  test(`platform carries the service request through voice, approval and verification at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/landing/platform");
-    const modes = page.getByRole("group", { name: "Explore platform mode" });
-    const exhibit = page.getByRole("figure", { name: "Ekarvo three-region platform work surface" });
-    const mode = (name: string) => modes.getByRole("button", { name, exact: true });
-    await expect(mode("Operations")).toHaveAttribute("aria-pressed", "true");
-    await expect(exhibit.getByRole("heading", { name: "See what is holding the close." })).toBeVisible();
-    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(4);
-
-    await mode("Execution").press("Enter");
-    await expect(mode("Execution")).toHaveAttribute("aria-pressed", "true");
-    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(6);
-    const consent = exhibit.getByRole("checkbox", { name: "Illustrate speaker opt-in to accent adaptation" });
-    await expect(consent).not.toBeChecked();
+    const exhibit = page.getByRole("region", { name: "Connected service request" });
+    const capability = (name: string) => exhibit.getByRole("tab", { name, exact: true });
+    await expect(capability("Voice AI")).toHaveAttribute("aria-selected", "true");
+    const consent = exhibit.getByRole("checkbox", { name: "Speaker opts into accent adaptation" });
     await consent.press("Space");
-    await expect(exhibit.getByRole("status")).toContainText("Opted in for this example");
-    await consent.press("Space");
-    await expect(exhibit.getByRole("status")).toContainText("Adaptation is off");
+    await expect(exhibit.getByRole("status")).toContainText("Original transcript retained");
 
-    await mode("Governance").press("Enter");
-    await expect(mode("Governance")).toHaveAttribute("aria-pressed", "true");
-    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(6);
-    await expect(exhibit.getByText("Posting held", { exact: true })).toBeVisible();
-    await expect(exhibit.getByText("Approve exact variance or return for correction")).toBeVisible();
+    await capability("Applications").click();
+    await exhibit.getByRole("button", { name: "API response" }).press("Enter");
+    await expect(exhibit.getByText(/"coverage_ends": "18:00"/)).toBeVisible();
+
+    await capability("Governed execution").click();
+    await expect(exhibit.getByRole("button", { name: "Simulate transfer" })).toHaveCount(0);
+    await exhibit.getByRole("button", { name: "Open approval" }).press("Enter");
+    await exhibit.getByRole("button", { name: "Approve transfer" }).click();
+    await capability("Governed execution").click();
+    await exhibit.getByRole("button", { name: "Simulate transfer" }).click();
+    await capability("Outcome verification").click();
+    await exhibit.getByRole("button", { name: "Verify the acknowledgment" }).click();
+    await expect(exhibit.getByRole("status")).toHaveText("Acknowledgment matched. Transfer verified.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
 
@@ -142,7 +141,7 @@ test("the product menu supports keyboard selection and returns focus after dismi
 test("mobile navigation offers a direct route to each product", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/landing/approach");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.locator(".mobile-menu summary").click();
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(nav.getByRole("link", { name: "Ekarvo Drive" })).toBeInViewport();
   await nav.getByRole("link", { name: "Ekarvo Pulse" }).click();
@@ -206,7 +205,7 @@ test("Combined demo direct hash entries and hero anchor navigation", async ({
     ["Ekarvo Drive", "execution"],
   ]) {
     const link = page
-      .locator(".page-hero")
+      .getByRole("region", { name: "Test a decision and inspect its evidence." })
       .getByRole("link", { name, exact: true });
     await link.focus();
     await page.keyboard.press("Enter");
@@ -443,10 +442,32 @@ test("Pulse previews a capacity response and keeps the private demo scoped to Pu
   await page.getByRole("button", { name: "Use six hours of overtime" }).click();
   await expect(page.getByText("60 units still uncovered", { exact: true })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: "Request a private demo" }).first()).toHaveAttribute("href", "/landing/contact?product=operations-os");
+  await page.getByRole("button", { name: "Preview reallocation" }).click();
+  await expect(page.getByRole("radio", { name: /Reallocate qualified staff/ })).toBeChecked();
+  await expect(page.getByText("80 items uncovered", { exact: true })).toBeVisible();
+  await page.getByRole("radio", { name: /Combine people and rules/ }).check();
+  await expect(page.getByText("Coverage pending approval", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Friday demand.*covers 1,200 items/ })).toBeVisible();
+
 });
 
-test("Drive illustrates the mechanism choice and links to the report simulation", async ({ page }) => {
-  await page.goto("/landing/products/autonomous-execution#capabilities");
+test("Drive traces a service change through authority and destination verification", async ({ page }) => {
+  await page.goto("/landing/products/autonomous-execution");
+  const environments = page.getByRole("tablist", { name: "Execution environments" });
+  await environments.getByRole("tab", { name: "Applications" }).press("ArrowRight");
+  await expect(environments.getByRole("tab", { name: "APIs" })).toBeFocused();
+  await page.getByRole("button", { name: "Inspect response" }).click();
+  await expect(page.getByText("Active record confirmed")).toBeVisible();
+
+  const verification = page.locator("#verify");
+  await expect(verification.getByText("1 of 3 requirements verified.")).toBeVisible();
+  await verification.getByRole("button", { name: "Record example approval" }).click();
+  await verification.getByRole("button", { name: "Check missing receipt" }).click();
+  await expect(verification.getByText("Destination receipt missing")).toBeVisible();
+  await expect(verification.getByText(/Outcome accepted/)).toHaveCount(0);
+  await verification.getByRole("button", { name: "Check matching receipt" }).click();
+  await expect(verification.getByText("3 of 3 requirements verified.")).toBeVisible();
+
   const capabilities = page.locator("#capabilities");
   await capabilities.getByRole("button", { name: "Free-text response" }).press("Enter");
   await expect(capabilities.getByText("AI-assisted preparation", { exact: true })).toBeVisible();
@@ -466,30 +487,30 @@ test("Trust explains the authorized boundary and retains recovery links", async 
 });
 
 
-test("Trust requires scoped approval and destination evidence before closing an invoice", async ({ page }) => {
+test("Trust requires scoped approval and destination evidence before closing a transfer", async ({ page }) => {
   await page.goto("/landing/trust");
   const modes = page.getByRole("group", { name: "Select control mode" });
   const approve = page.getByRole("button", { name: "Record simulated approval" });
   const submit = page.getByRole("button", { name: "Simulate submission" });
-  const evidence = page.getByRole("complementary", { name: "Evidence review" });
+  const evidence = page.getByRole("region", { name: "Evidence review" });
   await expect(modes.getByRole("radio", { name: "Understand" })).toBeChecked();
   await expect(submit).toHaveCount(0);
   await expect(approve).toHaveCount(0);
   await modes.getByRole("radio", { name: "Execute", exact: true }).check();
   await expect(approve).toBeDisabled();
   await expect(submit).toHaveCount(0);
-  await page.getByLabel("Why should this invoice be approved?").fill("Controller reviewed the amended purchase order.");
+  await page.getByLabel("Why should this transfer be approved?").fill("The operations lead confirmed the receiving team can cover the deadline.");
   await approve.click();
-  await expect(evidence).toContainText("Controller reviewed the amended purchase order.");
+  await expect(evidence).toContainText("The operations lead confirmed the receiving team can cover the deadline.");
   await expect(evidence).toContainText("Eligible to submit");
   await submit.click();
   await expect(evidence).toContainText("Submission attempted");
   await page.getByRole("button", { name: "Verify the receipt" }).click();
   await expect(evidence).toContainText("Accepted and verified");
-  await expect(evidence).toContainText("Receipt RCPT-4082 matches INV-4082");
+  await expect(evidence).toContainText("Receipt Q-0416 matches SR-2058");
 
   await page.getByRole("combobox", { name: "Example" }).selectOption({ label: "Missing receipt" });
-  await expect(evidence).not.toContainText("Controller reviewed the amended purchase order.");
+  await expect(evidence).not.toContainText("The operations lead confirmed the receiving team can cover the deadline.");
   await submit.click();
   await page.getByRole("button", { name: "Check the destination" }).click();
   await expect(evidence).toContainText("Open for reconciliation");

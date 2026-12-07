@@ -1,264 +1,302 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import {
-  CheckCircle2,
-  Layers3,
+  memo,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from "react";
+import Image from "next/image";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ChevronDown,
   Pause,
   Play,
   RotateCcw,
-  ShieldCheck,
-  Sparkles,
-  UsersRound,
   Volume2,
   VolumeX,
-  Zap,
 } from "lucide-react";
 import {
-  CONVERSATION_TURNS,
+  decisions,
   deriveAnalysisSnapshot,
-  type AnalysisSnapshot,
+  findConversationSlot,
+  speakers,
+  type DecisionStage,
+  type SpeakerId,
 } from "./conversationScript";
+import { EkarvoVoiceMark } from "./EkarvoVoiceMark";
 import { useConversationRecording } from "./useConversationRecording";
-import styles from "./products-story.module.css";
+import styles from "./conversation.module.css";
 
-const analysisViews = [
-  ["analysis", "Operational analysis"],
-  ["queues", "Queue view"],
-  ["interventions", "Interventions"],
-  ["approval", "Plan & approval"],
-] as const;
+const stageKeys = Object.keys(decisions) as DecisionStage[];
+const number = new Intl.NumberFormat("en-US");
 
-function formatClock(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
+function formatClock(ms: number) {
+  const sec = Math.floor(ms / 1000);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 }
 
-function MultiWeekCapacitySvg({
-  snapshot,
-  reducedMotion,
+const Speaker = memo(function Speaker({
+  identity,
+  active,
 }: {
-  snapshot: AnalysisSnapshot;
-  reducedMotion: boolean;
+  identity: SpeakerId;
+  active: boolean;
 }) {
-  const weeks = useMemo(() => {
-    const reallocLift = snapshot.reallocated > 0 ? 1 : 0;
-    const autoLift = snapshot.automated > 0 ? 1 : 0;
-    return [
-      {
-        label: "Next week",
-        base: 1000,
-        realloc: reallocLift ? 120 : 0,
-        auto: autoLift ? 80 : 0,
-        demand: 1200,
-      },
-      {
-        label: "Week 2",
-        base: 1025,
-        realloc: reallocLift ? 115 : 0,
-        auto: autoLift ? 95 : 0,
-        demand: 1235,
-      },
-      {
-        label: "Week 3",
-        base: 1035,
-        realloc: reallocLift ? 120 : 0,
-        auto: autoLift ? 90 : 0,
-        demand: 1245,
-      },
-      {
-        label: "Week 4",
-        base: 1045,
-        realloc: reallocLift ? 130 : 0,
-        auto: autoLift ? 115 : 0,
-        demand: 1290,
-      },
-    ];
-  }, [snapshot.reallocated, snapshot.automated]);
-
-  // SVG coordinate system: 460 x 210, plot area x: 46..442, y: 20..168
-  const minVal = 700;
-  const maxVal = 1400;
-  const plotTop = 18;
-  const plotBottom = 168;
-  const plotHeight = plotBottom - plotTop;
-  const yTicks = [1400, 1200, 1000, 800];
-
-  function yFor(val: number) {
-    const clamped = Math.max(minVal, Math.min(maxVal, val));
-    return plotBottom - ((clamped - minVal) / (maxVal - minVal)) * plotHeight;
-  }
-
-  const colCenters = [105, 198, 291, 384];
-  const barWidth = 48;
-
-  const demandPoints = weeks
-    .map((w, i) => `${colCenters[i]},${yFor(w.demand).toFixed(1)}`)
-    .join(" ");
-
+  const person = speakers[identity];
   return (
-    <div className={styles.convoChartCard}>
-      <div className={styles.convoCardHeader}>
-        <strong>Demand vs. capacity (next 4 weeks)</strong>
-        <span className={styles.convoCardSub}>Invoices / week</span>
+    <div
+      className={styles.speaker}
+      data-speaker={identity}
+      data-active={active}
+    >
+      <div className={styles.avatar}>
+        {identity === "jordan" ? (
+          <Image
+            alt=""
+            src="/images/marketing/jordan-malik.webp"
+            width={96}
+            height={96}
+            sizes="(max-width: 550px) 46px, 62px"
+          />
+        ) : (
+          <EkarvoVoiceMark />
+        )}
       </div>
-
-      <svg
-        viewBox="0 0 460 206"
-        className={styles.convoSvg}
-        role="img"
-        aria-label="Four-week demand versus capacity chart"
-      >
-        {yTicks.map((tick) => {
-          const y = yFor(tick);
-          return (
-            <g key={tick}>
-              <line
-                x1={44}
-                x2={444}
-                y1={y}
-                y2={y}
-                stroke="#E2EAE5"
-                strokeDasharray={tick === 1200 ? "3 3" : undefined}
-                strokeWidth={1}
-              />
-              <text
-                x={38}
-                y={y + 3.5}
-                textAnchor="end"
-                fill="#5A6E64"
-                fontSize={10}
-                fontWeight={550}
-              >
-                {tick.toLocaleString()}
-              </text>
-            </g>
-          );
-        })}
-
-        {weeks.map((week, i) => {
-          const cx = colCenters[i]!;
-          const x = cx - barWidth / 2;
-          const yBaseTop = yFor(week.base);
-          const baseH = plotBottom - yBaseTop;
-
-          const yReallocTop = yFor(week.base + week.realloc);
-          const reallocH = Math.max(0, yBaseTop - yReallocTop);
-
-          const yAutoTop = yFor(week.base + week.realloc + week.auto);
-          const autoH = Math.max(0, yReallocTop - yAutoTop);
-
-          const transitionStyle = reducedMotion
-            ? undefined
-            : { transition: "all 320ms cubic-bezier(0.22, 1, 0.36, 1)" };
-
-          return (
-            <g key={week.label}>
-              {/* Existing capacity */}
-              <rect
-                x={x}
-                y={yBaseTop}
-                width={barWidth}
-                height={baseH}
-                rx={week.realloc === 0 && week.auto === 0 ? 4 : 0}
-                fill="#0E5245"
-                style={transitionStyle}
-              />
-              {/* Reallocated qualified capacity */}
-              {week.realloc > 0 && (
-                <rect
-                  x={x}
-                  y={yReallocTop}
-                  width={barWidth}
-                  height={reallocH}
-                  rx={week.auto === 0 ? 4 : 0}
-                  fill="#7DC9A6"
-                  style={transitionStyle}
-                />
-              )}
-              {/* Automation-eligible */}
-              {week.auto > 0 && (
-                <rect
-                  x={x}
-                  y={yAutoTop}
-                  width={barWidth}
-                  height={autoH}
-                  rx={4}
-                  fill="#E5B976"
-                  stroke="#B88337"
-                  strokeWidth={1}
-                  strokeDasharray="3 2"
-                  style={transitionStyle}
-                />
-              )}
-              <text
-                x={cx}
-                y={188}
-                textAnchor="middle"
-                fill="#354B41"
-                fontSize={10.5}
-                fontWeight={i === 0 ? 700 : 550}
-              >
-                {week.label}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Demand Line */}
-        <polyline
-          fill="none"
-          stroke="#102F29"
-          strokeWidth={2.2}
-          points={demandPoints}
-        />
-        {weeks.map((week, i) => (
-          <g key={`pt-${week.label}`}>
-            <circle
-              cx={colCenters[i]}
-              cy={yFor(week.demand)}
-              r={4.2}
-              fill="#FFFFFF"
-              stroke="#102F29"
-              strokeWidth={2.2}
-            />
-          </g>
-        ))}
-      </svg>
-
-      <div className={styles.convoChartLegend}>
-        <span>
-          <i style={{ background: "#0E5245" }} /> Existing capacity
-        </span>
-        <span>
-          <i style={{ background: "#7DC9A6" }} /> Reallocated (+120)
-        </span>
-        <span>
-          <i
-            style={{
-              background: "#E5B976",
-              border: "1px dashed #B88337",
-            }}
-          />{" "}
-          Automation (+80)
-        </span>
-        <span>
-          <i
-            style={{
-              background: "#FFFFFF",
-              border: "2px solid #102F29",
-              borderRadius: "50%",
-            }}
-          />{" "}
-          Demand
-        </span>
+      <div className={styles.speakerIdentity}>
+        <strong>{person.name}</strong>
+        <span>{person.role}</span>
       </div>
     </div>
   );
+});
+
+function RecordedWaveform({
+  peaks,
+  progress,
+}: {
+  peaks: number[];
+  progress: number;
+}) {
+  const clip = useId();
+  const path = useMemo(
+    () =>
+      peaks
+        .map((peak, index) => {
+          const height = Math.max(1.2, 20 * Math.sqrt(peak));
+          return `M ${index * 3 + 1.5} ${24 - height} v ${height * 2}`;
+        })
+        .join(" "),
+    [peaks],
+  );
+  const width = peaks.length * 3;
+  return (
+    <svg
+      className={styles.wave}
+      aria-hidden="true"
+      viewBox={`0 0 ${width} 48`}
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <clipPath id={clip}>
+          <rect width={width * progress} height="48" />
+        </clipPath>
+      </defs>
+      <path d={path} stroke="#46685C" strokeWidth="1.6" />
+      <path
+        d={path}
+        stroke="#A5E2C4"
+        strokeWidth="1.6"
+        clipPath={`url(#${clip})`}
+      />
+      <line
+        x1={width * progress}
+        x2={width * progress}
+        y1="0"
+        y2="48"
+        stroke="#D6E9D2"
+        strokeWidth="1"
+      />
+    </svg>
+  );
 }
+
+const PlanningBoard = memo(function PlanningBoard({
+  stage,
+  assumptionsOpen,
+  onToggleAssumptions,
+}: {
+  stage: DecisionStage;
+  assumptionsOpen: boolean;
+  onToggleAssumptions: () => void;
+}) {
+  const snapshot = deriveAnalysisSnapshot(stage);
+  const decision = decisions[stage];
+  const assumptionsId = useId();
+  const segments = [
+    { label: "Current team", value: snapshot.base, tone: "base" },
+    {
+      label: "Qualified transfer",
+      value: snapshot.reallocated,
+      tone: "reallocation",
+    },
+    {
+      label: "Eligible routing",
+      value: snapshot.automated,
+      tone: "automation",
+    },
+    { label: "Uncovered requests", value: snapshot.remaining, tone: "gap" },
+  ];
+
+  return (
+    <section
+      className={styles.planning}
+      aria-label="Capacity decision board"
+      data-stage={stage}
+    >
+      <div className={styles.boardTop}>
+        <span>
+          <i aria-hidden="true" /> Capacity plan
+        </span>
+        <span>Next week</span>
+      </div>
+      <div className={styles.boardBody}>
+        <h3>{decision.headline}</h3>
+        <p className={styles.boardDetail}>{decision.detail}</p>
+        <div className={styles.meterLabel}>
+          <span>
+            <b>{number.format(snapshot.covered)}</b> covered
+          </span>
+          <span>
+            <b>{number.format(snapshot.demand)}</b> requested
+          </span>
+        </div>
+        <div className={styles.meter} aria-hidden="true">
+          {segments.map(({ tone, value }) => (
+            <span
+              key={tone}
+              data-tone={tone}
+              style={
+                {
+                  "--segment-width": value / snapshot.demand,
+                  "--segment-start":
+                    segments
+                      .slice(
+                        0,
+                        segments.findIndex((item) => item.tone === tone),
+                      )
+                      .reduce((total, item) => total + item.value, 0) /
+                    snapshot.demand,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+        <svg
+          className={styles.conduits}
+          aria-hidden="true"
+          viewBox="0 0 600 28"
+          preserveAspectRatio="none"
+        >
+          <path
+            data-tone="base"
+            data-linked="true"
+            pathLength="1"
+            d="M100 28 V24 Q100 13 115 13 H235 Q250 13 250 3 V0"
+          />
+          <path
+            data-tone="reallocation"
+            data-linked={snapshot.reallocated > 0}
+            pathLength="1"
+            d="M300 28 V25 Q300 15 315 15 H515 Q530 15 530 4 V0"
+          />
+          <path
+            data-tone="automation"
+            data-linked={snapshot.automated > 0}
+            pathLength="1"
+            d="M500 28 V25 Q500 20 512 20 H569 Q580 20 580 7 V0"
+          />
+        </svg>
+        <div className={styles.planSources}>
+          <div className={styles.source} data-tone="base" data-lifted="true">
+            <span>
+              <i aria-hidden="true" /> Current team
+            </span>
+            <b>{number.format(snapshot.base)}</b>
+            <small>Existing commitments</small>
+          </div>
+          <div
+            className={styles.source}
+            data-tone="reallocation"
+            data-lifted={snapshot.reallocated > 0}
+          >
+            <span>
+              <i aria-hidden="true" /> Qualified transfer
+            </span>
+            <b>{snapshot.reallocated ? `+${snapshot.reallocated}` : "—"}</b>
+            <small>
+              {snapshot.reallocated
+                ? "Source queue protected"
+                : "Staffing availability"}
+            </small>
+          </div>
+          <div
+            className={styles.source}
+            data-tone="automation"
+            data-lifted={snapshot.automated > 0}
+          >
+            <span>
+              <i aria-hidden="true" /> Eligible routing
+            </span>
+            <b>{snapshot.automated ? `+${snapshot.automated}` : "—"}</b>
+            <small>
+              {snapshot.automated ? "Approval required" : "Check eligibility"}
+            </small>
+          </div>
+        </div>
+        <div className={styles.approval}>
+          <div>
+            <ArrowDownRight size={17} aria-hidden="true" />
+            <span>
+              {snapshot.remaining
+                ? `${snapshot.remaining} requests still uncovered`
+                : "Proposed plan · approval pending"}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-expanded={assumptionsOpen}
+            aria-controls={assumptionsId}
+            onClick={onToggleAssumptions}
+          >
+            Review assumptions <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <div
+          id={assumptionsId}
+          hidden={!assumptionsOpen}
+          className={styles.assumptions}
+        >
+          <strong>Before you approve</strong>
+          <ul>
+            <li>
+              Confirm the transfer leaves enough qualified time in the source
+              queue.
+            </li>
+            <li>
+              Confirm that only the 80 eligible requests go through automated
+              routing.
+            </li>
+            <li>Have the operations lead approve the revised plan.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+});
 
 export function ConversationalIntelligence({
   forcedTimeMs,
@@ -267,781 +305,200 @@ export function ConversationalIntelligence({
   forcedTimeMs?: number;
   forcedReducedMotion?: boolean;
 }) {
-  const prefersReduced = useReducedMotion();
-  const reducedMotion = Boolean(forcedReducedMotion || prefersReduced);
-
+  const playback = useConversationRecording(forcedTimeMs);
   const [muted, setMuted] = useState(false);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
-  const [analysisTab, setAnalysisTab] = useState<
-    "analysis" | "queues" | "interventions" | "approval"
-  >("analysis");
-  const playback = useConversationRecording(forcedTimeMs);
-  const {
-    currentTimeMs,
-    timeline,
-    playing,
-    loading,
-    unavailable,
-    playbackRate,
-    cycleSpeed,
-    bars,
-  } = playback;
-  const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
-  const analysisId = useId();
-
-  const snapshot = useMemo(
-    () => deriveAnalysisSnapshot(currentTimeMs, timeline.slots),
-    [currentTimeMs, timeline.slots],
+  const toggleAssumptions = useCallback(
+    () => setAssumptionsOpen((value) => !value),
+    [],
   );
-  const activeSlot = timeline.slots[snapshot.activeTurnIndex]!;
+  const { currentTimeMs, timeline, playing, loading, unavailable } = playback;
+  const active = findConversationSlot(currentTimeMs, timeline.slots);
+  const gap = currentTimeMs >= active.audioEndMs;
+  const timeLabel = formatClock(currentTimeMs);
+  const durationLabel = formatClock(timeline.totalDurationMs);
+  const status = unavailable
+    ? "Recording unavailable. Read the transcript below."
+    : loading && playing
+      ? "Buffering recording…"
+      : playing && gap
+        ? active.turn.speaker === "jordan"
+          ? "Checking the plan in this recording"
+          : "Brief pause"
+        : playing
+          ? `${speakers[active.turn.speaker].name} speaking`
+          : "Recorded conversation";
+  const activeSpeaker =
+    playing && !loading && !gap ? active.turn.speaker : undefined;
 
-  // Stage quick-jump targets derived directly from the real audio manifest timeline
-  const stageMarkers = useMemo(() => {
-    const s = timeline.slots;
-    const turn3 = s[3];
-    const reallocateMs = turn3
-      ? Math.round(turn3.startMs + turn3.durationMs * 0.43)
-      : 0;
-    const automateMs = turn3
-      ? Math.round(turn3.startMs + turn3.durationMs * 0.62)
-      : 0;
-    return [
-      { label: "Ask", timeMs: s[0]?.startMs ?? 0, active: snapshot.activeTurnIndex === 0 },
-      {
-        label: "Constraint",
-        timeMs: s[1]?.startMs ?? 0,
-        active: snapshot.activeTurnIndex === 1 || snapshot.activeTurnIndex === 2,
-      },
-      {
-        label: "Reallocate",
-        timeMs: reallocateMs,
-        active:
-          snapshot.activeTurnIndex === 3 &&
-          snapshot.reallocated > 0 &&
-          snapshot.automated === 0,
-      },
-      {
-        label: "Automate",
-        timeMs: automateMs,
-        active:
-          (snapshot.activeTurnIndex === 3 && snapshot.automated > 0) ||
-          snapshot.activeTurnIndex === 4 ||
-          snapshot.activeTurnIndex === 5,
-      },
-      {
-        label: "Combined plan",
-        timeMs: s[7]?.startMs ?? timeline.totalDurationMs,
-        active: snapshot.activeTurnIndex >= 6,
-      },
-    ];
-  }, [timeline.slots, timeline.totalDurationMs, snapshot]);
-
-  // Smooth scroll inside the transcript container only (never page scroll)
-  useEffect(() => {
-    const transcript = transcriptContainerRef.current;
-    if (!playing || !transcript) return;
-    if (typeof transcript.scrollTo === "function") {
-      transcript.scrollTo({
-        top: transcript.scrollHeight,
-        behavior: reducedMotion ? "auto" : "smooth",
-      });
-    } else {
-      transcript.scrollTop = transcript.scrollHeight;
-    }
-  }, [
-    playing,
-    snapshot.activeTurnIndex,
-    snapshot.isThinkingPause,
-    reducedMotion,
-  ]);
-
-  function handleTogglePlay() {
-    if (playing) {
-      playback.pause();
-      return;
-    }
-    setAssumptionsOpen(false);
-    playback.play();
-  }
-
-  function handleRestart() {
-    setAssumptionsOpen(false);
-    playback.play(true);
-  }
-
-  const visibleTurns = useMemo(() => {
-    const upto = Math.max(1, snapshot.activeTurnIndex + 1);
-    return CONVERSATION_TURNS.slice(0, upto);
-  }, [snapshot.activeTurnIndex]);
-
-  const totalCovered =
-    snapshot.baseCapacity + snapshot.reallocated + snapshot.automated;
-  const jordanSpeaking =
-    activeSlot.turn.speaker === "jordan" && !snapshot.isThinkingPause;
-  const ekarvoSpeaking =
-    activeSlot.turn.speaker === "ekarvo" && !snapshot.isThinkingPause;
-
-  const invoiceMatchingRisk =
-    snapshot.uncoveredGap > 0
-      ? snapshot.highlightManualRisk
-        ? "80 at risk"
-        : `${snapshot.uncoveredGap} short`
-      : "Approval pending";
+  const stageMarkers = useMemo(
+    () =>
+      stageKeys.map((key) => ({
+        key,
+        timeMs: timeline.slots.find(({ turn }) => turn.stage === key)!.startMs,
+      })),
+    [timeline.slots],
+  );
 
   return (
-    <div className={styles.convoShell}>
-      <audio
-        ref={playback.audioRef}
-        src={playback.audioUrl}
-        muted={muted}
-        preload="none"
-        onError={playback.fail}
-        onWaiting={playback.onWaiting}
-        onPlaying={playback.onPlaying}
-        onEnded={playback.onEnded}
-      />
-
-      <div data-conversation-intro className={styles.convoIntro}>
-        <div>
-          <p className={styles.eyebrow}>Ekarvo products · Voice &amp; planning</p>
-          <h2>Ask your operation a question.</h2>
-        </div>
-        <div className={styles.convoIntroRight}>
-          <p>
-            A real conversation with Ekarvo that understands your operation,
-            analyzes constraints and recommends a clear plan.
-          </p>
-          <span className={styles.convoDurationPill}>
-            <span className={styles.convoLiveDot} aria-hidden="true" />
-            Recorded example · {formatClock(timeline.totalDurationMs)}
-          </span>
-        </div>
-      </div>
-
-      {/* Showpiece Voice Console & Live Operational Analysis */}
+    <div
+      className={styles.exhibit}
+      data-reduced={forcedReducedMotion || undefined}
+    >
+      <header data-conversation-intro className={styles.intro}>
+        <h2>
+          Ask your operation
+          <br className={styles.introBreak} /> a question.
+        </h2>
+        <p>
+          Listen as an operations lead checks whether his team can take on more
+          work. Follow the plan as the conversation changes it.
+        </p>
+      </header>
       <section
         aria-label="Conversational intelligence planning workspace"
-        className={`ek-convo-layout ${styles.convoBoard}`}
+        className={styles.workspace}
       >
-        {/* LEFT: Dark Forest Voice Console */}
-        <div className={styles.convoLeft}>
-          {/* Console Header */}
-          <div className={styles.convoConsoleTop}>
-            <div>
-              <strong>In conversation with Ekarvo</strong>
-              <span>Operations planning · Invoice processing</span>
-            </div>
-            <span className={styles.convoBadge}>
-              <i aria-hidden="true" /> Recorded example
+        <div className={styles.studio}>
+          <audio
+            ref={playback.audioRef}
+            src={playback.audioUrl}
+            preload="none"
+            muted={muted}
+            onError={playback.fail}
+            onWaiting={playback.onWaiting}
+            onPlaying={playback.onPlaying}
+            onPause={playback.onPause}
+            onEnded={playback.onEnded}
+          />
+          <noscript>
+            <audio
+              aria-label="Recorded conversation"
+              src={playback.audioUrl}
+              preload="none"
+              controls
+            />
+          </noscript>
+          <div className={styles.playerStatus}>
+            <span role="status">{status}</span>
+            <span className={styles.time} aria-hidden="true">
+              {timeLabel} / {durationLabel}
             </span>
           </div>
-
-          {/* Distinct Speaker Identities */}
-          <div className={styles.convoSpeakers}>
-            <div
-              className={styles.convoSpeakerCard}
-              data-active={jordanSpeaking && playing}
-              data-speaker="jordan"
-            >
-              <span className={styles.convoAvatar} data-speaker="jordan">
-                JM
-              </span>
-              <div>
-                <strong>Jordan</strong>
-                <span>Operations Lead</span>
-              </div>
-            </div>
-
-            <div
-              className={styles.convoSpeakerCard}
-              data-active={ekarvoSpeaking && playing}
-              data-speaker="ekarvo"
-            >
-              <span className={styles.convoAvatar} data-speaker="ekarvo">
-                <Sparkles size={15} aria-hidden="true" />
-              </span>
-              <div>
-                <strong>Ekarvo</strong>
-                <span>Operating Intelligence</span>
-              </div>
-            </div>
+          <div className={styles.speakers}>
+            <Speaker identity="jordan" active={activeSpeaker === "jordan"} />
+            <Speaker identity="ekarvo" active={activeSpeaker === "ekarvo"} />
           </div>
-
-          {/* High-Resolution Audio-Reactive Equalizer */}
-          <div className={styles.convoWaveBox}>
-            <div className={styles.convoWaveMeta}>
-              <span
-                aria-live="polite"
-                style={{
-                  color: snapshot.isThinkingPause ? "#F2D5A9" : "#8FE2C4",
-                }}
-              >
-                {unavailable
-                  ? "Audio unavailable · transcript below"
-                  : loading && playing
-                    ? "Buffering recording…"
-                    : playing && snapshot.isThinkingPause
-                      ? "Analyzing capacity & rules…"
-                      : playing
-                        ? `${activeSlot.turn.speakerName} speaking`
-                        : "Conversation playback"}
-              </span>
-              <span className={styles.convoClock}>
-                {formatClock(currentTimeMs)} /{" "}
-                {formatClock(timeline.totalDurationMs)}
-              </span>
-            </div>
-
-            <div aria-hidden="true" className={styles.convoBars}>
-              {bars.map((amp, i) => (
-                <span
-                  key={i}
-                  style={{
-                    transform: `scaleY(${amp})`,
-                    background: snapshot.isThinkingPause
-                      ? "#BD9254"
-                      : activeSlot.turn.speaker === "jordan"
-                        ? "#E8C48B"
-                        : "#8FE2C4",
-                    transition: reducedMotion
-                      ? undefined
-                      : "transform 95ms linear, background-color 220ms ease",
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Stage Quick-Jump Pills */}
-            <div
-              className={styles.convoStagePills}
-              role="group"
-              aria-label="Jump to conversation stage"
-            >
-              {stageMarkers.map((stage) => (
-                <button
-                  key={stage.label}
-                  type="button"
-                  data-active={stage.active}
-                  onClick={() => playback.seek(stage.timeMs)}
-                >
-                  {stage.label}
-                </button>
-              ))}
-            </div>
+          <div className={styles.caption} data-speaker={active.turn.speaker}>
+            <span>{speakers[active.turn.speaker].name}</span>
+            <p>{active.turn.text}</p>
           </div>
-
-          {/* Progressive Transcript Thread */}
-          <div
-            ref={transcriptContainerRef}
-            aria-label="Conversation transcript"
-            className={styles.convoTranscript}
-          >
-            {visibleTurns.map((turn, i) => {
-              const isCurrent = i === snapshot.activeTurnIndex;
-              const isEkarvo = turn.speaker === "ekarvo";
-              const slot = timeline.slots[i]!;
-              return (
-                <button
-                  key={turn.id}
-                  type="button"
-                  onClick={() => playback.seek(slot.startMs)}
-                  aria-current={isCurrent ? "step" : undefined}
-                  className={styles.convoTurnBtn}
-                  data-current={isCurrent}
-                  data-speaker={turn.speaker}
-                >
-                  <div className={styles.convoTurnHead}>
-                    <strong style={{ color: isEkarvo ? "#8FE2C4" : "#E8C48B" }}>
-                      {turn.speakerName} · {turn.speakerRole}
-                    </strong>
-                    <span>{formatClock(slot.startMs)}</span>
-                  </div>
-                  <span className={styles.convoTurnBody}>{turn.text}</span>
-                </button>
-              );
-            })}
-
-            {playing && snapshot.isThinkingPause && (
-              <div className={styles.convoThinkingPill} role="status">
-                Analyzing capacity &amp; rules…
-              </div>
-            )}
-          </div>
-
-          {/* Scrubber + Transport Controls */}
-          <div className={styles.convoTransport}>
-            <label className={styles.convoScrubLabel}>
-              <span className="sr-only">Seek conversation playback</span>
-              <input
-                type="range"
-                min={0}
-                max={timeline.totalDurationMs}
-                value={Math.round(currentTimeMs)}
-                onChange={(e) => playback.seek(Number(e.target.value))}
-                className={styles.convoScrubber}
+          <div className={styles.transport}>
+            <div className={styles.scrubber}>
+              <RecordedWaveform
+                peaks={playback.peaks}
+                progress={currentTimeMs / timeline.totalDurationMs}
               />
-            </label>
-
-            <div className={styles.convoControlsRow}>
-              <div className={styles.convoControlBtns}>
-                <button
-                  type="button"
-                  onClick={handleTogglePlay}
-                  aria-label={
-                    playing ? "Pause conversation" : "Play conversation"
+              <label>
+                <span className="sr-only">Seek conversation playback</span>
+                <input
+                  type="range"
+                  min="0"
+                  max={timeline.totalDurationMs}
+                  step="1"
+                  value={Math.round(currentTimeMs)}
+                  aria-valuetext={`${timeLabel} of ${durationLabel}`}
+                  onChange={(event) =>
+                    playback.seek(Number(event.target.value))
                   }
-                  className={styles.convoPlayBtn}
-                >
-                  {playing ? (
-                    <Pause size={15} aria-hidden="true" />
-                  ) : (
-                    <Play size={15} aria-hidden="true" />
-                  )}
-                  <span>{playing ? "Pause" : "Play"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleRestart}
-                  aria-label="Restart conversation"
-                  className={styles.convoIconBtn}
-                >
-                  <RotateCcw size={15} aria-hidden="true" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={cycleSpeed}
-                  aria-label={`Playback speed ${playbackRate}x`}
-                  className={styles.convoSpeedBtn}
-                >
-                  {playbackRate}×
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setMuted((m) => !m)}
-                  aria-label={muted ? "Unmute audio" : "Mute audio"}
-                  aria-pressed={muted}
-                  className={styles.convoIconBtn}
-                >
-                  {muted ? (
-                    <VolumeX size={15} aria-hidden="true" />
-                  ) : (
-                    <Volume2 size={15} aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-              <span className={styles.convoHint}>Click any message to jump</span>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT: Light Operational Analysis Pane */}
-        <div className={styles.convoRight}>
-          {/* 4-Tab Header */}
-          <div className={styles.convoRightHeader}>
-            <div
-              role="tablist"
-              aria-label="Conversation analysis views"
-              className={styles.convoTabList}
-            >
-              {analysisViews.map(([id, label], index) => {
-                const active = analysisTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    id={`${analysisId}-${id}`}
-                    aria-controls={`${analysisId}-panel`}
-                    aria-selected={active}
-                    tabIndex={active ? 0 : -1}
-                    onClick={() => setAnalysisTab(id)}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key !== "ArrowRight" &&
-                        event.key !== "ArrowLeft"
-                      )
-                        return;
-                      event.preventDefault();
-                      const next =
-                        (index +
-                          (event.key === "ArrowRight" ? 1 : -1) +
-                          analysisViews.length) %
-                        analysisViews.length;
-                      setAnalysisTab(analysisViews[next]![0]);
-                      event.currentTarget.parentElement
-                        ?.querySelectorAll("button")
-                        [next]?.focus();
-                    }}
-                    className={styles.convoTabBtn}
-                    data-active={active}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId={
-                          reducedMotion ? undefined : "convo-analysis-tab-pill"
-                        }
-                        className={styles.convoTabIndicator}
-                        transition={{ duration: 0.2 }}
-                      />
-                    )}
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <span
-              aria-live="polite"
-              className={styles.convoStatusPill}
-              data-ready={snapshot.uncoveredGap === 0}
-            >
-              {snapshot.uncoveredGap === 0
-                ? "1,200 planned · Approval pending"
-                : `${snapshot.uncoveredGap} invoices short`}
-            </span>
-          </div>
-
-          {/* 4 KPI Summary Strip */}
-          <div className={styles.analysisKPIs}>
-            <div className={styles.convoKpiCard}>
-              <span>Weekly demand</span>
-              <strong>1,200</strong>
-              <small style={{ color: "#0B6158" }}>+20% vs. 1,000</small>
-            </div>
-            <div className={styles.convoKpiCard}>
-              <span>Available capacity</span>
-              <strong>1,000</strong>
-              <small>Qualified baseline</small>
-            </div>
-            <div className={styles.convoKpiCard}>
-              <span>Added cover</span>
-              <strong style={{ color: "#0B6158" }}>
-                +{snapshot.reallocated + snapshot.automated}
-              </strong>
-              <small>
-                {snapshot.reallocated > 0 ? `+${snapshot.reallocated} staff` : "Evaluating"}
-                {snapshot.automated > 0 ? ` · +${snapshot.automated} Drive` : ""}
-              </small>
-            </div>
-            <div
-              className={styles.convoKpiCard}
-              data-alert={snapshot.uncoveredGap > 0}
-            >
-              <span>At risk</span>
-              <strong
-                style={{
-                  color: snapshot.uncoveredGap === 0 ? "#0B6158" : "#8A4F0B",
-                }}
-              >
-                {snapshot.uncoveredGap}
-              </strong>
-              <small>
-                {snapshot.uncoveredGap === 0
-                  ? "Covered in plan"
-                  : "Requires action"}
-              </small>
-            </div>
-          </div>
-
-          {/* Tab Panel Content */}
-          <div
-            role="tabpanel"
-            id={`${analysisId}-panel`}
-            aria-labelledby={`${analysisId}-${analysisTab}`}
-          >
-            {analysisTab === "analysis" && (
-              <div className={styles.convoAnalysisGrid}>
-                <MultiWeekCapacitySvg
-                  snapshot={snapshot}
-                  reducedMotion={reducedMotion}
                 />
-
-                {/* Service risk by queue */}
-                <div className={styles.convoQueueCard}>
-                  <div className={styles.convoCardHeader}>
-                    <strong>Service risk by queue</strong>
-                    <span className={styles.convoCardSub}>Next week</span>
-                  </div>
-                  <div className={styles.convoQueueTable}>
-                    <div className={styles.convoQueueHead}>
-                      <span>Work queue</span>
-                      <span>Demand</span>
-                      <span>Plan</span>
-                      <span>Status</span>
-                    </div>
-                    {(
-                      [
-                        [
-                          "Invoice matching",
-                          "1,200",
-                          totalCovered.toLocaleString(),
-                          invoiceMatchingRisk,
-                          snapshot.uncoveredGap > 0,
-                        ],
-                        ["Payment posting", "180", "180", "On track", false],
-                        ["Vendor setup", "96", "96", "On track", false],
-                        ["Exceptions review", "64", "64", "On track", false],
-                      ] as const
-                    ).map(([q, dem, cap, st, warn]) => (
-                      <div key={q} className={styles.convoQueueRow}>
-                        <strong>{q}</strong>
-                        <span>{dem}</span>
-                        <span>{cap}</span>
-                        <em data-warn={warn}>{st}</em>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {analysisTab === "queues" && (
-              <div className={styles.convoPanelCard}>
-                <strong>Demand and planned capacity by queue</strong>
-                <div className={styles.convoQueueList}>
-                  {(
-                    [
-                      [
-                        "Invoice matching",
-                        `1,200 demand / ${totalCovered.toLocaleString()} planned`,
-                        snapshot.uncoveredGap === 0
-                          ? "Approval pending"
-                          : `${snapshot.uncoveredGap} at risk`,
-                        snapshot.uncoveredGap > 0,
-                      ],
-                      [
-                        "Payment posting",
-                        "180 demand / 180 planned",
-                        "Commitments preserved",
-                        false,
-                      ],
-                      [
-                        "Vendor setup",
-                        "96 demand / 96 planned",
-                        "Commitments preserved",
-                        false,
-                      ],
-                      [
-                        "Exceptions review",
-                        "64 demand / 64 planned",
-                        "Commitments preserved",
-                        false,
-                      ],
-                    ] as const
-                  ).map(([q, cap, st, warn]) => (
-                    <div key={q} className={styles.convoListRow}>
-                      <strong>{q}</strong>
-                      <span>{cap}</span>
-                      <em data-warn={warn}>{st}</em>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {analysisTab === "interventions" && (
-              <div className={styles.convoPanelCard}>
-                <strong>Combined recommendation breakdown</strong>
-                <div className={styles.convoInterventionGrid}>
-                  <div className={styles.convoInterventionItem} data-active={snapshot.reallocated > 0}>
-                    <UsersRound size={17} aria-hidden="true" />
-                    <div>
-                      <strong>Reallocate qualified capacity (+120 invoices)</strong>
-                      <p>
-                        Confirm transferring qualified AP reviewers preserves existing
-                        commitments in payment posting, vendor setup, and exceptions review.
-                      </p>
-                    </div>
-                  </div>
-                  <div className={styles.convoInterventionItem} data-active={snapshot.automated > 0}>
-                    <Zap size={17} aria-hidden="true" />
-                    <div>
-                      <strong>Automate eligible work (+80 invoices)</strong>
-                      <p>
-                        Route clean PO-matched invoices through Drive straight-through
-                        matching; hold unlisted charges for authorized human review.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {analysisTab === "approval" && (
-              <div className={styles.convoPanelCard}>
-                <strong>Proposed delivery plan verification</strong>
-                <div className={styles.convoApprovalSummary}>
-                  <div className={styles.convoApprovalLine}>
-                    <Layers3 size={16} aria-hidden="true" />
-                    <span>
-                      <strong>{totalCovered.toLocaleString()} of 1,200 invoices</strong>{" "}
-                      covered in the current plan ({snapshot.baseCapacity.toLocaleString()} +{" "}
-                      {snapshot.reallocated} + {snapshot.automated}).
-                    </span>
-                  </div>
-                  <div className={styles.convoApprovalLine}>
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                    <span>
-                      Verify donor queue commitments before authorizing capacity transfer.
-                    </span>
-                  </div>
-                  <div className={styles.convoApprovalLine}>
-                    <ShieldCheck size={16} aria-hidden="true" />
-                    <span>
-                      Hold posting for any unlisted freight charges until an authorized
-                      controller reviews.
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
+              </label>
+            </div>
+            <div className={styles.controls}>
+              <button
+                type="button"
+                className={styles.play}
+                aria-label={
+                  playing ? "Pause conversation" : "Play conversation"
+                }
+                onClick={() => (playing ? playback.pause() : playback.play())}
+              >
+                {playing ? (
+                  <Pause size={17} aria-hidden="true" />
+                ) : (
+                  <Play size={17} aria-hidden="true" />
+                )}
+                {playing ? "Pause" : "Play"}
+              </button>
+              <button
+                type="button"
+                aria-label="Restart conversation"
+                onClick={() => playback.play(true)}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={`Playback speed ${playback.playbackRate} times. Change speed`}
+                onClick={playback.cycleSpeed}
+              >
+                {playback.playbackRate}×
+              </button>
+              <button
+                type="button"
+                aria-label={muted ? "Unmute conversation" : "Mute conversation"}
+                onClick={() => setMuted((value) => !value)}
+              >
+                {muted ? (
+                  <VolumeX size={17} aria-hidden="true" />
+                ) : (
+                  <Volume2 size={17} aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
-
-          {/* Synchronized Proposed Delivery Plan + Interventions & Approval Requirements */}
-          <div className={`ek-split-2 ${styles.convoBottomGrid}`}>
-            <motion.div
-              layout={!reducedMotion}
-              className={styles.convoPlanCard}
-            >
-              <div className={styles.convoCardHeader}>
-                <strong>Proposed delivery plan</strong>
-                <span className={styles.convoPlanTotal}>
-                  {totalCovered.toLocaleString()} invoices
-                </span>
-              </div>
-              <div className={styles.convoStackedBar} aria-hidden="true">
-                <i style={{ width: `${(100 * snapshot.baseCapacity) / 1200}%`, background: "#0E5245" }} />
-                <i style={{ width: `${(100 * snapshot.reallocated) / 1200}%`, background: "#7DC9A6" }} />
-                <i style={{ width: `${(100 * snapshot.automated) / 1200}%`, background: "#E5B976" }} />
-              </div>
-              <div className={styles.convoPlanRows}>
-                <div>
-                  <span>
-                    <i style={{ background: "#0E5245" }} /> Existing capacity
-                  </span>
-                  <strong>{snapshot.baseCapacity.toLocaleString()}</strong>
-                </div>
-                <div>
-                  <span>
-                    <i style={{ background: "#7DC9A6" }} /> Reallocation
-                  </span>
-                  <strong>{snapshot.reallocated}</strong>
-                </div>
-                <div>
-                  <span>
-                    <i style={{ background: "#E5B976" }} /> Automation (eligible)
-                  </span>
-                  <strong>{snapshot.automated}</strong>
-                </div>
-              </div>
-              <p className={styles.convoConstraintNote} data-warn={snapshot.highlightManualRisk}>
-                {snapshot.constraintCopy}
-              </p>
-            </motion.div>
-
-            <motion.div
-              layout={!reducedMotion}
-              className={styles.convoInterventionCard}
-              data-combined={snapshot.showCombinedPlan}
-            >
-              <strong>Interventions &amp; Approval Requirements</strong>
-              <div className={styles.convoEquationRows}>
-                <div>
-                  <span>1. Move qualified staff capacity</span>
-                  <strong style={{ color: "#0B5E54" }}>
-                    {snapshot.reallocated > 0 ? "+120 inv." : "Available"}
-                  </strong>
-                </div>
-                <div>
-                  <span>2. Drive automated PO matching</span>
-                  <strong
-                    style={{
-                      color: snapshot.automated > 0 ? "#0B5E54" : "#7B5624",
-                    }}
+          <details className={styles.transcript}>
+            <summary>
+              Full transcript <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <ol>
+              {timeline.slots.map((slot) => (
+                <li key={slot.turn.id} data-current={slot === active}>
+                  <button
+                    type="button"
+                    onClick={() => playback.seek(slot.startMs)}
+                    aria-current={slot === active ? "step" : undefined}
                   >
-                    {snapshot.automated > 0
-                      ? "+80 inv."
-                      : snapshot.highlightManualRisk
-                        ? "Omitted (−80)"
-                        : "80 eligible"}
-                  </strong>
-                </div>
-                <div className={styles.convoEquationTotal}>
-                  <span>Plan equation</span>
-                  <span>
-                    {snapshot.baseCapacity.toLocaleString()} +{" "}
-                    {snapshot.reallocated} + {snapshot.automated} ={" "}
-                    {totalCovered.toLocaleString()}
-                  </span>
-                </div>
-              </div>
-              <ul className={styles.convoOutcomeChecks}>
-                <li>
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  Source queue commitments preserved
+                    <span className={styles.time}>
+                      {formatClock(slot.startMs)}
+                    </span>
+                    <span>
+                      <b>{speakers[slot.turn.speaker].name}</b>
+                      <span>{slot.turn.text}</span>
+                    </span>
+                  </button>
                 </li>
-                <li>
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  80 automated matches conditional on eligibility
-                </li>
-                <li>
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  Exceptions held within approved parameters
-                </li>
-              </ul>
-            </motion.div>
-          </div>
-
-          {/* Approval Boundary Bar */}
-          <div className={styles.convoBoundaryBar}>
-            <div className={styles.convoBoundaryText}>
-              {snapshot.reviewReady ? (
-                <CheckCircle2 size={17} color="#0E796E" aria-hidden="true" />
-              ) : (
-                <ShieldCheck size={17} color="#176B61" aria-hidden="true" />
-              )}
-              <span>
-                <strong>Approval boundary:</strong> Confirm source queue
-                commitments, purchase order match and exception review before
-                approving the plan.
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setAssumptionsOpen((o) => !o)}
-              aria-expanded={assumptionsOpen}
-              className={styles.convoAssumptionsBtn}
-              data-ready={snapshot.reviewReady}
-            >
-              Review assumptions
-            </button>
-          </div>
-
-          {assumptionsOpen && (
-            <div className={styles.convoChecklistDrawer}>
-              <div>
-                <strong>Assumptions &amp; Approval Checklist Before Commit</strong>
-                <span>1,000 + 120 + 80 = 1,200</span>
-              </div>
-              <div>
-                • Qualified transfer (+120): Source queues retain the staffing
-                needed to meet their commitments.
-              </div>
-              <div>
-                • Drive automation (+80): Only eligible invoices with matching
-                purchase orders enter the matching workflow.
-              </div>
-              <div>
-                • Exception hold: Unlisted charges stay on hold for authorized
-                review before posting.
-              </div>
-            </div>
-          )}
+              ))}
+            </ol>
+          </details>
         </div>
+        <nav className={styles.chapters} aria-label="Conversation chapters">
+          {stageMarkers.map(({ key, timeMs }) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={active.turn.stage === key ? "step" : undefined}
+              onClick={() => playback.seek(timeMs)}
+            >
+              <i aria-hidden="true" /> {decisions[key].label}
+            </button>
+          ))}
+        </nav>
+        <PlanningBoard
+          stage={active.turn.stage}
+          assumptionsOpen={assumptionsOpen}
+          onToggleAssumptions={toggleAssumptions}
+        />
       </section>
     </div>
   );

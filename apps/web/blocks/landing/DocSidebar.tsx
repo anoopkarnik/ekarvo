@@ -22,7 +22,7 @@ const DocSidebar = (): ReactElement => {
     const docCategories = Array.from(new Set(documentation.docs.map(doc => doc.Type)));
 
     return (
-        <Sidebar>
+        <Sidebar role="navigation" aria-label={t("docs.documentation")}>
             <SidebarHeader className='p-4 border-b border-border/50'>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -54,15 +54,18 @@ const DocSidebar = (): ReactElement => {
                             <SidebarGroup key={category}>
                                 <SidebarGroupLabel>{category}</SidebarGroupLabel>
                                 <SidebarMenu>
-
-                                    {categoryDocs.map((doc) => (
-                                        <SidebarMenuButton asChild tooltip={doc.Name} key={doc.id}
-                                            className={cn("cursor-pointer text-sm", pathname === "/landing/doc/" + doc.slug && "bg-sidebar-accent")}>
-
-                                            <Link href={"/landing/doc/" + doc.slug} aria-current={pathname === "/landing/doc/" + doc.slug ? "page" : undefined} onClick={() => setOpenMobile(false)}>{doc.Name}</Link>
-
-                                        </SidebarMenuButton>
-                                    ))}
+                                    {categoryDocs.map((doc) => {
+                                        const href = "/landing/doc/" + doc.slug;
+                                        const isCurrent = pathname === href;
+                                        return (
+                                            <SidebarMenuItem key={doc.id}>
+                                                <SidebarMenuButton asChild tooltip={doc.Name}
+                                                    className={cn("cursor-pointer text-sm", isCurrent && "bg-sidebar-accent")}>
+                                                    <Link href={href} aria-current={isCurrent ? "page" : undefined} onClick={() => setOpenMobile(false)}>{doc.Name}</Link>
+                                                </SidebarMenuButton>
+                                            </SidebarMenuItem>
+                                        );
+                                    })}
                                 </SidebarMenu>
                             </SidebarGroup>
                         ) : null; // Don't render category if it has no docs

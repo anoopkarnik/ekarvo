@@ -46,61 +46,50 @@ describe("Ekarvo customer-facing product and platform visuals", () => {
 
   it("drives Jordan & Ekarvo conversation timeline, playback controls and Review assumptions", () => {
     render(<ConversationalIntelligence forcedReducedMotion />);
-    expect(screen.getByText(/Hey, can we take on another two hundred invoices/)).toBeVisible();
-    expect(screen.getByText(/Demand vs\. capacity \(next 4 weeks\)/)).toBeVisible();
-    expect(screen.getByText(/Service risk by queue/)).toBeVisible();
-    expect(screen.getAllByText(/1,000 \+ 120 \+ 80 = 1,200/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
-    expect(screen.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
+    expect(screen.getByText(/Could we take on another two hundred requests/, { selector: "p" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Can we take 200 more?" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Constraint" }));
-    expect(screen.getAllByText(/200 invoices short/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "200 requests short" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reallocate" }));
+    expect(screen.getByText("80 requests still uncovered")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Combined plan" }));
+    expect(screen.getByRole("heading", { name: "1,200 requests covered in the plan" })).toBeVisible();
+    expect(screen.getByText("Proposed plan · approval pending")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
+    expect(screen.getByText("Before you approve")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Play conversation" }));
     expect(screen.getByRole("button", { name: "Pause conversation" })).toBeVisible();
   });
 
-  it("renders upgraded ProductsHero Command Center, Operating Decision selector, and Drive 3-pane workspace", () => {
+  it("tracks conditional request capacity and the execution exception", () => {
     render(<ProductsHero />);
-    expect(screen.getByRole("heading", { name: /Scale delivery, not just headcount\./ })).toBeVisible();
-    expect(screen.getByText("6,840")).toBeVisible();
-    expect(screen.getByText("6,685")).toBeVisible();
-    expect(screen.getByText("98.4%")).toBeVisible();
-    expect(screen.getByRole("link", { name: /Explore Ekarvo Pulse/ })).toHaveAttribute(
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Scale delivery/);
+    expect(screen.getByRole("img", { name: "1,000 of 1,200 requests planned" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute(
       "href",
       "/landing/products/operations-os",
     );
-    expect(screen.getByRole("link", { name: /Explore Ekarvo Drive/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute(
       "href",
       "/landing/products/autonomous-execution",
     );
-    expect(screen.getByText("Invoice matching v3.2")).toBeVisible();
-    expect(screen.getByText(/INV-4082/)).toBeVisible();
 
-    fireEvent.click(screen.getByRole("radio", { name: /Manual only/ }));
-    expect(screen.getByText("1,000 invoices")).toBeVisible();
-
-    fireEvent.click(screen.getByRole("tab", { name: "Verify the work" }));
-    expect(screen.getByText("1 invoice held for review")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Build the plan/ }));
+    expect(screen.getByRole("img", { name: "1,120 of 1,200 requests planned" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Verify the work/ }));
+    expect(screen.getByRole("img", { name: "1,200 of 1,200 requests planned" })).toBeVisible();
+    expect(screen.getByText("Security review required")).toBeVisible();
   });
 
-  it("renders all connected enterprise surfaces simultaneously and advances via Follow invoice", () => {
+  it("keeps the same record and its evidence across connected work surfaces", () => {
     render(<ProductsSurfaces />);
-    expect(screen.getByText("ERP · Purchase Ledger")).toBeVisible();
-    expect(screen.getAllByText("Source Invoice Document").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText("Comparison & Rules").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("API Exchange")).toBeVisible();
-    expect(screen.getAllByText("Voice AI").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText("Employee Assistance").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/PO-8841 · ₹48,000/)).toBeVisible();
-    expect(screen.getByText(/"action": "REVIEW_REQUIRED"/)).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: /Follow invoice/ }));
-    expect(screen.getByRole("tab", { name: "Source Invoice Document" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /Apply guidance/ }));
-    expect(screen.getByRole("button", { name: /Guidance logged/ })).toBeVisible();
+    expect(screen.getByText("Access request · SR-4082")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "APIs" }));
+    expect(screen.getByText("Policy service · SR-4082")).toBeInTheDocument();
+    expect(screen.getByText("Access control v4")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Human assistance" }));
+    expect(screen.getByText("Approval queue · SR-4082")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Awaiting approval");
   });
 
   it("updates reconciled outcome timeline between 1,198 accepted and pre-execution 1,120", () => {

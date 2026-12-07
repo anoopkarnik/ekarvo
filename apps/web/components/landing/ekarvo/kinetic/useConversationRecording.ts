@@ -1,59 +1,45 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import cachedRecording from "@/public/audio/products-conversation/manifest.json";
+import recording from "@/public/audio/products-conversation/manifest.json";
 import {
   buildConversationTimeline,
-  type ConversationAudioManifest,
+  findConversationSlot,
 } from "./conversationScript";
 
-const recording: ConversationAudioManifest = cachedRecording;
 const timeline = buildConversationTimeline(recording);
-const waveformSamples = 40;
-const idleBars = Array.from({ length: waveformSamples }, (_, index) => {
-  const profile = recording.turns[0]?.waveform ?? [];
+
+function samplePeak(timeMs: number) {
+  const slot = findConversationSlot(timeMs, timeline.slots);
+  if (timeMs >= slot.audioEndMs) return 0;
+  const position = (timeMs - slot.startMs) / (slot.audioEndMs - slot.startMs);
+  return slot.waveform[Math.floor(position * slot.waveform.length)] ?? 0;
+}
+
+const peaks = Array.from({ length: 140 }, (_, index) => {
+  const bin = timeline.totalDurationMs / 140;
+  const start = index * bin;
   return Math.max(
-    0.12,
-    profile[Math.floor((index * profile.length) / waveformSamples)] ?? 0.12,
+    samplePeak(start + bin / 4),
+    samplePeak(start + bin / 2),
+    samplePeak(start + (3 * bin) / 4),
   );
 });
 
-function recordedWave(timeMs: number) {
-  const slot = timeline.slots.find(({ slotEndMs }) => timeMs < slotEndMs);
-  const waveform = recording.turns.find(
-    ({ id }) => id === slot?.turn.id,
-  )?.waveform;
-  if (!slot || !waveform || timeMs >= slot.audioEndMs) {
-    return idleBars.map((_, i) => 0.12 + (i % 3 === 0 ? 0.04 : 0));
-  }
-  const position = (timeMs - slot.startMs) / slot.durationMs;
-  return idleBars.map((_, index) => {
-    const time = position + (index - (waveformSamples - 1) / 2) / 110;
-    const sample = waveform[Math.floor(time * waveform.length)] ?? 0.08;
-    return Math.max(0.12, sample);
-  });
-}
-
-export type PlaybackSpeed = 1 | 1.25 | 1.5;
+const playbackRates = [1, 1.25, 1.5] as const;
 
 export function useConversationRecording(forcedTimeMs?: number) {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [currentTimeMs, setCurrentTimeMs] = useState(
-    forcedTimeMs ?? timeline.totalDurationMs,
-  );
+  const playRequest = useRef(0);
+  const [currentTimeMs, setCurrentTimeMs] = useState(forcedTimeMs ?? 0);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
-  const [playbackRate, setPlaybackRate] = useState<PlaybackSpeed>(1);
-  const [bars, setBars] = useState(() =>
-    recordedWave(forcedTimeMs ?? timeline.totalDurationMs),
-  );
-  const hasStarted = useRef(false);
+  const [rateIndex, setRateIndex] = useState(0);
+  const playbackRate = playbackRates[rateIndex]!;
 
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
+    if (audioRef.current) audioRef.current.playbackRate = playbackRate;
   }, [playbackRate]);
 
   useEffect(() => {
@@ -62,14 +48,11 @@ export function useConversationRecording(forcedTimeMs?: number) {
     let frame = 0;
     function readMediaClock(now: number) {
       const audio = audioRef.current;
-      if (audio && !audio.paused && now - previous >= 32) {
-        const actualTime = Math.min(
-          audio.currentTime * 1000,
-          timeline.totalDurationMs,
-        );
+      if (audio && !audio.paused && !audio.seeking && now - previous >= 45) {
         previous = now;
-        setCurrentTimeMs(actualTime);
-        setBars(recordedWave(actualTime));
+        setCurrentTimeMs(
+          Math.min(audio.currentTime * 1000, timeline.totalDurationMs),
+        );
       }
       frame = requestAnimationFrame(readMediaClock);
     }
@@ -77,12 +60,10 @@ export function useConversationRecording(forcedTimeMs?: number) {
     return () => cancelAnimationFrame(frame);
   }, [playing]);
 
-  function seek(timeMs: number) {
-    const target = Math.max(0, Math.min(timeMs, timeline.totalDurationMs));
+  function seek(targetMs: number) {
+    const target = Math.max(0, Math.min(targetMs, timeline.totalDurationMs));
     if (audioRef.current) audioRef.current.currentTime = target / 1000;
-    hasStarted.current = true;
     setCurrentTimeMs(target);
-    setBars(recordedWave(target));
   }
 
   function fail() {
@@ -94,51 +75,60 @@ export function useConversationRecording(forcedTimeMs?: number) {
   function play(restart = false) {
     const audio = audioRef.current;
     if (!audio) return;
+    const request = ++playRequest.current;
     if (unavailable) {
       setUnavailable(false);
       audio.load();
     }
-    audio.playbackRate = playbackRate;
-    if (restart || !hasStarted.current || audio.ended) seek(0);
+    if (restart || audio.ended || currentTimeMs >= timeline.totalDurationMs)
+      seek(0);
+    else if (unavailable) audio.currentTime = currentTimeMs / 1000;
     setPlaying(true);
-    setLoading(audio.readyState < 3);
-    void audio.play()?.catch((error: DOMException) => {
-      if (error.name !== "AbortError") fail();
+    setLoading(audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
+    void audio.play()?.catch(() => {
+      if (request === playRequest.current) fail();
     });
   }
 
-  function pause() {
-    audioRef.current?.pause();
-    setLoading(false);
+  function onPause() {
     setPlaying(false);
+    setLoading(false);
   }
 
-  function cycleSpeed() {
-    setPlaybackRate((prev) => (prev === 1 ? 1.25 : prev === 1.25 ? 1.5 : 1));
+  function pause() {
+    playRequest.current++;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      setCurrentTimeMs(
+        Math.min(audio.currentTime * 1000, timeline.totalDurationMs),
+      );
+    }
+    onPause();
   }
 
   return {
     audioRef,
     audioUrl: recording.audioUrl,
-    timeline,
     currentTimeMs,
+    timeline,
+    peaks,
     playing,
     loading,
     unavailable,
     playbackRate,
-    cycleSpeed,
-    bars,
+    cycleSpeed: () =>
+      setRateIndex((index) => (index + 1) % playbackRates.length),
     seek,
     play,
     pause,
     fail,
+    onPause,
     onWaiting: () => setLoading(true),
     onPlaying: () => setLoading(false),
     onEnded: () => {
-      setPlaying(false);
-      setLoading(false);
+      onPause();
       setCurrentTimeMs(timeline.totalDurationMs);
-      setBars(idleBars.map(() => 0.14));
     },
   };
 }

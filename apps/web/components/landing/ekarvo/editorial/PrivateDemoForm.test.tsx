@@ -79,9 +79,7 @@ it("updates the walkthrough guide dynamically when Area of interest changes", ()
   fireEvent.change(screen.getByLabelText("Area of interest"), {
     target: { value: "autonomous-execution" },
   });
-  expect(
-    screen.getByText("Preview INV-4082 exception boundaries"),
-  ).toBeVisible();
+  expect(screen.getByText("Preview how exceptions are handled")).toBeVisible();
 
   fireEvent.change(screen.getByLabelText("Area of interest"), {
     target: { value: "platform" },

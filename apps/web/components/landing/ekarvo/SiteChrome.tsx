@@ -21,7 +21,9 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
             {editorial ? (
               <>
                 <p className="footer-signature">See it through.</p>
-                <p className="footer-tagline">The Autonomous Execution Company.</p>
+                <p className="footer-tagline">
+                  The Autonomous Execution Company.
+                </p>
               </>
             ) : (
               <>
@@ -35,25 +37,41 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
             {editorial ? (
               <>
                 <Link href={marketingHref("/products")}>Products overview</Link>
-                <Link href={marketingHref("/products/operations-os")}>Ekarvo Pulse</Link>
-                <Link href={marketingHref("/products/autonomous-execution")}>Ekarvo Drive</Link>
+                <Link href={marketingHref("/products/operations-os")}>
+                  Ekarvo Pulse
+                </Link>
+                <Link href={marketingHref("/products/autonomous-execution")}>
+                  Ekarvo Drive
+                </Link>
                 <Link href={marketingHref("/industries")}>Industries</Link>
               </>
             ) : (
               <>
                 <Link href={marketingHref("/products")}>Products overview</Link>
-                <Link href={marketingHref("/products/operations-os")}>Ekarvo Pulse</Link>
-                <Link href={marketingHref("/products/autonomous-execution")}>Ekarvo Drive</Link>
-                <Link href={marketingHref("/platform")}>The shared platform</Link>
+                <Link href={marketingHref("/products/operations-os")}>
+                  Ekarvo Pulse
+                </Link>
+                <Link href={marketingHref("/products/autonomous-execution")}>
+                  Ekarvo Drive
+                </Link>
+                <Link href={marketingHref("/platform")}>
+                  The shared platform
+                </Link>
                 <Link href={marketingHref("/industries")}>Industries</Link>
               </>
             )}
           </div>
           <div>
             <p className="footer-label">{editorial ? "Company" : "Explore"}</p>
-            <Link href={marketingHref("/approach")}>{editorial ? "Approach" : "Our approach"}</Link>
-            <Link href={marketingHref("/platform")}>{editorial ? "Platform" : "Platform architecture"}</Link>
-            <Link href={marketingHref("/trust")}>{editorial ? "Trust" : "Trust & control"}</Link>
+            <Link href={marketingHref("/approach")}>
+              {editorial ? "Approach" : "Our approach"}
+            </Link>
+            <Link href={marketingHref("/platform")}>
+              {editorial ? "Platform" : "Platform architecture"}
+            </Link>
+            <Link href={marketingHref("/trust")}>
+              {editorial ? "Trust" : "Trust & control"}
+            </Link>
             <Link href={marketingHref("/company")}>Company</Link>
           </div>
           <div>
@@ -64,10 +82,20 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
             </Link>
             <MarketingLogin />
             <Link href={marketingHref("/demo")}>
-              {editorial ? "Try the interactive examples" : "Interactive examples"}{" "}
-              {editorial ? <Icon icon={ArrowUpRight} size={16} /> : <Icon icon={ArrowUpRight} />}
+              {editorial
+                ? "Try the interactive examples"
+                : "Interactive examples"}{" "}
+              {editorial ? (
+                <Icon icon={ArrowUpRight} size={16} />
+              ) : (
+                <Icon icon={ArrowUpRight} />
+              )}
             </Link>
-            {editorial && <a href="/downloads/ekarvo-overview.txt" download>Company overview <Icon icon={ArrowDown} size={16} /></a>}
+            {editorial && (
+              <a href="/downloads/ekarvo-overview.txt" download>
+                Company overview <Icon icon={ArrowDown} size={16} />
+              </a>
+            )}
             {!editorial && (
               <a href="/downloads/ekarvo-overview.txt" download>
                 Download overview <Icon icon={ArrowDown} />
@@ -77,13 +105,19 @@ export function SiteFooter({ editorial = false }: { editorial?: boolean }) {
         </div>
         <div className="footer-bottom">
           <p>
-            {editorial ? "Ekarvo · See it through." : "Ekarvo. The Autonomous Execution Company."}
+            {editorial ? "Ekarvo" : "Ekarvo. The Autonomous Execution Company."}
           </p>
           <div>
             <Link href="/landing/legal/privacy-policy">Privacy</Link>
             <Link href="/landing/legal/terms-of-service">Terms</Link>
-            <Link href="/landing/legal/cancellation-refund-policies">Refunds</Link>
-            {editorial && <a className="ed-back-top" href="#page-top">Back to top <ArrowUp size={15} aria-hidden="true" /></a>}
+            <Link href="/landing/legal/cancellation-refund-policies">
+              Refunds
+            </Link>
+            {editorial && (
+              <a className="ed-back-top" href="#page-top">
+                Back to top <ArrowUp size={15} aria-hidden="true" />
+              </a>
+            )}
           </div>
         </div>
       </div>

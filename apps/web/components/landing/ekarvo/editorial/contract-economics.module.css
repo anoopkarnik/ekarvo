@@ -75,3 +75,28 @@
 @media (prefers-reduced-motion: reduce) {
   .bar > div { transition: none; }
 }
+
+.exhibit [data-segment="contribution"] {
+  --segment-background: #b9dcce;
+  --segment-color: #102f29;
+}
+
+.exhibit [data-segment="uncovered"] {
+  --segment-background: repeating-linear-gradient(135deg, #d4ab89 0 3px, #f5e5d6 3px 6px);
+  --segment-color: #65371e;
+}
+
+.exhibit [data-segment="lost"] {
+  --segment-background: #f1dfc9;
+  --segment-color: #734819;
+}
+
+.exhibit .bar > div[data-segment] {
+  background: var(--segment-background, #102f29);
+  color: var(--segment-color, white);
+}
+
+.exhibit :global(.ed-econ-key) span[data-segment]::before {
+  background: var(--segment-background, #102f29);
+  border: 1px solid #688c7d;
+}

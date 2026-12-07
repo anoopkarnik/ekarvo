@@ -66,84 +66,79 @@ const walkthroughByInterest: Record<string, WalkthroughContent> = {
   "operations-os": {
     eyebrow: "Ekarvo Pulse · Operational intelligence",
     summary:
-      "Preview live capacity, delivery risk, and unit-economics views tailored to your constraint.",
+      "See how Pulse connects demand, staffing, service risk and delivery cost.",
     focusItems: [
       "Utilization & shortfall",
-      "Donor-team trade-offs",
+      "Impact on other teams",
       "Contribution margin",
     ],
     steps: [
       {
         icon: ScanLine,
         title: "Scope the capacity or SLA pressure",
-        detail:
-          "Bring the account, queue, or margin decision where visibility drops before delivery slips.",
+        detail: "Bring a queue, account or staffing decision you need to make.",
       },
       {
         icon: Activity,
         title: "Inspect live Pulse views & metrics",
         detail:
-          "Compare reallocation vs. overtime trade-offs, donor-team spare capacity, and cost impact.",
+          "Compare shifting capacity with adding overtime. Check the effect on other teams and costs.",
       },
       {
         icon: ClipboardCheck,
         title: "Set pilot verification criteria",
         detail:
-          "Agree on baseline periods and completed-work metrics that prove measurable improvement.",
+          "Choose a baseline, then agree on the outcomes you would track.",
       },
     ],
   },
   "autonomous-execution": {
     eyebrow: "Ekarvo Drive · Governed execution",
     summary:
-      "Walk through INV-4082 style exception boundaries, controller approvals, and evidence receipts.",
-    focusItems: [
-      "INV-4082 boundary rules",
-      "Controller approvals",
-      "Evidence receipts",
-    ],
+      "Follow an exception from the source record to the decision and evidence of completion.",
+    focusItems: ["Action limits", "Human review", "Completion evidence"],
     steps: [
       {
         icon: FileCheck2,
-        title: "Define the outcome contract",
+        title: "Define the expected outcome",
         detail:
-          "Map intake checks, variance tolerances, and what counts as verified completion.",
+          "Agree on the required inputs, who can act and what counts as completion.",
       },
       {
         icon: ShieldCheck,
-        title: "Preview INV-4082 exception boundaries",
+        title: "Preview how exceptions are handled",
         detail:
-          "See how out-of-tolerance variances pause for controller approval with source-linked rationale.",
+          "See how an exception pauses for human approval with the source evidence attached.",
       },
       {
         icon: ClipboardCheck,
-        title: "Verify custody & receipt controls",
+        title: "Check the completion evidence",
         detail:
-          "Confirm how missing destination receipts hold completion open until evidence reconciles.",
+          "See how the work stays open until the destination system confirms the result.",
       },
     ],
   },
   platform: {
-    eyebrow: "Shared Platform · Handoff governance",
+    eyebrow: "Ekarvo Platform",
     summary:
-      "Examine how planning decisions in Pulse become scoped, auditable execution in Drive.",
+      "Trace what needs to pass from a planning decision to the team or system doing the work.",
     focusItems: [
       "Multi-system handoffs",
-      "Unified authority ceiling",
-      "Closed-loop receipts",
+      "Permission boundaries",
+      "Completion evidence",
     ],
     steps: [
       {
         icon: GitCompareArrows,
         title: "Trace the planning-to-execution handoff",
         detail:
-          "Pinpoint where context fragments between operational planning and frontline system actions.",
+          "Identify where teams lose instructions or context as work moves between systems.",
       },
       {
         icon: Layers,
         title: "Inspect multi-system handoff governance",
         detail:
-          "See how Pulse recommendations become Drive contracts under unified permission boundaries.",
+          "Walk through the context and permissions needed to act on a planning decision.",
       },
       {
         icon: ClipboardCheck,
@@ -156,7 +151,7 @@ const walkthroughByInterest: Record<string, WalkthroughContent> = {
   partnership: {
     eyebrow: "Enterprise Partnership · Co-design",
     summary:
-      "Structure reusable enterprise expertise across client accounts, practices, or global delivery hubs.",
+      "Choose a procedure your team can apply consistently across accounts or locations.",
     focusItems: [
       "Multi-hub delivery",
       "Reusable playbooks",
@@ -173,7 +168,7 @@ const walkthroughByInterest: Record<string, WalkthroughContent> = {
         icon: Layers,
         title: "Package reusable expertise",
         detail:
-          "See how domain playbooks translate into Pulse visibility and governed Drive execution.",
+          "Review how another team would learn the procedure, apply it and verify its results.",
       },
       {
         icon: ClipboardCheck,
@@ -339,7 +334,9 @@ export function PrivateDemoForm({
           onSubmit={submit}
         >
           <h2 className={styles.formTitle}>Request a private demo</h2>
-          <p className={styles.formIntro}>Tell us a little about the work you want to improve.</p>
+          <p className={styles.formIntro}>
+            Share a workflow or service commitment you’d like to improve.
+          </p>
           <fieldset
             className={styles.fields}
             disabled={!ready || request.isPending}
@@ -376,7 +373,7 @@ export function PrivateDemoForm({
                   <option value="autonomous-execution">Ekarvo Drive</option>
                   <option value="platform">The Ekarvo platform</option>
                   <option value="partnership">Enterprise partnership</option>
-                  <option value="not-sure">Other</option>
+                  <option value="not-sure">Not sure yet</option>
                 </select>
                 <ChevronDown
                   className={styles.selectArrow}
@@ -400,9 +397,12 @@ export function PrivateDemoForm({
               />
               {fieldError("workflow")}
             </div>
-            <div className={styles.full}>
+            <details className={`${styles.full} ${styles.outcome}`}>
+              <summary>
+                Add success criteria <span>(optional)</span>
+              </summary>
               <label htmlFor="demo-criteria">
-                What would a good outcome look like? <span>(optional)</span>
+                What would a good outcome look like?
               </label>
               <textarea
                 id="demo-criteria"
@@ -413,7 +413,7 @@ export function PrivateDemoForm({
                 aria-describedby={description("criteria")}
               />
               {fieldError("criteria")}
-            </div>
+            </details>
             <div className={styles.honeypot} aria-hidden="true">
               <label htmlFor="demo-website">Website</label>
               <input
@@ -460,7 +460,8 @@ export function PrivateDemoWorkspace({
   const [hasSwitched, setHasSwitched] = useState(false);
   const reduce = useReducedMotion();
   const walkthrough =
-    walkthroughByInterest[selectedInterest] ?? walkthroughByInterest["not-sure"]!;
+    walkthroughByInterest[selectedInterest] ??
+    walkthroughByInterest["not-sure"]!;
 
   function handleInterestChange(nextInterest: string) {
     setHasSwitched(true);
@@ -470,10 +471,11 @@ export function PrivateDemoWorkspace({
   return (
     <div className={`ed-wrap ${styles.layout}`}>
       <div className={styles.introduction}>
-        <h1 id="contact-title">Let’s talk about your operation.</h1>
+        <h1 id="contact-title">Bring a delivery decision.</h1>
         <p className={styles.lead}>
-          Bring a delivery decision you’re facing. We’ll show you how Ekarvo
-          could help you make it, put it into practice and verify what happened.
+          In a private walkthrough, we’ll use a comparable scenario to show how
+          Ekarvo supports the decision and how your team could verify the
+          result.
         </p>
       </div>
 
@@ -490,9 +492,12 @@ export function PrivateDemoWorkspace({
           </div>
           <motion.div
             key={selectedInterest}
-            initial={reduce || !hasSwitched ? false : { opacity: 0.25, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduce ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+            initial={reduce || !hasSwitched ? false : { opacity: 0.35, x: 7 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{
+              duration: reduce ? 0 : 0.23,
+              ease: [0.22, 1, 0.36, 1],
+            }}
           >
             <p className={styles.agendaSummary}>{walkthrough.summary}</p>
             <ol className={styles.notes}>
@@ -522,7 +527,8 @@ export function PrivateDemoWorkspace({
             </p>
           )}
           <Link className="ed-link" href="/landing/demo">
-            Try an interactive example <ArrowUpRight size={15} aria-hidden="true" />
+            Try an interactive example{" "}
+            <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
           <Link className="ed-link" href="/landing/legal/contact-us">
             Legal &amp; registered office details{" "}

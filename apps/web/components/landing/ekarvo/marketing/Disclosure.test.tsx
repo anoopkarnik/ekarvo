@@ -30,10 +30,10 @@ afterEach(() => {
 });
 
 const pages = [
-  [Approach, "Approach", "More automation does not necessarily create a better operation.", approachMetadata],
-  [Platform, "Platform", "One record through every handoff.", platformMetadata],
-  [Trust, "Trust", "Intelligence with enterprise control.", trustMetadata],
-  [Company, "Company", "India built a global delivery economy. Its next chapter is intelligent delivery.", companyMetadata],
+  [Approach, "Approach", "Improve the whole operation.", approachMetadata],
+  [Platform, "Platform", /One record\.\s*Every handoff\./, platformMetadata],
+  [Trust, "Trust", /Authority first\.\s*Evidence at the end\./, trustMetadata],
+  [Company, "Company", "Delivery is built on expertise.", companyMetadata],
 ] as const;
 
 describe("editorial routes", () => {

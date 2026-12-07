@@ -353,5 +353,5 @@ test("source footer typography survives editorial paragraph defaults", async ({
     "0px",
   );
   for (const label of await page.locator(".footer-label").all())
-    await expect(label).toHaveCSS("color", "rgb(17, 19, 24)");
+    await expect(label).toHaveCSS("color", "rgb(240, 246, 237)");
 });

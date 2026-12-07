@@ -1,21 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import type { PulseSuiteId } from "./PulseHeroScene";
-import { PulseCaseHero } from "../product-pages/ProductCaseHero";
+import { PulseHeroScene } from "./PulseHeroScene";
 import { PulseSuiteExplorer } from "./PulseSuiteExplorer";
 import { PulseRolePerspectives } from "./PulseRolePerspectives";
 import { PulseDecisionLab } from "./PulseDecisionLab";
+import { evaluatePlanningOption, type PlanningOption } from "./planningExample";
 
 export function PulsePageClient() {
-  const [activeSuite, setActiveSuite] = useState<PulseSuiteId>("plan");
+  const [selected, setSelected] = useState<PlanningOption>("current");
+  const plan = evaluatePlanningOption(selected);
 
   return (
-    <div className="ed-pulse-detail">
-      <PulseCaseHero activeSuite={activeSuite} onSelectSuite={setActiveSuite} />
-      <PulseSuiteExplorer activeSuite={activeSuite} onChangeSuite={setActiveSuite} />
+    <div className="pulse-edit">
+      <PulseHeroScene
+        capacity={plan.capacity}
+        onPreview={() =>
+          setSelected(selected === "current" ? "reallocate" : "current")
+        }
+      />
+      <PulseSuiteExplorer />
       <PulseRolePerspectives />
-      <PulseDecisionLab />
+      <PulseDecisionLab plan={plan} onSelect={setSelected} />
     </div>
   );
 }
