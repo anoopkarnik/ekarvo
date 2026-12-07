@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { navigateProductTabs } from "../product-pages/product-tabs";
+import { SpatialStage3D } from "../kinetic/SpatialStage3D";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
@@ -104,10 +105,10 @@ const ROLES: readonly {
 ] as const;
 
 const SLOT_POSITIONS = [
-  { left: "0%", top: 46, width: "38%", scale: 0.9, zIndex: 2 },
-  { left: "12%", top: 14, width: "58%", scale: 1, zIndex: 20 },
-  { left: "58%", top: 34, width: "32%", scale: 0.93, zIndex: 8 },
-  { left: "73%", top: 56, width: "27%", scale: 0.88, zIndex: 4 },
+  { left: "0%", top: 44, width: "36%", scale: 0.87, rotateY: 6, z: -42, zIndex: 2 },
+  { left: "15%", top: 14, width: "56%", scale: 1, rotateY: 0, z: 72, zIndex: 20 },
+  { left: "58%", top: 34, width: "31%", scale: 0.9, rotateY: -6, z: -28, zIndex: 8 },
+  { left: "73%", top: 54, width: "27%", scale: 0.84, rotateY: -9, z: -56, zIndex: 4 },
 ] as const;
 
 export function PulseRolePerspectives() {
@@ -116,8 +117,16 @@ export function PulseRolePerspectives() {
   const activeRole = ROLES.find((r) => r.id === focused) ?? ROLES[1]!;
 
   return (
-    <section className="ek-band-ivory" aria-labelledby="pulse-roles-heading">
-      <div className="ed-wrap" style={{ display: "grid", gap: "1.65rem" }}>
+    <section
+      className="ek-band-ivory"
+      aria-labelledby="pulse-roles-heading"
+      style={{ position: "relative", overflow: "clip" }}
+    >
+      <SpatialStage3D
+        variant="pulse-roles"
+        className="ek-roles-canvas"
+      />
+      <div className="ed-wrap" style={{ display: "grid", gap: "1.65rem", position: "relative", zIndex: 1 }}>
         {/* Header Row */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1.25rem" }}>
           <div>
@@ -167,9 +176,18 @@ export function PulseRolePerspectives() {
           </div>
         </div>
 
-        {/* Desktop Panoramic Overlapping Workspace Stage (Ref 05) */}
+        {/* Desktop Panoramic 3D Perspective Stage (Refs -23..-26) */}
         <div className="pd-desktop-only">
-          <div style={{ position: "relative", minHeight: 420, maxWidth: 1240, marginInline: "auto" }}>
+          <div
+            style={{
+              position: "relative",
+              minHeight: 430,
+              maxWidth: 1240,
+              marginInline: "auto",
+              perspective: 1650,
+              transformStyle: "preserve-3d",
+            }}
+          >
             {ROLES.map((win, idx) => {
               const isFront = focused === win.id;
               const activeIdx = ROLES.findIndex((r) => r.id === focused);
@@ -207,12 +225,15 @@ export function PulseRolePerspectives() {
                     top: slot.top,
                     width: slot.width,
                     scale: isFront ? 1 : slot.scale,
+                    rotateY: prefersReduced ? 0 : isFront ? 0 : slot.rotateY,
+                    z: prefersReduced ? 0 : isFront ? 72 : slot.z,
                     zIndex: isFront ? 20 : slot.zIndex,
                   }}
-                  transition={prefersReduced ? { duration: 0 } : { type: "spring", stiffness: 240, damping: 27 }}
+                  transition={prefersReduced ? { duration: 0 } : { type: "spring", stiffness: 220, damping: 26 }}
                   style={{
                     position: "absolute",
-                    transformOrigin: "center top",
+                    transformOrigin: "center center",
+                    transformStyle: "preserve-3d",
                     cursor: "pointer",
                   }}
                 >

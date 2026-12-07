@@ -73,10 +73,10 @@ export function DriveExpertiseReuse() {
           </p>
         </div>
 
-        {/* Center-Out Hub Graphical Environment (4 distinct surfaces) */}
-        <div style={{ maxWidth: 1180, width: "100%", marginInline: "auto", display: "grid", gap: "1.35rem" }}>
+        {/* Center-Out 3D Hub Graphical Environment (4 distinct surfaces + flowing radial pulse conduits) */}
+        <div style={{ maxWidth: 1180, width: "100%", marginInline: "auto", display: "grid", gap: "0.35rem", position: "relative" }}>
           {/* Top 2 Distinct Surfaces */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.25rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.25rem", perspective: "1200px" }}>
             {SURFACES.slice(0, 2).map((s) => {
               const Icon = s.Icon;
               const isSelected = selectedSurface === s.id;
@@ -118,15 +118,34 @@ export function DriveExpertiseReuse() {
             })}
           </div>
 
+          {/* Flowing Top Optical Connectors -> Central Source Rule */}
+          {!prefersReduced && (
+            <svg viewBox="0 0 800 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block" }}>
+              <defs>
+                <path id="reuse-tl" d="M 210 0 C 210 18 390 16 390 34" />
+                <path id="reuse-tr" d="M 590 0 C 590 18 410 16 410 34" />
+              </defs>
+              <use href="#reuse-tl" fill="none" stroke="rgba(11,97,88,0.28)" strokeWidth="1.5" strokeDasharray="4 4" />
+              <use href="#reuse-tr" fill="none" stroke="rgba(11,97,88,0.28)" strokeWidth="1.5" strokeDasharray="4 4" />
+              <circle r="3.4" fill="#0B6158">
+                <animateMotion dur="2s" repeatCount="indefinite"><mpath href="#reuse-tl" /></animateMotion>
+              </circle>
+              <circle r="3.4" fill="#0B6158">
+                <animateMotion dur="2.2s" begin="0.4s" repeatCount="indefinite"><mpath href="#reuse-tr" /></animateMotion>
+              </circle>
+            </svg>
+          )}
+
           {/* Central Source Rule Record + Active Transfer Pill */}
           <div
             style={{
-              background: "#0D2622",
+              background: "linear-gradient(155deg, #133A32 0%, #091E1A 100%)",
               color: "#FFFFFF",
               borderRadius: 12,
               padding: "1.1rem 1.35rem",
-              border: "1.5px solid #2A6355",
-              boxShadow: "0 24px 52px rgba(13, 38, 34, 0.18)",
+              border: "1.5px solid #2F7564",
+              transform: prefersReduced ? undefined : "perspective(1200px) translateZ(14px)",
+              boxShadow: "0 26px 56px rgba(13, 38, 34, 0.24), 0 0 30px -8px rgba(143, 226, 196, 0.25)",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
@@ -165,6 +184,24 @@ export function DriveExpertiseReuse() {
               <span>Compiled for: {active.title}</span>
             </motion.div>
           </div>
+
+          {/* Flowing Bottom Optical Connectors <- Central Source Rule */}
+          {!prefersReduced && (
+            <svg viewBox="0 0 800 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block" }}>
+              <defs>
+                <path id="reuse-bl" d="M 390 0 C 390 18 210 16 210 34" />
+                <path id="reuse-br" d="M 410 0 C 410 18 590 16 590 34" />
+              </defs>
+              <use href="#reuse-bl" fill="none" stroke="rgba(11,97,88,0.28)" strokeWidth="1.5" strokeDasharray="4 4" />
+              <use href="#reuse-br" fill="none" stroke="rgba(11,97,88,0.28)" strokeWidth="1.5" strokeDasharray="4 4" />
+              <circle r="3.4" fill="#176B61">
+                <animateMotion dur="2.1s" begin="0.2s" repeatCount="indefinite"><mpath href="#reuse-bl" /></animateMotion>
+              </circle>
+              <circle r="3.4" fill="#BD9254">
+                <animateMotion dur="2.3s" begin="0.7s" repeatCount="indefinite"><mpath href="#reuse-br" /></animateMotion>
+              </circle>
+            </svg>
+          )}
 
           {/* Bottom 2 Distinct Surfaces (Dark Technical API Surface + Calm Voice Dialogue Card) */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.25rem" }}>

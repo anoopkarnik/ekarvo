@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useReducedMotion } from "framer-motion";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, FileText, ShieldCheck } from "lucide-react";
 import { DriveMechanismExample } from "@/components/landing/ekarvo/editorial/DriveMechanismExample";
 
@@ -50,6 +51,7 @@ const TRACES: readonly {
 ] as const;
 
 export function DriveVerificationWorkspace() {
+  const prefersReduced = Boolean(useReducedMotion());
   const [selectedId, setSelectedId] = useState<TraceId>("freight-gate");
   const [exceptionOpen, setExceptionOpen] = useState(true);
   const [resolution, setResolution] = useState<"pending" | "approved" | "returned">("pending");
@@ -114,7 +116,55 @@ export function DriveVerificationWorkspace() {
               </span>
             </div>
 
-            <div style={{ padding: "clamp(1.1rem, 2.5vw, 1.55rem)", display: "grid", gap: "1rem" }}>
+            <div style={{ padding: "clamp(1.1rem, 2.5vw, 1.55rem)", display: "grid", gap: "1rem", position: "relative" }}>
+              {/* Desktop Flowing Optical Traceability Backdrop (Rows 1-2 Verified, Row 3 Held Amber) */}
+              {!prefersReduced && (
+                <svg
+                  className="pd-desktop-only"
+                  viewBox="0 0 900 190"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: "2%",
+                    right: "2%",
+                    top: "3.2rem",
+                    width: "96%",
+                    height: 175,
+                    pointerEvents: "none",
+                    zIndex: 0,
+                  }}
+                >
+                  {[
+                    { y: 28, color: "#0B6158", held: false, delay: "0s" },
+                    { y: 92, color: "#0B6158", held: false, delay: "0.7s" },
+                    { y: 156, color: "#C57E22", held: resolution === "pending", delay: "1.2s" },
+                  ].map((line, i) => (
+                    <g key={i}>
+                      <line
+                        x1="280"
+                        y1={line.y}
+                        x2="620"
+                        y2={line.y}
+                        stroke={line.color}
+                        strokeOpacity="0.28"
+                        strokeWidth="2"
+                        strokeDasharray={line.held ? "5 5" : undefined}
+                      />
+                      <circle r="3.6" fill={line.color} cy={line.y}>
+                        <animate
+                          attributeName="cx"
+                          values={line.held ? "290;460;290" : "290;610"}
+                          dur={line.held ? "2.4s" : "2.1s"}
+                          begin={line.delay}
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+                    </g>
+                  ))}
+                </svg>
+              )}
+
               {/* Column Headers (Desktop) */}
               <div
                 className="pd-desktop-only"
@@ -134,7 +184,7 @@ export function DriveVerificationWorkspace() {
               </div>
 
               {/* 3 Connected Traceability Rows */}
-              <div style={{ display: "grid", gap: "0.7rem" }}>
+              <div style={{ display: "grid", gap: "0.7rem", position: "relative", zIndex: 1 }}>
                 {TRACES.map((row) => {
                   const selected = row.id === selectedId;
                   const isAmber = row.isException && resolution === "pending";

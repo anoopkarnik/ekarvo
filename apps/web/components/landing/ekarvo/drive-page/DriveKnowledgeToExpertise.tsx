@@ -158,20 +158,29 @@ export function DriveKnowledgeToExpertise() {
                 alignItems: "stretch",
               }}
             >
-              {/* Stage 1: Stacked Source Procedure Document */}
-              <div style={{ position: "relative", paddingLeft: 10, paddingBottom: 10 }}>
-                {/* Offset background sheet for realistic stacked document depth */}
+              {/* Stage 1: 3D Fanned Stacked Source Procedure Document */}
+              <div
+                style={{
+                  position: "relative",
+                  paddingLeft: 12,
+                  paddingBottom: 12,
+                  transform: prefersReduced ? undefined : "perspective(1200px) rotateY(4deg)",
+                  transformStyle: "preserve-3d",
+                }}
+              >
+                {/* Offset background sheet for realistic stacked 3D document depth */}
                 <div
                   aria-hidden="true"
                   style={{
                     position: "absolute",
-                    left: 0,
-                    top: 10,
-                    right: 12,
+                    left: -4,
+                    top: 12,
+                    right: 14,
                     bottom: 0,
-                    background: "#F4F7F5",
-                    border: "1px solid #C5D4CC",
+                    background: "#E8EFEA",
+                    border: "1px solid #B5C8BD",
                     borderRadius: 12,
+                    transform: "rotate(-2.2deg)",
                   }}
                 />
 
@@ -239,24 +248,37 @@ export function DriveKnowledgeToExpertise() {
                 </div>
               </div>
 
-              {/* Left SVG Bezier Connectors */}
+              {/* Left SVG Bezier Connectors + Flowing Optical Pulses */}
               <svg viewBox="0 0 76 390" width="76" height="390" aria-hidden="true" style={{ width: "100%", height: "100%" }}>
                 {CLAUSES.map((c, idx) => {
                   const active = c.id === focusedId;
                   const y1 = 108 + idx * 72;
                   const y2 = ROW_Y[idx]!;
+                  const d = `M 0 ${y1} C 36 ${y1}, 40 ${y2}, 76 ${y2}`;
+                  const pId = `k2e-left-${c.id}`;
                   return (
-                    <motion.path
-                      key={c.id}
-                      d={`M 0 ${y1} C 36 ${y1}, 40 ${y2}, 76 ${y2}`}
-                      fill="none"
-                      stroke={c.color}
-                      strokeWidth={active ? 2.6 : 1.3}
-                      strokeOpacity={active ? 1 : 0.38}
-                      initial={{ pathLength: prefersReduced ? 1 : 0 }}
-                      animate={{ pathLength: extracted ? 1 : 0 }}
-                      transition={{ duration: 0.55, delay: idx * 0.08 }}
-                    />
+                    <g key={c.id}>
+                      <defs>
+                        <path id={pId} d={d} />
+                      </defs>
+                      <motion.path
+                        d={d}
+                        fill="none"
+                        stroke={c.color}
+                        strokeWidth={active ? 2.8 : 1.4}
+                        strokeOpacity={active ? 1 : 0.4}
+                        initial={{ pathLength: prefersReduced ? 1 : 0 }}
+                        animate={{ pathLength: extracted ? 1 : 0 }}
+                        transition={{ duration: 0.55, delay: idx * 0.08 }}
+                      />
+                      {!prefersReduced && (
+                        <circle r={active ? 3.8 : 2.2} fill={c.color} opacity={active ? 0.95 : 0.55}>
+                          <animateMotion dur={active ? "1.6s" : "2.8s"} begin={`${idx * 0.3}s`} repeatCount="indefinite">
+                            <mpath href={`#${pId}`} />
+                          </animateMotion>
+                        </circle>
+                      )}
+                    </g>
                   );
                 })}
               </svg>
@@ -295,36 +317,50 @@ export function DriveKnowledgeToExpertise() {
                 })}
               </div>
 
-              {/* Right SVG Bezier Connectors */}
+              {/* Right SVG Bezier Connectors + Flowing Optical Pulses */}
               <svg viewBox="0 0 76 390" width="76" height="390" aria-hidden="true" style={{ width: "100%", height: "100%" }}>
                 {CLAUSES.map((c, idx) => {
                   const active = c.id === focusedId;
                   const y1 = ROW_Y[idx]!;
                   const y2 = 96 + idx * 66;
+                  const d = `M 0 ${y1} C 38 ${y1}, 38 ${y2}, 76 ${y2}`;
+                  const pId = `k2e-right-${c.id}`;
                   return (
-                    <motion.path
-                      key={c.id}
-                      d={`M 0 ${y1} C 38 ${y1}, 38 ${y2}, 76 ${y2}`}
-                      fill="none"
-                      stroke={c.color}
-                      strokeWidth={active ? 2.6 : 1.3}
-                      strokeOpacity={active ? 1 : 0.42}
-                      initial={{ pathLength: prefersReduced ? 1 : 0 }}
-                      animate={{ pathLength: extracted ? 1 : 0 }}
-                      transition={{ duration: 0.55, delay: 0.18 + idx * 0.08 }}
-                    />
+                    <g key={c.id}>
+                      <defs>
+                        <path id={pId} d={d} />
+                      </defs>
+                      <motion.path
+                        d={d}
+                        fill="none"
+                        stroke={c.color}
+                        strokeWidth={active ? 2.8 : 1.4}
+                        strokeOpacity={active ? 1 : 0.44}
+                        initial={{ pathLength: prefersReduced ? 1 : 0 }}
+                        animate={{ pathLength: extracted ? 1 : 0 }}
+                        transition={{ duration: 0.55, delay: 0.18 + idx * 0.08 }}
+                      />
+                      {!prefersReduced && (
+                        <circle r={active ? 3.8 : 2.2} fill={c.color} opacity={active ? 0.95 : 0.6}>
+                          <animateMotion dur={active ? "1.6s" : "2.8s"} begin={`${0.4 + idx * 0.3}s`} repeatCount="indefinite">
+                            <mpath href={`#${pId}`} />
+                          </animateMotion>
+                        </circle>
+                      )}
+                    </g>
                   );
                 })}
               </svg>
 
-              {/* Stage 3: Dark-Emerald DRIVE EXPERTISE v4.1 Panel */}
+              {/* Stage 3: 3D Lifted Dark-Emerald DRIVE EXPERTISE v4.1 Panel */}
               <div
                 style={{
-                  background: "linear-gradient(165deg, #12352E 0%, #0A201C 100%)",
+                  background: "linear-gradient(165deg, #154037 0%, #0A201C 100%)",
                   color: "#FFFFFF",
                   borderRadius: 13,
-                  border: "1px solid #2A5B50",
-                  boxShadow: "0 24px 54px rgba(10, 32, 28, 0.25)",
+                  border: "1px solid rgba(143, 226, 196, 0.38)",
+                  transform: prefersReduced ? undefined : "perspective(1200px) rotateY(-4deg) translateZ(12px)",
+                  boxShadow: "0 28px 60px rgba(10, 32, 28, 0.34), inset 0 1px 0 rgba(185, 220, 206, 0.22)",
                   padding: "1.2rem",
                   display: "grid",
                   gap: "0.65rem",

@@ -283,12 +283,16 @@ export function DriveMultimodalStudio() {
         </div>
 
         {/* Theater + Right Persistent Execution Activity Rail (Ref 09) */}
-        <div className="pd-studio-layout">
+        <div
+          className="pd-studio-layout"
+          style={{ perspective: "1600px", transformStyle: "preserve-3d" }}
+        >
           <div
             style={{
               borderRadius: 13,
-              border: "1.5px solid #2A5B50",
-              boxShadow: "0 34px 76px rgba(3, 12, 10, 0.52)",
+              border: "1.5px solid #2F7564",
+              transform: prefersReduced ? undefined : "perspective(1400px) rotateY(1.6deg)",
+              boxShadow: "0 38px 82px rgba(3, 12, 10, 0.58), inset 0 1px 0 rgba(185, 220, 206, 0.22)",
               overflow: "hidden",
               minHeight: 480,
               background: "#0B211C",
