@@ -319,6 +319,8 @@ function HeroPipelineSvg({
   reducedMotion: boolean;
 }) {
   const gradId = useId();
+  const pathId = useId();
+  const beamD = "M 435 452 C 520 452 548 396 604 396 S 674 352 742 352";
   return (
     <svg
       viewBox="0 0 1200 560"
@@ -328,28 +330,43 @@ function HeroPipelineSvg({
     >
       <defs>
         <linearGradient id={gradId} x1="12%" x2="88%" y2="55%">
-          <stop offset="0%" stopColor="#65B896" stopOpacity="0.15" />
-          <stop offset="48%" stopColor="#9CECC7" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#E6D79D" stopOpacity="0.88" />
+          <stop offset="0%" stopColor="#65B896" stopOpacity="0.2" />
+          <stop offset="48%" stopColor="#9CECC7" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#E6D79D" stopOpacity="0.92" />
         </linearGradient>
+        <path id={pathId} d={beamD} />
       </defs>
       <path
-        d="M 435 452 C 520 452 548 396 604 396 S 674 352 742 352"
+        d={beamD}
+        fill="none"
+        stroke="rgba(143, 226, 196, 0.24)"
+        strokeWidth={10}
+        strokeLinecap="round"
+      />
+      <path
+        d={beamD}
         fill="none"
         stroke={`url(#${gradId})`}
-        strokeWidth={active ? 3 : 1.7}
+        strokeWidth={active ? 3.2 : 1.8}
         strokeLinecap="round"
         className={
           active && !reducedMotion ? styles.heroBeamActive : styles.heroBeamIdle
         }
       />
-      <path
-        d="M 435 452 C 520 452 548 396 604 396 S 674 352 742 352"
-        fill="none"
-        stroke="rgba(165, 234, 192, 0.25)"
-        strokeWidth={9}
-        strokeLinecap="round"
-      />
+      {!reducedMotion && active && (
+        <>
+          <circle r={4.5} fill="#EBF6EE" opacity={0.95}>
+            <animateMotion dur="2.4s" repeatCount="indefinite">
+              <mpath href={`#${pathId}`} />
+            </animateMotion>
+          </circle>
+          <circle r={3.5} fill="#F2C879" opacity={0.9}>
+            <animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite">
+              <mpath href={`#${pathId}`} />
+            </animateMotion>
+          </circle>
+        </>
+      )}
     </svg>
   );
 }
@@ -359,6 +376,7 @@ export function ProductsHero() {
   const [decision, setDecision] = useState<OperatingDecision>("automate");
   const [activeSuite, setActiveSuite] = useState<string>("Overview");
   const [driveTab, setDriveTab] = useState<"invoice" | "attachments" | "activity">("invoice");
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const prefersReducedMotion = useReducedMotion();
   const reducedMotion = Boolean(prefersReducedMotion);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -387,8 +405,21 @@ export function ProductsHero() {
       className={styles.hero}
       aria-labelledby="products-hero-heading"
       ref={heroRef}
+      onMouseMove={(e) => {
+        if (reducedMotion) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+        const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+        setMousePos({ x: nx, y: ny });
+      }}
+      onMouseLeave={() => setMousePos({ x: 0, y: 0 })}
     >
-      <ProductsAmbientStage className={styles.ambientCanvas} intensity="hero" />
+      <ProductsAmbientStage
+        className={styles.ambientCanvas}
+        intensity="hero"
+        mouseX={mousePos.x}
+        mouseY={mousePos.y}
+      />
       <motion.div
         aria-hidden="true"
         className={styles.horizon}
@@ -463,13 +494,20 @@ export function ProductsHero() {
           <span className={styles.stageSummary}>{stages[step]!.summary}</span>
         </div>
 
-        {/* Layered 3-Window Command Stage */}
+        {/* Layered 3-Window 3D Command Stage */}
         <div
           role="tabpanel"
           id={`${tabId}-panel`}
           aria-labelledby={`${tabId}-tab-${step}`}
           className={styles.composition}
           data-step={step}
+          style={
+            reducedMotion
+              ? undefined
+              : {
+                  transform: `rotateY(${(mousePos.x * 1.4).toFixed(2)}deg) rotateX(${(-mousePos.y * 1.1).toFixed(2)}deg)`,
+                }
+          }
         >
           <HeroPipelineSvg
             active={decision !== "manual"}
@@ -1092,11 +1130,11 @@ export function ProductsSurfaces() {
           <span className={styles.activeStepStatus}>{activeNode.status}</span>
         </div>
 
-        {/* Simultaneous 6-Surface Spatial Composition with Glowing Pathways */}
+        {/* Orbital 3D Hub-and-Spoke Spatial Ecosystem with Glowing Flowing Conduits */}
         <div className={styles.ecosystemCanvas}>
-          {/* Desktop Glowing SVG Pathways (one-shot reveal per step) */}
+          {/* Desktop Radial Glowing SVG Cables + Animated Optical Pulses */}
           <svg
-            viewBox="0 0 1200 660"
+            viewBox="0 0 1200 780"
             preserveAspectRatio="none"
             className={styles.ecosystemSplines}
             aria-hidden="true"
@@ -1104,55 +1142,94 @@ export function ProductsSurfaces() {
             <defs>
               <linearGradient id="ecoBeamGrad" x1="0%" x2="100%">
                 <stop offset="0%" stopColor="#66C29C" stopOpacity="0.25" />
-                <stop offset="50%" stopColor="#B8F0D2" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#E6C687" stopOpacity="0.9" />
+                <stop offset="50%" stopColor="#B8F0D2" stopOpacity="0.98" />
+                <stop offset="100%" stopColor="#E6C687" stopOpacity="0.92" />
               </linearGradient>
+              <path id="eco-spoke-erp" d="M 270 215 C 340 310 430 345 600 390" />
+              <path id="eco-spoke-doc" d="M 930 215 C 860 310 770 345 600 390" />
+              <path id="eco-spoke-voice" d="M 600 390 C 440 440 310 490 220 590" />
+              <path id="eco-spoke-api" d="M 600 390 L 600 580" />
+              <path id="eco-spoke-assist" d="M 600 390 C 760 440 890 490 980 590" />
             </defs>
-            {/* Base static connectors */}
-            <path
-              d="M 355 155 C 400 155 410 155 445 155"
-              className={styles.splineBase}
+
+            {/* Orbital 3D Radar Rings around Core */}
+            <ellipse
+              cx="600"
+              cy="390"
+              rx="430"
+              ry="168"
+              fill="none"
+              stroke="rgba(157, 229, 190, 0.14)"
+              strokeWidth="1.3"
+              strokeDasharray="6 6"
             />
-            <path
-              d="M 755 155 C 800 155 810 155 845 155"
-              className={styles.splineBase}
-            />
-            <path
-              d="M 600 300 C 600 345 600 355 600 390"
-              className={styles.splineBase}
-            />
-            <path
-              d="M 355 510 C 405 510 410 510 445 510"
-              className={styles.splineBase}
-            />
-            <path
-              d="M 755 510 C 800 510 810 510 845 510"
-              className={styles.splineBase}
-            />
-            <path
-              d="M 970 300 C 970 345 970 355 970 390"
-              className={styles.splineBase}
+            <ellipse
+              cx="600"
+              cy="390"
+              rx="280"
+              ry="108"
+              fill="none"
+              stroke="rgba(157, 229, 190, 0.22)"
+              strokeWidth="1.2"
             />
 
-            {/* Active one-shot beam based on selected surface */}
+            {/* Radial Fiber Conduits */}
+            <use href="#eco-spoke-erp" className={styles.splineBase} />
+            <use href="#eco-spoke-doc" className={styles.splineBase} />
+            <use href="#eco-spoke-voice" className={styles.splineBase} />
+            <use href="#eco-spoke-api" className={styles.splineBase} />
+            <use href="#eco-spoke-assist" className={styles.splineBase} />
+
+            {/* Continuous Moving Light Packets */}
+            {!reducedMotion && (
+              <>
+                <circle r="4.2" fill="#8FE2C4" opacity="0.95">
+                  <animateMotion dur="2.6s" repeatCount="indefinite">
+                    <mpath href="#eco-spoke-erp" />
+                  </animateMotion>
+                </circle>
+                <circle r="4.2" fill="#F2C879" opacity="0.95">
+                  <animateMotion dur="2.8s" begin="0.4s" repeatCount="indefinite">
+                    <mpath href="#eco-spoke-doc" />
+                  </animateMotion>
+                </circle>
+                <circle r="3.8" fill="#8FE2C4" opacity="0.9">
+                  <animateMotion dur="2.5s" begin="0.8s" repeatCount="indefinite">
+                    <mpath href="#eco-spoke-voice" />
+                  </animateMotion>
+                </circle>
+                <circle r="4.2" fill="#F2C879" opacity="0.95">
+                  <animateMotion dur="2.2s" begin="0.2s" repeatCount="indefinite">
+                    <mpath href="#eco-spoke-api" />
+                  </animateMotion>
+                </circle>
+                <circle r="4.2" fill="#9EECC4" opacity="0.95">
+                  <animateMotion dur="2.6s" begin="1.1s" repeatCount="indefinite">
+                    <mpath href="#eco-spoke-assist" />
+                  </animateMotion>
+                </circle>
+              </>
+            )}
+
+            {/* Active Focused Beam */}
             <motion.path
               key={`beam-${selected}`}
               d={
                 selected === 0
-                  ? "M 200 155 L 355 155"
+                  ? "M 270 215 C 340 310 430 345 600 390"
                   : selected === 1
-                    ? "M 355 155 C 400 155 410 155 445 155"
+                    ? "M 930 215 C 860 310 770 345 600 390"
                     : selected === 2
-                      ? "M 755 155 C 800 155 810 155 845 155"
+                      ? "M 410 390 L 790 390"
                       : selected === 3
-                        ? "M 600 300 C 600 345 600 355 600 390"
+                        ? "M 600 390 L 600 580"
                         : selected === 4
-                          ? "M 445 510 C 405 510 400 510 355 510"
-                          : "M 755 510 C 800 510 810 510 845 510"
+                          ? "M 600 390 C 440 440 310 490 220 590"
+                          : "M 600 390 C 760 440 890 490 980 590"
               }
               fill="none"
               stroke="url(#ecoBeamGrad)"
-              strokeWidth={3.2}
+              strokeWidth={3.4}
               strokeLinecap="round"
               initial={reducedMotion ? false : { pathLength: 0, opacity: 0.35 }}
               animate={{ pathLength: 1, opacity: 1 }}
@@ -1160,22 +1237,16 @@ export function ProductsSurfaces() {
             />
           </svg>
 
-          {/* Pathway Pill Labels — explicit middle track */}
-          <div className={styles.pathwayBridgeRow} aria-hidden="true">
-            <div className={styles.pathwayBadge}>
-              <span>Retrieve invoice</span>
-            </div>
-            <div className={styles.pathwayBadge}>
-              <span>Extract &amp; validate</span>
-            </div>
-            <div className={styles.pathwayBadge} data-variant="warn">
-              <AlertTriangle size={13} aria-hidden="true" />
-              <span>Freight variance identified</span>
-            </div>
-            <div className={styles.pathwayBadge}>
-              <UsersRound size={13} aria-hidden="true" />
-              <span>Assist &amp; resolve</span>
-            </div>
+          {/* Pathway Pill Labels — nestled cleanly inside orbital channels around central Hub */}
+          <div className={styles.pathwayBadge} data-slot="top-center" aria-hidden="true">
+            <span>Retrieve invoice</span>
+          </div>
+          <div className={styles.pathwayBadge} data-slot="mid-left" aria-hidden="true">
+            <span>Extract &amp; validate</span>
+          </div>
+          <div className={styles.pathwayBadge} data-slot="mid-right" data-variant="warn" aria-hidden="true">
+            <AlertTriangle size={13} aria-hidden="true" />
+            <span>Freight variance identified</span>
           </div>
 
           {/* 1. ERP / Purchase Ledger */}

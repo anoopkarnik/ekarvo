@@ -90,15 +90,21 @@
   position: relative;
   width: 100%;
   padding-bottom: 2.25rem;
+  perspective: 1650px;
+  transform-style: preserve-3d;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pulseFrame {
   border-radius: 15px;
   padding: 6px;
-  background: linear-gradient(150deg, #17443b 0%, #0d2622 68%, #091b18 100%);
+  background: linear-gradient(150deg, #1b4f45 0%, #0d2622 68%, #091b18 100%);
+  transform: rotateX(1.6deg);
+  transform-origin: center center;
   box-shadow:
-    0 38px 88px -22px rgba(13, 38, 34, 0.28),
-    0 14px 34px -10px rgba(13, 38, 34, 0.16);
+    0 42px 92px -20px rgba(13, 38, 34, 0.34),
+    0 14px 36px -10px rgba(13, 38, 34, 0.18),
+    inset 0 1px 0 rgba(185, 220, 206, 0.24);
 }
 
 .pulseShell {
@@ -346,7 +352,7 @@
   font-size: 0.7rem;
 }
 
-/* Elevated overlapping Operating Intervention Card */
+/* Elevated overlapping Operating Intervention Card (Z-lifted in 3D space) */
 .interventionCard {
   position: absolute;
   right: 18px;
@@ -357,9 +363,10 @@
   border: 1.5px solid #0b6158;
   border-radius: 12px;
   padding: 0.95rem 1rem;
+  transform: translateZ(42px) rotateY(-2.4deg);
   box-shadow:
-    0 28px 64px -14px rgba(13, 38, 34, 0.28),
-    0 10px 26px -8px rgba(13, 38, 34, 0.14);
+    0 32px 68px -12px rgba(13, 38, 34, 0.34),
+    0 12px 28px -8px rgba(13, 38, 34, 0.18);
   display: grid;
   gap: 0.65rem;
 }
@@ -471,6 +478,8 @@
   grid-template-columns: minmax(270px, 0.76fr) minmax(0, 1.54fr);
   align-items: center;
   gap: clamp(1.5rem, 3.5vw, 3.25rem);
+  perspective: 1650px;
+  transform-style: preserve-3d;
 }
 
 .driveIntro .ed-btn,
@@ -483,13 +492,15 @@
 .window {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(143, 226, 196, 0.36);
+  border: 1px solid rgba(143, 226, 196, 0.45);
   border-radius: 14px;
   color: #102f29;
   background: #ffffff;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow:
-    0 40px 88px -20px rgba(3, 12, 10, 0.68),
-    0 12px 32px rgba(4, 16, 14, 0.42);
+    0 44px 96px -20px rgba(3, 12, 10, 0.76),
+    0 14px 36px rgba(4, 16, 14, 0.46),
+    0 0 38px -12px rgba(143, 226, 196, 0.22);
 }
 
 .barTitle {
@@ -787,6 +798,14 @@
   .intro,
   .driveLayout {
     grid-template-columns: minmax(0, 1fr);
+    perspective: none;
+  }
+
+  .pulseStage,
+  .pulseFrame,
+  .interventionCard,
+  .window {
+    transform: none !important;
   }
 
   .pulseShell,

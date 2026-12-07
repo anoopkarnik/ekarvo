@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
@@ -32,6 +33,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { PulseSuiteId } from "../pulse-page/PulseHeroScene";
+import { SpatialStage3D } from "../kinetic/SpatialStage3D";
 import styles from "./product-case.module.css";
 
 const SUITE_ITEMS: readonly {
@@ -135,6 +137,8 @@ export function PulseCaseHero({
 }) {
   const [selected, setSelected] = useState(0);
   const [sidebarMode, setSidebarMode] = useState<"overview" | PulseSuiteId>("overview");
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const prefersReduced = Boolean(useReducedMotion());
   const demand = 1200;
   const existing = 1000;
   const plan = CAPACITY_PLANS[selected]!;
@@ -150,31 +154,26 @@ export function PulseCaseHero({
   };
 
   return (
-    <section className={styles.pulse} aria-labelledby="case-pulse-title">
-      {/* Subtle procedural contour wave ribbon on warm ivory canvas */}
-      <svg
-        viewBox="0 0 1440 640"
-        preserveAspectRatio="none"
-        aria-hidden="true"
+    <section
+      className={styles.pulse}
+      aria-labelledby="case-pulse-title"
+      onMouseMove={(e) => {
+        if (prefersReduced) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        setMousePos({
+          x: ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2,
+          y: ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2,
+        });
+      }}
+      onMouseLeave={() => setMousePos({ x: 0, y: 0 })}
+    >
+      {/* 3D Volumetric Particle & Sculpted Wave Field on warm ivory canvas */}
+      <SpatialStage3D
+        variant="pulse-ivory"
         className={styles.pulseWave}
-      >
-        <path
-          d="M -40 270 C 310 155, 650 405, 1480 185 L 1480 390 C 660 545, 310 315, -40 430 Z"
-          fill="rgba(23, 107, 97, 0.085)"
-        />
-        <path
-          d="M -40 315 C 330 190, 690 435, 1480 230"
-          fill="none"
-          stroke="rgba(13, 38, 34, 0.12)"
-          strokeWidth={1.35}
-        />
-        <path
-          d="M -40 360 C 360 245, 720 470, 1480 280"
-          fill="none"
-          stroke="rgba(23, 107, 97, 0.14)"
-          strokeWidth={1.1}
-        />
-      </svg>
+        mouseX={mousePos.x}
+        mouseY={mousePos.y}
+      />
 
       <div className={`ed-wrap ${styles.container}`}>
         <div className={styles.intro}>
@@ -200,9 +199,23 @@ export function PulseCaseHero({
           </div>
         </div>
 
-        {/* Full-Scale Pulse Operations Command Center + Overlapping Intervention Card */}
-        <div className={styles.pulseStage}>
-          <div className={styles.pulseFrame}>
+        {/* Full-Scale 3D Pulse Operations Command Center + Z-Lifted Intervention Card */}
+        <div
+          className={styles.pulseStage}
+          style={
+            prefersReduced
+              ? undefined
+              : {
+                  transform: `rotateY(${(mousePos.x * 1.25).toFixed(2)}deg) rotateX(${(-mousePos.y * 0.9).toFixed(2)}deg)`,
+                }
+          }
+        >
+          <motion.div
+            className={styles.pulseFrame}
+            initial={prefersReduced ? false : { opacity: 0.9, y: 18, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className={styles.pulseShell}>
               {/* Dark-Emerald Left Navigation Sidebar */}
               <aside className={styles.sidebar} aria-label="Pulse Command Center suites">
@@ -528,7 +541,7 @@ export function PulseCaseHero({
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Elevated Overlapping Operating Intervention Card */}
           <div className={styles.interventionCard}>
@@ -671,42 +684,31 @@ const EXECUTION_STEPS = [
 
 export function DriveCaseHero() {
   const [stage, setStage] = useState(2);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const prefersReduced = Boolean(useReducedMotion());
   const state = REVIEW_STATES[stage]!;
 
   return (
-    <section className={styles.drive} aria-labelledby="case-drive-title">
-      {/* Procedural forest wave contours on deep-emerald gradient */}
-      <svg
-        viewBox="0 0 1440 760"
-        preserveAspectRatio="none"
-        aria-hidden="true"
+    <section
+      className={styles.drive}
+      aria-labelledby="case-drive-title"
+      onMouseMove={(e) => {
+        if (prefersReduced) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        setMousePos({
+          x: ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2,
+          y: ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2,
+        });
+      }}
+      onMouseLeave={() => setMousePos({ x: 0, y: 0 })}
+    >
+      {/* 3D Volumetric Field & Optical Streams on deep-emerald gradient */}
+      <SpatialStage3D
+        variant="drive-hero"
         className={styles.driveWave}
-        style={{ opacity: 0.28 }}
-      >
-        <defs>
-          <linearGradient id="drive-hero-wave" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#8FE2C4" stopOpacity="0.06" />
-            <stop offset="55%" stopColor="#8FE2C4" stopOpacity="0.48" />
-            <stop offset="100%" stopColor="#8FE2C4" stopOpacity="0.08" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M-40 600 C 320 515, 580 715, 960 585 C 1220 498, 1360 555, 1500 500 L 1500 780 L -40 780 Z"
-          fill="rgba(23, 107, 97, 0.24)"
-        />
-        <path
-          d="M-40 585 C 320 500, 580 700, 960 570 C 1220 485, 1360 540, 1500 485"
-          fill="none"
-          stroke="url(#drive-hero-wave)"
-          strokeWidth={1.6}
-        />
-        <path
-          d="M-40 160 C 360 85, 760 220, 1180 110 C 1320 74, 1420 98, 1500 84"
-          fill="none"
-          stroke="url(#drive-hero-wave)"
-          strokeWidth={1.2}
-        />
-      </svg>
+        mouseX={mousePos.x}
+        mouseY={mousePos.y}
+      />
 
       <div className={`ed-wrap ${styles.container}`}>
         <div className={styles.driveLayout}>
@@ -724,7 +726,19 @@ export function DriveCaseHero() {
             </a>
           </div>
 
-          <div className={styles.window}>
+          <motion.div
+            className={styles.window}
+            initial={prefersReduced ? false : { opacity: 0.9, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            style={
+              prefersReduced
+                ? undefined
+                : {
+                    transform: `rotateY(${(-4.2 + mousePos.x * 1.4).toFixed(2)}deg) rotateX(${(1.1 - mousePos.y * 1.0).toFixed(2)}deg) translateZ(18px)`,
+                  }
+            }
+          >
             <header className={styles.barTitle}>
               <div style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem" }}>
                 <FileText size={18} color="#8FE2C4" aria-hidden="true" />
@@ -909,7 +923,7 @@ export function DriveCaseHero() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Bottom 4-Pillar Strip */}

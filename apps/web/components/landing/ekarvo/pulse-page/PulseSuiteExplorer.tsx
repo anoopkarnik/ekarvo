@@ -841,6 +841,47 @@ export function PulseSuiteExplorer({
                         {selectedHeat.samples} audited samples
                       </span>
                     </div>
+                    {/* Weekly Quality Heatmap (W1-W6 × IM/PP/VS/AR) */}
+                    <div style={{ padding: "0.85rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE", display: "grid", gap: "0.5rem" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.76rem", color: "#45584F" }}>
+                        <strong style={{ color: "#0D2622" }}>Weekly audit heatmap (6-week DQA trend)</strong>
+                        <span>≥ 99.5% pass · 99–99.5% watch · &lt; 99% alert</span>
+                      </div>
+                      <svg viewBox="0 0 540 94" width="100%" role="img" aria-label="Six-week DQA quality heatmap across Invoice Matching, Payment Posting, Vendor Setup, and Appeals Recovery">
+                        {["W1", "W2", "W3", "W4", "W5", "W6"].map((w, ci) => (
+                          <text key={w} x={86 + ci * 74} y={12} fontSize="9.5" fill="#45584F" textAnchor="middle" fontWeight="600">
+                            {w}
+                          </text>
+                        ))}
+                        {(
+                          [
+                            ["IM", [99.1, 99.3, 98.7, 98.4, 98.6, 98.4]],
+                            ["PP", [99.7, 99.8, 99.6, 99.8, 99.9, 99.8]],
+                            ["VS", [99.4, 99.2, 99.5, 99.3, 99.6, 99.7]],
+                            ["AR", [98.9, 99.1, 99.3, 99.4, 99.5, 99.6]],
+                          ] as const
+                        ).map(([code, vals], ri) => (
+                          <g key={code}>
+                            <text x={14} y={32 + ri * 18} fontSize="9.5" fill="#0D2622" fontWeight="700">
+                              {code}
+                            </text>
+                            {vals.map((v, ci) => {
+                              const fill = v >= 99.5 ? "#0B6158" : v >= 99.0 ? "#8CD1B5" : "#F0C885";
+                              const txt = v >= 99.5 ? "#FFFFFF" : "#0D2622";
+                              return (
+                                <g key={ci}>
+                                  <rect x={54 + ci * 74} y={20 + ri * 18} width={64} height={14} rx={3} fill={fill} />
+                                  <text x={86 + ci * 74} y={30 + ri * 18} fontSize="8.2" fill={txt} textAnchor="middle" fontWeight="600">
+                                    {v.toFixed(1)}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                          </g>
+                        ))}
+                      </svg>
+                    </div>
+
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: "0.65rem" }}>
                       <div style={{ padding: "0.75rem", borderRadius: 8, background: "#FFFFFF", border: "1px solid #DCE4DE" }}>
                         <strong style={{ display: "block", fontSize: "0.75rem", color: "#0B6158" }}>1 · Detection</strong>
