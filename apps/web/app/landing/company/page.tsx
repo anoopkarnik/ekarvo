@@ -1,127 +1,213 @@
-import React from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Compass, Download, ShieldCheck } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seo";
-import { MarketingShell } from "@/components/landing/ekarvo/marketing/MarketingShell";
+import {
+  EditorialClose,
+  EditorialHero,
+  EditorialPage,
+  productPaths,
+} from "@/components/landing/ekarvo/editorial/Editorial";
+import { DeliveryPanorama } from "./DeliveryPanorama";
+import styles from "./company.module.css";
 
-const title = "Company — Ekarvo";
-const seo = createSeoMetadata({
-  title,
+export const metadata = createSeoMetadata({
+  title: "Company — Ekarvo",
   description:
-    "Ekarvo is The Autonomous Execution Company—building India-first operational intelligence and governed execution infrastructure for Managed Services, BPO, BPM, and GCC enterprises.",
+    "Ekarvo is building intelligent delivery infrastructure grounded in the expertise of India’s enterprise operations teams.",
   pathname: "/landing/company",
 });
 
-export const metadata = {
-  ...seo,
-  title,
-  openGraph: { ...seo.openGraph, title },
-  twitter: { ...seo.twitter, title },
-};
-
-const CONVICTIONS = [
-  [
-    "01 · Built from operational depth, starting in India",
-    "India powers the world's largest ecosystem of Managed Services, BPO, BPM, and Global Capability Centers. Ekarvo builds directly for the scale, shift complexity, commercial precision, and multi-client accountability these enterprises manage daily.",
-  ],
-  [
-    "02 · Expertise should compound rather than walk out the door",
-    "In most delivery centers, critical judgment lives in scattered spreadsheets and a handful of veteran leads. Capturing operating knowledge as reusable, governed skills turns tribal memory into durable infrastructure.",
-  ],
-  [
-    "03 · Reliable engineering over AI-everywhere hype",
-    "Not every workflow step wants an autonomous agent. Deterministic planning math, clear authorization boundaries, AI reasoning under ambiguity, and human sign-off each do what they do best.",
-  ],
-  [
-    "04 · Hybrid human–AI operations with clear accountability",
-    "The transition to autonomous execution happens workflow by workflow—proven with verifiable outcomes, controller discipline, and full respect for existing systems of record.",
-  ],
+const decisions = [
+  {
+    step: "01 · Plan",
+    productTag: "Pulse",
+    question: "What can we commit to?",
+    answer:
+      "Plan against demand, qualified capacity and the economics of each service commitment.",
+    product: "Explore Pulse",
+    href: productPaths.pulse,
+  },
+  {
+    step: "02 · Execute",
+    productTag: "Drive",
+    question: "How should the work get done?",
+    answer:
+      "Apply reviewed procedures where they fit. Make the authority and evidence requirements clear at every handoff.",
+    product: "Explore Drive",
+    href: productPaths.drive,
+  },
+  {
+    step: "03 · Verify",
+    productTag: "Trust",
+    question: "What did we actually deliver?",
+    answer:
+      "Use destination receipts and resolved exceptions to sharpen the next operating plan without losing the judgment behind it.",
+    product: "Explore Trust & Control",
+    href: "/landing/trust",
+  },
 ] as const;
 
 export default function CompanyPage() {
   return (
-    <MarketingShell active="Company">
-      <section className="ek-band ek-band--hero" style={{ paddingBlock: "2.85rem 3.25rem" }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "start" }}>
-            <div className="ek-span-7">
-              <p className="ek-spec-label" style={{ margin: "0 0 0.75rem" }}>
-                THE AUTONOMOUS EXECUTION COMPANY
-              </p>
-              <h1>
-                Infrastructure for enterprises transitioning to intelligent hybrid human–AI delivery.
-              </h1>
-            </div>
-            <div className="ek-span-5" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1.15rem", paddingTop: "1.6rem" }}>
-              <p className="lead" style={{ margin: 0 }}>
-                The platform may coordinate capacity and execute within bounds.
-                Accountability remains anchored to people and verifiable evidence.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-                <Link className="button" href="/landing/contact?intent=demo">
-                  Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-                <Link className="button secondary" href="/landing/products">
-                  Explore products <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </div>
+    <EditorialPage active="Company">
+      <div className={styles.hero}>
+        <EditorialHero
+          title="India built a global delivery economy. Its next chapter is intelligent delivery."
+          lead="The next opportunity is to scale the expertise inside that economy. We are building Ekarvo to help enterprise teams carry their operating judgment across people, software and AI."
+        />
+      </div>
+
+      <div className="ed-wrap">
+        <DeliveryPanorama />
+        <aside className={styles.marketContext} aria-label="India global capability centre statistics for FY24">
+          <div><strong>1,700+</strong><span>Global capability centres</span></div>
+          <div><strong>~1.9 million</strong><span>Professionals in those centres</span></div>
+          <a href="https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2097889&lang=2&reg=48">
+            India Economic Survey 2024–25 · FY24 figures
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        </aside>
+      </div>
+
+      <section
+        className={`ed-wrap ed-section ${styles.insight}`}
+        aria-labelledby="expertise-built-heading"
+      >
+        <div>
+          <p className={styles.sectionOverline}>Structural shift</p>
+          <h2 id="expertise-built-heading">Expertise built the industry.</h2>
+          <p>
+            Managed services teams, capability centres and shared services
+            groups have learned which exceptions need judgment, where work slows
+            at handoff and how to meet commitments across markets. Much of that
+            knowledge lives in the people who deliver the work every day.
+          </p>
+          <p>
+            Making it reusable can extend what a team handles. The business
+            value depends on what the client buys and how the work is accepted,
+            priced and paid for.
+          </p>
+          <Link className="ed-link" href="/landing/approach">
+            See how contract terms change the result{" "}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </div>
+        <dl
+          className={styles.comparison}
+          aria-label="Three shifts in the economics of delivery"
+        >
+          <div>
+            <dt>Capacity</dt>
+            <dd>
+              <span>Staffing hours</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>Qualified capacity by work type</strong>
+            </dd>
+          </div>
+          <div>
+            <dt>Expertise</dt>
+            <dd>
+              <span>Knowledge within teams</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>Reviewed procedures available in the work</strong>
+            </dd>
+          </div>
+          <div>
+            <dt>Performance</dt>
+            <dd>
+              <span>Activity and cost</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>Accepted work, quality and contribution</strong>
+            </dd>
+          </div>
+        </dl>
       </section>
 
-      <section className="ek-band ek-band--stone" style={{ paddingBlock: "3.25rem 4.25rem" }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "start" }}>
-            <div className="ek-span-4">
-              <h2>Why Ekarvo exists.</h2>
-              <p style={{ marginTop: "1rem" }}>
-                Enterprise service delivery does not suffer from a shortage of dashboards or chatbots.
-                It lacks a single connected system turning operating signals and domain expertise into controlled, verifiable execution.
-              </p>
-            </div>
-            <div className="ek-span-8">
-              <div style={{ borderTop: "1px solid var(--ek-rule)" }}>
-                {CONVICTIONS.map(([head, body]) => (
-                  <div
-                    key={head}
-                    style={{
-                      paddingBlock: "1.1rem",
-                      borderBottom: "1px solid var(--ek-rule)",
-                    }}
-                  >
-                    <h3 style={{ marginBottom: "0.4rem" }}>{head}</h3>
-                    <p style={{ margin: 0 }}>{body}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="ek-band ek-band--white" style={{ borderBottom: 0 }}>
-        <div className="container">
-          <div className="ek-grid-12" style={{ alignItems: "center" }}>
-            <div className="ek-span-7">
-              <h2 style={{ marginBottom: "0.75rem" }}>
-                Two products grounded in one operational thesis.
+      <section
+        className={styles.vision}
+        aria-labelledby="founder-insight-heading"
+      >
+        <div className="ed-wrap">
+          <div className={styles.visionHead}>
+            <div>
+              <p className={styles.visionOverline}>Commitment architecture</p>
+              <h2 id="founder-insight-heading">
+                Build around a commitment the operation can keep.
               </h2>
-              <p style={{ margin: 0 }}>
-                Explore Ekarvo Pulse and Ekarvo Drive together, or schedule a private demonstration focused on one constrained delivery workflow.
-              </p>
             </div>
-            <div className="ek-span-5" style={{ display: "flex", flexWrap: "wrap", gap: "0.85rem" }}>
-              <Link className="button" href="/landing/contact?intent=demo">
-                Request private walkthrough <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-              <Link className="button secondary" href="/landing/products">
-                Explore product overview <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+            <p>
+              Planning, execution and verification have different owners. Ekarvo
+              unifies Pulse, Drive and Trust into one closed operating loop.
+            </p>
+          </div>
+
+          {/* Unified Pulse + Drive + Trust Loop Diagram */}
+          <div className={styles.loopDiagram} aria-label="Pulse, Drive and Trust unified operating loop">
+            <div className={styles.loopNode}>
+              <Compass size={18} aria-hidden="true" />
+              <div>
+                <span>Pulse · Capacity &amp; Margin</span>
+                <strong>Commit to SLA &amp; staffing plan</strong>
+              </div>
+            </div>
+            <ArrowRight className={styles.loopArrow} size={18} aria-hidden="true" />
+            <div className={styles.loopNode}>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <div>
+                <span>Drive · Reusable Expertise</span>
+                <strong>Execute &amp; escalate exceptions</strong>
+              </div>
+            </div>
+            <ArrowRight className={styles.loopArrow} size={18} aria-hidden="true" />
+            <div className={styles.loopNode}>
+              <ShieldCheck size={18} aria-hidden="true" />
+              <div>
+                <span>Trust · Destination Proof</span>
+                <strong>Verify receipt &amp; feed next cycle</strong>
+              </div>
             </div>
           </div>
+
+          <ol className={styles.decisions}>
+            {decisions.map(({ step, productTag, question, answer, product, href }) => (
+              <li key={question}>
+                <div className={styles.decisionMeta}>
+                  <span>{step}</span>
+                  <strong>{productTag}</strong>
+                </div>
+                <h3>{question}</h3>
+                <p>{answer}</p>
+                <Link href={href} className="ed-link">
+                  {product} <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
-    </MarketingShell>
+
+      <section
+        className={`ed-wrap ed-section ${styles.manifesto}`}
+        aria-labelledby="company-vision-heading"
+      >
+        <div className={styles.manifestoHeading}>
+          <p className={styles.sectionOverline}>Operating thesis</p>
+          <h2 id="company-vision-heading">The Autonomous Execution Company.</h2>
+        </div>
+        <div className={styles.manifestoBody}>
+          <p>
+            We start with recurring enterprise work where the outcome, authority
+            and evidence can be defined. Each verified result should make the
+            next commitment easier to plan and the next procedure easier to
+            improve.
+          </p>
+          <a href="/downloads/ekarvo-overview.txt" download className="ed-link">
+            Download the Ekarvo overview{" "}
+            <Download size={16} aria-hidden="true" />
+          </a>
+        </div>
+      </section>
+      <EditorialClose title="Discuss the next commitment you need to deliver." />
+    </EditorialPage>
   );
 }

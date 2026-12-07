@@ -1,0 +1,349 @@
+.stage {
+  background: linear-gradient(124deg, #f3efe3 0%, #faf8f1 47%, #e6eee6 100%);
+  padding-block: clamp(2.75rem, 6vw, 6rem) clamp(3.5rem, 7vw, 7rem);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  grid-template-areas: "intro form" "guide form";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  column-gap: clamp(2rem, 6.2vw, 6.4rem);
+  row-gap: clamp(1.55rem, 4vw, 2.75rem);
+}
+
+.introduction { grid-area: intro; }
+.guide { grid-area: guide; }
+.panel { grid-area: form; }
+
+.stage .layout .introduction h1 {
+  max-width: 15ch;
+  margin: 0;
+  color: #102f29;
+  font-size: clamp(2.6rem, 4.8vw, 4.6rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  text-wrap: pretty;
+}
+
+.stage .layout p.lead {
+  max-width: 41ch;
+  margin: 1.25rem 0 0;
+  color: #465f53;
+  font-size: clamp(1rem, 2vw, 1.22rem);
+}
+
+.layout .guide h2.nextTitle,
+.layout .panel h2.formTitle {
+  color: #102f29;
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+  font-weight: 640;
+  letter-spacing: -0.04em;
+}
+
+.agenda {
+  padding: clamp(1.1rem, 2.55vw, 1.85rem);
+  border: 1px solid #2b594c;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #eaf3e7;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(44, 108, 88, 0.72), transparent 64%),
+    #11382e;
+  box-shadow: 0 20px 38px -20px #0e372f90;
+}
+
+.agendaHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.layout .guide h2.nextTitle {
+  margin: 0;
+  color: #f5f8ed;
+  font-size: 1.15rem;
+  letter-spacing: -.02em;
+}
+
+.agendaBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border: 1px solid rgba(185, 220, 206, 0.34);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6eed8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.agendaSummary {
+  margin: 0 0 0.85rem;
+  color: #dcebe0;
+  font-size: 0.94rem;
+  line-height: 1.48;
+}
+
+.focusList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid rgba(154, 210, 179, 0.22);
+  list-style: none;
+}
+
+.focusList li {
+  padding: 0.24rem 0.6rem;
+  border-radius: 6px;
+  background: rgba(185, 220, 206, 0.13);
+  border: 1px solid rgba(185, 220, 206, 0.24);
+  color: #e4f3e5;
+  font-size: 0.78rem;
+  font-weight: 560;
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  position: relative;
+  align-items: start;
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 0.62rem;
+  line-height: 1.48;
+}
+
+.notes li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 2.8rem auto 0 1.05rem;
+  width: 1px;
+  height: calc(100% - 2.2rem);
+  background: #7da99183;
+}
+
+.notes strong {
+  display: block;
+  margin-bottom: 0.1rem;
+}
+
+.notes svg {
+  box-sizing: content-box;
+  padding: 7px;
+  background: #2c5b4b;
+  border: 1px solid #487e68;
+  border-radius: 50%;
+  color: #d1f0ca;
+}
+
+.notes p,
+.secondary p {
+  margin: 0;
+}
+
+.secondary {
+  color: #465f53;
+}
+
+.notes p { color: #ccded1; font-size: .91rem; }
+
+.secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1.2rem;
+  margin-top: 1.2rem;
+  font-size: 0.89rem;
+}
+
+.secondary a {
+  color: #176b61;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+
+.secondary p a {
+  font-weight: 630;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.panel {
+  min-width: 0;
+  padding: clamp(1.25rem, 3.5vw, 3rem);
+  background: #fffefa;
+  color: #202824;
+  border: 1px solid #bbcbbe;
+  border-radius: 16px;
+  box-shadow: 0 22px 48px -24px #163f3240;
+}
+
+.layout .panel h2.formTitle {
+  max-width: none;
+  margin-bottom: 0.45rem;
+}
+
+.formIntro {
+  margin: 0 0 1.2rem;
+  color: #465f53;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.15rem;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.fields label {
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.fields label span {
+  font-weight: 400;
+  color: #4d6257;
+}
+
+.fields input,
+.fields select,
+.fields textarea {
+  display: block;
+  font: inherit;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.fields :is(input, select, textarea):hover:not(:disabled) {
+  border-color: #3d6b5a;
+}
+
+.fields :is(input, select, textarea):focus-visible {
+  border-color: #176b61;
+  box-shadow: 0 0 0 3px rgba(23, 107, 97, 0.14);
+}
+
+.selectWrap {
+  position: relative;
+}
+
+.selectWrap select {
+  appearance: none;
+  padding-inline-end: 2.5rem;
+  cursor: pointer;
+}
+
+.selectArrow {
+  position: absolute;
+  inset-inline-end: 0.8rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: #3b5549;
+  pointer-events: none;
+}
+
+.panel .fields [aria-invalid="true"] {
+  border-color: #9b2c23;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.honeypot {
+  position: absolute;
+  inset-inline-start: -9999px;
+}
+
+.privacy {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.privacy a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.fieldError,
+.error {
+  color: #9b2c23;
+}
+
+.fieldError {
+  font-size: 0.83rem;
+  margin: 0.3rem 0 0;
+}
+
+.error,
+.success {
+  border-inline-start: 3px solid currentColor;
+  padding: 0.7rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.success {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-bottom: 0;
+  color: #124d43;
+}
+
+.success svg {
+  flex-shrink: 0;
+}
+
+.error p,
+.success p {
+  margin: 0;
+}
+
+.resultLink {
+  display: inline-block;
+  margin-top: 0.55rem;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.panel :is(input, select, textarea, button, a, [tabindex="-1"]):focus-visible {
+  outline: 3px solid #176b61;
+  outline-offset: 3px;
+}
+
+.fields button:disabled {
+  opacity: 0.64;
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-areas: "intro" "form" "guide";
+    grid-template-rows: auto;
+    gap: 1.65rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}

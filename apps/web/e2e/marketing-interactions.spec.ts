@@ -40,300 +40,131 @@ test("Required asset failures follow the configured origin on another port", asy
   expect(failedAssets).toEqual([`${origin}/required.png`]);
 });
 
-test("Products latest commands win, keyboard tab order and exact destinations", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+test("Products showcases Pulse & Drive hero, ProductExhibition tabs, Jordan & Ekarvo conversation and ExecutionFabric", async ({ page }) => {
   await page.goto("/landing/products");
-  await page.locator('[data-carousel-ready="true"]').waitFor();
-  const track = page.locator("[data-carousel-track]");
-  const status = page.getByRole("status");
-  await expect(
-    page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Products", exact: true }),
-  ).toHaveAttribute("href", "/landing/products");
-  await track.focus();
+  const hero = page.locator(".ek-hero-stage");
+  await expect(hero.getByRole("link", { name: "Explore Ekarvo Pulse" }).first()).toHaveAttribute("href", "/landing/products/operations-os");
+  await expect(hero.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
+  await expect(page.locator("main").getByRole("link", { name: "Request a private demo" }).first()).toBeVisible();
+  await expect(hero.getByText("Operations Command Center")).toBeVisible();
+  await expect(hero.getByText("Drive / Invoice reconciliation")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Ekarvo Drive" }).click();
+  await expect(page.getByText("Put enterprise expertise to work.")).toBeVisible();
+  await page.getByRole("tab", { name: "Ekarvo Pulse" }).click();
+  await expect(page.getByText("See the whole operation.")).toBeVisible();
+
+  const convo = page.getByRole("region", { name: "Conversational intelligence planning workspace" });
+  await expect(convo.getByText(/another two hundred invoices/)).toBeVisible();
+  await convo.getByRole("button", { name: "Play conversation" }).click();
+  await expect(convo.getByRole("button", { name: "Pause conversation" })).toBeVisible();
+  await convo.getByRole("button", { name: "Review assumptions" }).click();
+  await expect(convo.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Reconcile an invoice" }).click();
+  await expect(page.getByText("Voucher #INV-912")).toBeVisible();
+});
+
+test("Products keeps hero copy, product links and conversation transcript readable without JavaScript at mobile width", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL });
+  try {
+    const page = await context.newPage();
+    await page.goto("/landing/products");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Scale delivery/);
+    await expect(page.getByRole("link", { name: "Explore Ekarvo Pulse" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Explore Ekarvo Drive" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ask your operation a question." })).toBeVisible();
+  } finally { await context.close(); }
+});
+
+test("Approach models two outcomes from the same cost reduction", async ({ page }) => {
+  await page.goto("/landing/approach");
+  const comparison = page.getByRole("figure", { name: "Compare two approaches to the same invoice batch" });
+  await expect(comparison.getByText("2 invoices on hold")).toBeVisible();
+  await comparison.getByRole("button", { name: "Redesign the handoff" }).press("Enter");
+  await expect(comparison.getByText("No unresolved invoices")).toBeVisible();
+  await comparison.getByRole("button", { name: "Speed up intake" }).click();
+  await expect(comparison.getByText("2 invoices on hold")).toBeVisible();
+  const exhibit = page.locator(".ed-econ");
+  await expect(exhibit.getByText("−40%", { exact: true })).toBeVisible();
+  await exhibit.getByRole("button", { name: "Fixed revenue" }).press("Enter");
+  await expect(exhibit.getByText("+40%", { exact: true })).toBeVisible();
+  await expect(exhibit.getByText("100 revenue · 65 cost · 35 contribution")).toBeVisible();
+});
+
+for (const width of [390, 1440]) {
+  test(`platform carries the invoice, speaker consent and posting limit across modes at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/landing/platform");
+    const modes = page.getByRole("group", { name: "Explore platform mode" });
+    const exhibit = page.getByRole("figure", { name: "Ekarvo three-region platform work surface" });
+    const mode = (name: string) => modes.getByRole("button", { name, exact: true });
+    await expect(mode("Operations")).toHaveAttribute("aria-pressed", "true");
+    await expect(exhibit.getByRole("heading", { name: "See what is holding the close." })).toBeVisible();
+    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(4);
+
+    await mode("Execution").press("Enter");
+    await expect(mode("Execution")).toHaveAttribute("aria-pressed", "true");
+    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(6);
+    const consent = exhibit.getByRole("checkbox", { name: "Illustrate speaker opt-in to accent adaptation" });
+    await expect(consent).not.toBeChecked();
+    await consent.press("Space");
+    await expect(exhibit.getByRole("status")).toContainText("Opted in for this example");
+    await consent.press("Space");
+    await expect(exhibit.getByRole("status")).toContainText("Adaptation is off");
+
+    await mode("Governance").press("Enter");
+    await expect(mode("Governance")).toHaveAttribute("aria-pressed", "true");
+    await expect(exhibit.locator('[data-highlight="true"]')).toHaveCount(6);
+    await expect(exhibit.getByText("Posting held", { exact: true })).toBeVisible();
+    await expect(exhibit.getByText("Approve exact variance or return for correction")).toBeVisible();
+  });
+}
+
+test("the product menu supports keyboard selection and returns focus after dismissal", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/landing/company");
+  const toggle = page.getByRole("button", { name: "Toggle Products menu" });
+  const products = page.getByRole("group", { name: "Products submenu" });
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const pulse = products.getByRole("link", { name: /^Pulse/ });
   await page.keyboard.press("Tab");
-  await expect(
-    page
-      .getByRole("link", { name: "Explore Ekarvo Pulse", exact: true })
-      .first(),
-  ).toBeFocused();
-  await expect(
-    page
-      .getByRole("link", { name: "Explore Ekarvo Pulse", exact: true })
-      .first(),
-  ).toHaveAttribute("href", "/landing/products/operations-os");
-  await page.keyboard.press("ArrowRight");
-  await expect(track).toBeFocused();
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowLeft");
-  await expect(status).toHaveText("Ekarvo Pulse, 1 of 2");
-  await expect
-    .poll(() => track.evaluate((el) => Math.abs(el.scrollLeft)))
-    .toBeLessThan(1);
-  await page.keyboard.press("ArrowRight");
-  await expect
-    .poll(() =>
-      track.evaluate((el) => Math.abs(el.scrollLeft - el.clientWidth)),
-    )
-    .toBeLessThan(1);
-  await expect(status).toHaveText("Ekarvo Drive, 2 of 2");
-  await page.keyboard.press("Tab");
-  await expect(
-    page
-      .getByRole("link", { name: "Explore Ekarvo Drive", exact: true })
-      .first(),
-  ).toBeFocused();
-  await expect(
-    page
-      .getByRole("link", { name: "Explore Ekarvo Drive", exact: true })
-      .first(),
-  ).toHaveAttribute("href", "/landing/products/autonomous-execution");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "Previous product" }).click();
-  expect(await track.evaluate((el) => el.scrollLeft)).toBe(0);
+  await expect(pulse).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(products).toBeHidden();
+  await toggle.press("Space");
+  await products.getByRole("link", { name: /^Drive/ }).press("Enter");
+  await expect(page).toHaveURL(/\/landing\/products\/autonomous-execution$/);
 });
 
-test("Products without JS keeps both narratives and primary links available", async ({
-  browser,
-  baseURL,
-}) => {
-  const context = await browser.newContext({
-    javaScriptEnabled: false,
-    viewport: { width: 375, height: 812 },
-  });
-  const page = await context.newPage();
-  await page.goto(`${baseURL}/landing/products`);
-  await expect(page.locator("h1")).toBeVisible();
-  await expect(page.locator("[data-product-slide]")).toHaveCount(2);
-  await expect(
-    page.locator("[data-product-slide]").nth(0).getByRole("link"),
-  ).toBeVisible();
-  await expect(
-    page.locator("[data-product-slide]").nth(1).getByRole("link"),
-  ).toBeVisible();
-  await expect(page.locator("[data-product-slide][inert]")).toHaveCount(0);
-  await expect(page.locator(".carousel-controls")).toBeHidden();
-  await context.close();
+test("mobile navigation offers a direct route to each product", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/landing/approach");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(nav.getByRole("link", { name: "Ekarvo Drive" })).toBeInViewport();
+  await nav.getByRole("link", { name: "Ekarvo Pulse" }).click();
+  await expect(page).toHaveURL(/\/landing\/products\/operations-os$/);
+  await expect(nav).toBeHidden();
 });
 
-test("Pulse hash entry, keyboard controls, exception recovery and completed proof", async ({
-  page,
-}) => {
-  const route = "/landing/products/operations-os";
-  await page.goto(`${route}#pulse-plan`);
-  const plan = page.getByRole("button", { name: "PLAN 4", exact: true });
-  await expect(plan).toBeFocused();
-  await expect(plan).toHaveAttribute("aria-pressed", "true");
-  expect((await plan.boundingBox())!.y).toBeGreaterThanOrEqual(160);
-  await expect(plan).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("button", { name: "OPERATE 4", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Quality", exact: true }).focus();
-  await page.keyboard.press("Space");
-  await expect(
-    page
-      .getByRole("region", { name: "Selected capability" })
-      .getByRole("heading"),
-  ).toHaveText("Quality");
-  await page.evaluate(() => {
-    location.hash = "drive-assure";
-  });
-  await expect(page.getByRole("button", { name: "ASSURE 2" })).toBeFocused();
-  await expect(
-    page.getByRole("button", { name: "Verify", exact: true }).last(),
-  ).toHaveAttribute("aria-pressed", "true");
-  const proof = page.getByRole("region", {
-    name: "Synthetic connected-work example",
-  });
-  await proof.getByRole("button", { name: "Execute", exact: true }).click();
-  await expect(
-    proof.getByRole("button", { name: "Run example action" }),
-  ).toBeDisabled();
-  await proof.getByRole("button", { name: "Simulate", exact: true }).click();
-  await proof
-    .getByRole("button", { name: /Reassign eligible capacity/ })
-    .click();
-  await proof.getByRole("button", { name: "Authorize", exact: true }).click();
-  await proof.getByRole("button", { name: "Approve this scope" }).click();
-  await proof.getByRole("button", { name: "Execute", exact: true }).click();
-  await proof.getByRole("button", { name: "Raise an exception" }).click();
-  await expect(proof.getByRole("status")).toContainText("Paused.");
-  await proof.getByRole("button", { name: "Return for approval" }).click();
-  await expect(
-    proof.getByRole("button", { name: "Approve this scope" }),
-  ).toBeFocused();
-  await proof.getByRole("button", { name: "Approve this scope" }).click();
-  await proof.getByRole("button", { name: "Execute", exact: true }).click();
-  await proof.getByRole("button", { name: "Run example action" }).click();
-  await proof.getByRole("button", { name: "Verify", exact: true }).click();
-  await proof.getByRole("button", { name: "Check example evidence" }).click();
-  await proof.getByRole("button", { name: "Learn", exact: true }).click();
-  await proof.getByRole("button", { name: "Capture the learning" }).click();
-  await expect(proof.getByRole("status")).toHaveText(
-    "Example loop complete: result verified and learning captured.",
-  );
-  const summary = page
-    .locator("summary")
-    .filter({ hasText: "What is the starting point?" });
-  await summary.focus();
-  await page.keyboard.press("Space");
-  await expect(
-    page.locator("details").filter({ has: summary }),
-  ).toHaveAttribute("open", "");
-});
-
-test("Pulse without JavaScript retains narrative, links and native disclosures", async ({
-  browser,
-  baseURL,
-}) => {
-  const route = "/landing/products/operations-os";
-  const context = await browser.newContext({
-    javaScriptEnabled: false,
-    viewport: { width: 375, height: 812 },
-  });
-  const page = await context.newPage();
-  const response = await page.goto(`${baseURL}${route}`);
-  expect(response!.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "See the work in context." }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "A commitment starts to drift." }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Discuss an operating decision" }),
-  ).toHaveAttribute("href", "/landing/contact?product=operations-os");
-  await page.getByText("How do we evaluate fit?", { exact: true }).click();
-  await expect(
-    page.getByText(
-      "Start with the work, the decision and the desired outcome.",
-      { exact: false },
-    ),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await context.close();
-});
-
-test("Drive keyboard, pause, rejection, exception, reset, retry and evidence", async ({
-  page,
-}) => {
-  const route = "/landing/products/autonomous-execution";
-  await page.goto(route);
-  const demo = page.getByRole("region", { name: "Synthetic report execution" });
-  const button = (name: string) =>
-    demo.getByRole("button", { name, exact: true });
-  await expect(button("Confirm example contract")).toBeEnabled();
-  await button("Confirm example contract").focus();
-  await page.keyboard.press("Enter");
-  await expect(button("Run simulation")).toBeFocused();
-  await page.keyboard.press("Space");
-  await expect(button("Classifying records…")).toBeDisabled();
-  await button("Pause simulation").click();
-  await page.waitForTimeout(350);
-  await expect(demo.getByRole("status")).toContainText("paused");
-  await button("Resume simulation").click();
-  await expect(button("Approve report creation")).toBeFocused();
-  await button("Reject").click();
-  await expect(demo.getByRole("status")).toContainText("No report was written");
-  await button("Reset simulation").click();
-  await demo
-    .getByRole("checkbox", { name: "Simulate missing receipt" })
-    .check();
-  await button("Confirm example contract").click();
-  await button("Run simulation").click();
-  await button("Approve report creation").click();
-  await expect(button("Verifying evidence…")).toBeDisabled();
-  await button("Raise an exception").click();
-  await expect(button("Approve report creation")).toBeFocused();
-  await page.waitForTimeout(300);
-  await expect(demo.getByRole("status")).toContainText("needs your approval");
-  await button("Approve report creation").click();
-  await expect(demo.getByRole("status")).toContainText("receipt is missing");
-  const blockedDownload = page.waitForEvent("download");
-  await button("Download evidence").click();
-  const blocked = await blockedDownload;
-  const blockedJSON = JSON.parse(
-    await readFile((await blocked.path())!, "utf8"),
-  );
-  expect(blockedJSON.receipt).toBeNull();
-  expect(blockedJSON.state).toBe("Blocked");
-  await button("Recover simulated receipt").click();
-  await expect(demo.getByRole("status")).toHaveText(
-    "20 records classified; 18 matched; 2 exceptions documented.",
-  );
-  const verifiedDownload = page.waitForEvent("download");
-  await button("Download evidence").click();
-  const verified = await verifiedDownload;
-  expect(verified.suggestedFilename()).toBe("ekarvo-synthetic-evidence.json");
-  const verifiedJSON = JSON.parse(
-    await readFile((await verified.path())!, "utf8"),
-  );
-  expect(verifiedJSON.receipt).toBe("SYNTHETIC-RECEIPT-020");
-  expect(verifiedJSON.criteria).toHaveLength(4);
-  await button("Reset simulation").click();
-  await button("Confirm example contract").click();
-  await button("Run simulation").click();
-  await button("Reset simulation").click();
-  await page.waitForTimeout(350);
-  await expect(demo.getByRole("status")).toContainText("Define a reconciled");
-  await demo
-    .locator("summary")
-    .filter({ hasText: "Inspect the full example contract" })
-    .focus();
-  await page.keyboard.press("Space");
-  await expect(
-    demo.getByText("Objective and owner", { exact: true }),
-  ).toBeVisible();
-});
-
-test("Drive without JavaScript retains narrative, download and disclosures", async ({
-  browser,
-  baseURL,
-}) => {
-  const route = "/landing/products/autonomous-execution";
-  const context = await browser.newContext({
-    javaScriptEnabled: false,
-    viewport: { width: 375, height: 812 },
-  });
-  const page = await context.newPage();
-  expect((await page.goto(`${baseURL}${route}`))!.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(
-    page.getByRole("heading", {
-      name: "A defined result, with proof behind it.",
-    }),
-  ).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Define a reconciled");
-  await expect(
-    page.getByRole("link", { name: "Download the full text walkthrough." }),
-  ).toHaveAttribute("href", "/downloads/outcome-contract.txt");
-  await page.getByText("Limits and escalation", { exact: true }).last().click();
-  await expect(
-    page
-      .getByText(
-        "20 records, zero financial spend, this browser session only. Missing evidence blocks completion and returns the issue to the demo process owner.",
-        { exact: true },
-      )
-      .last(),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await context.close();
+test("industry selection connects a specific commitment to the right enquiry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/landing/industries");
+  const industry = page.getByRole("group", { name: "Select a delivery environment" });
+  const healthcare = industry.getByRole("radio", { name: "Healthcare RCM" });
+  await expect(healthcare).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Protect the denial follow-up deadline." })).toBeVisible();
+  await healthcare.press("ArrowDown");
+  await expect(industry.getByRole("radio", { name: "Managed Services and BPM" })).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Price the next client commitment." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Discuss this workflow" })).toHaveAttribute("href", "/landing/contact?product=operations-os");
+  await industry.getByRole("radio", { name: "Global Capability Centres" }).press("Space");
+  await expect(page.getByRole("heading", { name: "Extend expert coverage across hubs." })).toBeVisible();
+  await page.getByRole("link", { name: "Discuss this workflow" }).click();
+  await expect(page.getByLabel("Area of interest")).toHaveValue("platform");
 });
 
 test("Combined demo direct hash entries and hero anchor navigation", async ({
@@ -556,172 +387,112 @@ test("Combined demo normal motion rapid input and pending reset stay determinist
   ).toBeEnabled();
 });
 
-test("workflow query validation pending retry conflict receipt download and real deletion", async ({
+test("private demo validates entries, retries safely and confirms accepted requests", async ({
   page,
-  baseURL,
 }) => {
-  const origin = baseURL!;
-  for (const product of ["operations-os", "autonomous-execution", "bad"]) {
+  for (const product of ["operations-os", "autonomous-execution", "platform", "partnership", "bad"]) {
     await page.goto(`/landing/contact?product=${product}`);
-    await expect(page.getByLabel("Product interest *")).toHaveValue(
+    await expect(page.getByLabel("Area of interest")).toHaveValue(
       product === "bad" ? "not-sure" : product,
     );
   }
-  await page.getByRole("button", { name: "Save workflow request" }).click();
-  await expect(page.locator(".form-panel [role=status]")).toContainText(
-    "Check the marked fields.",
-  );
-  const fill = async () => {
-    await page
-      .getByLabel("Name *", { exact: true })
-      .fill("Synthetic parity QA");
-    await page.getByLabel("Work email *").fill("parity@example.test");
-    await page.getByLabel("Organization *").fill("Synthetic QA");
-    await page
-      .getByLabel("What work needs to be done? *")
-      .fill("Test synthetic local request lifecycle.");
-  };
-  await fill();
+  const submit = page.getByRole("button", { name: "Request a private demo" });
+  await submit.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Check the marked fields" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Role", { exact: true })).toHaveAttribute("aria-invalid", "true");
+
+  await page.getByLabel("Name", { exact: true }).fill("Synthetic QA");
+  await page.getByLabel("Business email").fill("demo@example.test");
+  await page.getByLabel("Organization").fill("Example Operations");
+  await page.getByLabel("Role", { exact: true }).fill("Delivery lead");
+  await page.getByLabel("Operational challenge").fill("Plan an illustrative delivery change.");
+
+  const rpc = /\/api\/trpc\/support\.requestPrivateDemo(?:\?|$)/;
+  let firstId: string;
   let release!: () => void;
-  const gate = new Promise<void>((r) => (release = r));
-  await page.route("**/api/contact", async (r) => {
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(rpc, async (route) => {
+    firstId = route.request().postDataJSON()["0"].requestId;
     await gate;
-    await r.abort("failed");
+    await route.abort("failed");
   });
-  await page.getByRole("button", { name: "Save workflow request" }).click();
-  await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  await submit.click();
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeDisabled();
   release();
   await expect(
-    page.getByRole("button", { name: "Save workflow request" }),
-  ).toBeEnabled();
-  await expect(page.getByLabel("Name *", { exact: true })).toHaveValue(
-    "Synthetic parity QA",
-  );
-  await page.unroute("**/api/contact");
-  await page.route("**/api/contact", (r) =>
-    r.fulfill({
-      status: 409,
-      json: { error: "This request ID already has different content." },
-    }),
-  );
-  await page.getByRole("button", { name: "Save workflow request" }).click();
-  await page.getByRole("button", { name: "Start a new request" }).click();
-  await page.unroute("**/api/contact");
-  const saving = page.waitForResponse((r) => r.url().endsWith("/api/contact"));
-  await page.getByRole("button", { name: "Save workflow request" }).click();
-  const response = await saving;
-  expect(response.status()).toBe(201);
-  const receipt = await response.json();
-  try {
-    await expect(page.locator(".receipt")).toBeFocused();
-    const downloadEvent = page.waitForEvent("download");
-    await page
-      .getByRole("button", { name: "Download brief & receipt" })
-      .click();
-    const downloaded = JSON.parse(
-      await readFile((await (await downloadEvent).path())!, "utf8"),
-    );
-    expect(downloaded.receipt).toEqual(receipt);
-    const payload = { ...downloaded, requestId: receipt.id };
-    delete payload.receipt;
-    const duplicate = await page.request.post("/api/contact", {
-      headers: { Origin: origin },
-      data: payload,
-    });
-    expect(duplicate.status()).toBe(201);
-    expect(await duplicate.json()).toEqual(receipt);
-    const conflict = await page.request.post("/api/contact", {
-      headers: { Origin: origin },
-      data: { ...payload, workflow: "Changed synthetic workflow" },
-    });
-    expect(conflict.status()).toBe(409);
-    await page.getByRole("link", { name: "Manage your request" }).click();
-    await expect(page).toHaveURL(/privacy-policy#delete$/);
-    await expect(page.locator("#delete")).toBeFocused();
-    await page.getByLabel("Request ID", { exact: true }).fill(receipt.id);
-    await page
-      .getByLabel("Deletion token")
-      .fill("33333333-3333-4333-8333-333333333333");
-    await page.getByRole("button", { name: "Delete saved request" }).click();
-    await expect(page.locator(".delete-status")).toContainText(
-      "No matching request was found.",
-    );
-    await page.getByLabel("Deletion token").fill(receipt.deleteToken);
-    await page.getByRole("button", { name: "Delete saved request" }).click();
-    await expect(page.locator(".delete-status")).toHaveText(
-      "The saved request has been deleted.",
-    );
-    await expect(page.getByLabel("Deletion token")).toHaveValue("");
-    expect(
-      (
-        await page.request.post("/api/delete-request", {
-          headers: { Origin: origin },
-          data: { id: receipt.id, token: receipt.deleteToken },
-        })
-      ).status(),
-    ).toBe(404);
-  } finally {
-    await page.request.post("/api/delete-request", {
-      headers: { Origin: origin },
-      data: { id: receipt.id, token: receipt.deleteToken },
-    });
-  }
+    page.getByRole("alert").filter({ hasText: "Your entries are still here" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Synthetic QA");
+  await page.unroute(rpc);
+  let retryId: string;
+  await page.route(rpc, async (route) => {
+    retryId = route.request().postDataJSON()["0"].requestId;
+    await route.fulfill({ json: [{ result: { data: { accepted: true } } }] });
+  });
+  await submit.click();
+  await expect(page.getByRole("status").filter({ hasText: "We received your request" })).toBeFocused();
+  expect(firstId!).toMatch(/^[0-9a-f-]{36}$/i);
+  expect(retryId!).toBe(firstId!);
 });
 
-test("every atlas product group and module updates the selected capability", async ({
-  page,
-}) => {
-  await page.goto("/landing/products/operations-os");
-  const atlas = page.locator(".capability-atlas");
-  for (const product of await atlas.locator(".atlas-products button").all()) {
-    await product.click();
-    await expect(product).toHaveAttribute("aria-pressed", "true");
-    for (
-      let g = 0;
-      g < (await atlas.locator(".atlas-groups button").count());
-      g++
-    ) {
-      const group = atlas.locator(".atlas-groups button").nth(g);
-      await group.click();
-      await expect(group).toHaveAttribute("aria-pressed", "true");
-      for (const moduleButton of await atlas
-        .locator(".atlas-modules button")
-        .all()) {
-        const label = await moduleButton.textContent();
-        await moduleButton.click();
-        await expect(moduleButton).toHaveAttribute("aria-pressed", "true");
-        await expect(atlas.locator(".atlas-detail h3")).toHaveText(label!);
-      }
-    }
-  }
+
+test("Pulse previews a capacity response and keeps the private demo scoped to Pulse", async ({ page }) => {
+  await page.goto("/landing/products/operations-os#leave");
+  await page.getByRole("button", { name: "Use six hours of overtime" }).click();
+  await expect(page.getByText("60 units still uncovered", { exact: true })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: "Request a private demo" }).first()).toHaveAttribute("href", "/landing/contact?product=operations-os");
 });
 
-test("native disclosures support direct entry keyboard and complete static content", async ({
-  page,
-}) => {
+test("Drive illustrates the mechanism choice and links to the report simulation", async ({ page }) => {
+  await page.goto("/landing/products/autonomous-execution#capabilities");
+  const capabilities = page.locator("#capabilities");
+  await capabilities.getByRole("button", { name: "Free-text response" }).press("Enter");
+  await expect(capabilities.getByText("AI-assisted preparation", { exact: true })).toBeVisible();
+  await capabilities.getByRole("button", { name: "Policy exception" }).click();
+  await expect(capabilities.getByText("Human judgment", { exact: true })).toBeVisible();
+  await expect(capabilities.getByRole("link", { name: "Run the report simulation" })).toHaveAttribute("href", "/landing/demo#execution");
+});
+
+test("Trust explains the authorized boundary and retains recovery links", async ({ page }) => {
   await page.goto("/landing/trust#missing-evidence");
-  const details = page.locator("#missing-evidence"),
-    summary = details.locator("summary");
-  await expect(details).toHaveAttribute("open", "");
-  await expect(summary).toBeFocused();
-  await summary.press("Enter");
-  await expect(details).not.toHaveAttribute("open");
-  await summary.press("Space");
-  await expect(details).toHaveAttribute("open", "");
-  expect((await summary.boundingBox())!.y).toBeGreaterThanOrEqual(
-    (await page.getByRole("banner").boundingBox())!.height,
-  );
-  for (const route of [
-    "/landing/trust",
-    "/landing/products/operations-os",
-    "/landing/products/autonomous-execution",
-  ]) {
-    await page.goto(route);
-    for (const disclosure of await page.locator("main details").all()) {
-      await disclosure.locator("summary").click();
-      await expect(disclosure).toHaveAttribute("open", "");
-      await disclosure.locator("summary").click();
-      await expect(disclosure).not.toHaveAttribute("open");
-    }
-  }
+  const disclosure = page.locator("#missing-evidence");
+  await expect(disclosure).toHaveAttribute("open", "");
+  await disclosure.locator("summary").press("Space");
+  await expect(disclosure).not.toHaveAttribute("open");
+  await page.getByRole("radio", { name: "Execute" }).check();
+  await expect(page.getByText("Only approved actions", { exact: true })).toBeVisible();
+});
+
+
+test("Trust requires scoped approval and destination evidence before closing an invoice", async ({ page }) => {
+  await page.goto("/landing/trust");
+  const modes = page.getByRole("group", { name: "Select control mode" });
+  const approve = page.getByRole("button", { name: "Record simulated approval" });
+  const submit = page.getByRole("button", { name: "Simulate submission" });
+  const evidence = page.getByRole("complementary", { name: "Evidence review" });
+  await expect(modes.getByRole("radio", { name: "Understand" })).toBeChecked();
+  await expect(submit).toHaveCount(0);
+  await expect(approve).toHaveCount(0);
+  await modes.getByRole("radio", { name: "Execute", exact: true }).check();
+  await expect(approve).toBeDisabled();
+  await expect(submit).toHaveCount(0);
+  await page.getByLabel("Why should this invoice be approved?").fill("Controller reviewed the amended purchase order.");
+  await approve.click();
+  await expect(evidence).toContainText("Controller reviewed the amended purchase order.");
+  await expect(evidence).toContainText("Eligible to submit");
+  await submit.click();
+  await expect(evidence).toContainText("Submission attempted");
+  await page.getByRole("button", { name: "Verify the receipt" }).click();
+  await expect(evidence).toContainText("Accepted and verified");
+  await expect(evidence).toContainText("Receipt RCPT-4082 matches INV-4082");
+
+  await page.getByRole("combobox", { name: "Example" }).selectOption({ label: "Missing receipt" });
+  await expect(evidence).not.toContainText("Controller reviewed the amended purchase order.");
+  await submit.click();
+  await page.getByRole("button", { name: "Check the destination" }).click();
+  await expect(evidence).toContainText("Open for reconciliation");
+  await expect(evidence).toContainText("Retry remains blocked");
+  await expect(submit).toHaveCount(0);
 });

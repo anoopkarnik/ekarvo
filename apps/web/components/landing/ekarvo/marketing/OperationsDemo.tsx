@@ -31,13 +31,13 @@ export function OperationsDemo({ compact = false }: { compact?: boolean }) {
     <div
       className="demo-shell operations-demo"
       role="region"
-      aria-label="Synthetic capacity planning"
+      aria-label="Capacity planning example"
     >
       <div className="demo-topbar">
         <strong>
           Ekarvo Pulse <span className="muted">/ Delivery control</span>
         </strong>
-        <span className="demo-label">Product concept · Synthetic data</span>
+        <span className="demo-label">Delivery planning example</span>
       </div>
       {!compact && (
         <div className="demo-tabs" role="group" aria-label="Demo views">
@@ -279,7 +279,7 @@ export function OperationsDemo({ compact = false }: { compact?: boolean }) {
           )}
         </div>
         <p className="demo-caption">
-          Scenario model · Units and costs are synthetic, not company results.
+          Work volumes and costs apply to this example.
         </p>
         <div className="sr-only" role="status" aria-live="polite">
           {view === "evidence" && approved

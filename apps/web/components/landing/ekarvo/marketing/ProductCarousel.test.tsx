@@ -237,44 +237,30 @@ describe("Products carousel", () => {
 });
 
 describe("Products overview route", () => {
-  it("renders architectural masthead, six distinct visual experiences, navigation and mapped links", () => {
+  it("places both products and the private demo action in the opening composition", () => {
     render(<ProductsPage />);
     const main = within(screen.getByRole("main"));
-    expect(main.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(main.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "See the shift early. Govern every outcome.",
-    );
-    expect(
-      main.getByRole("region", {
-        name: "Operating intelligence to governed execution horizon",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      main.getByRole("region", { name: "Reusable enterprise expertise model" }),
-    ).toBeInTheDocument();
-    expect(
-      main.getByRole("region", { name: "Connected enterprise infrastructure" }),
-    ).toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("navigation", { name: "Main navigation" }),
-      ).getByRole("link", { name: "Products" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(
-      main.getByRole("link", { name: /Explore Ekarvo Pulse/ }),
-    ).toHaveAttribute("href", "/landing/products/operations-os");
-    expect(
-      main.getByRole("link", { name: /Explore Ekarvo Drive/ }),
-    ).toHaveAttribute("href", "/landing/products/autonomous-execution");
-    expect(
-      main.getByRole("link", { name: /Request private walkthrough/ }),
-    ).toHaveAttribute("href", "/landing/contact?intent=demo");
-  });
-  it("sets clean title, description and mapped canonical", () => {
-    expect(metadata.title).toBe("Products — Ekarvo");
-    expect(metadata.description).toBe(
-      "Capture enterprise expertise once, anticipate operational exposure with Pulse, and govern reliable execution with Drive.",
-    );
+    expect(main.getByRole("heading", { level: 1 })).toHaveTextContent("Scale delivery, not just headcount.");
+    expect(main.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute("href", "/landing/products/operations-os");
+    expect(main.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
+    expect(main.getAllByRole("link", { name: "Request a private demo" })[0]).toHaveAttribute("href", "/landing/contact");
+    const navigation = within(screen.getByRole("navigation", { name: "Main navigation" }));
+    expect(navigation.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
+    expect(navigation.getByRole("link", { name: "Industries" })).toHaveAttribute("href", "/landing/industries");
     expect(metadata.alternates?.canonical).toMatch(/\/landing\/products$/);
+  });
+
+  it("connects a capacity decision to invoice evidence and an approval hold", () => {
+    render(<ProductsPage />);
+    const constraint = screen.getByRole("tab", { name: "Find the constraint" });
+    fireEvent.keyDown(constraint, { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Build the plan" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("1,200 invoices planned")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Verify the work" }));
+    expect(screen.getByText("1 invoice held for review")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "APIs" }));
+    expect(screen.getByText('"HELD"')).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
+    expect(screen.getByText(/Assumptions & Approval Checklist Before Commit/)).toBeVisible();
   });
 });

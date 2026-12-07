@@ -1,0 +1,837 @@
+.pulse,
+.drive {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(2.1rem, 4.5vw, 4.4rem);
+  overflow: clip;
+}
+
+.pulse {
+  background: radial-gradient(ellipse at 92% 84%, #d3e6d6 0%, #eef2e9 34%, #f6f3eb 68%);
+}
+
+.drive {
+  color: #f0f8ed;
+  background: radial-gradient(ellipse 88% 82% at 72% 24%, #194b40 0%, #0d2622 62%, #071916 100%);
+}
+
+.pulseWave,
+.driveWave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.container {
+  position: relative;
+  display: grid;
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+  align-items: end;
+  gap: clamp(1.2rem, 4vw, 3.25rem);
+}
+
+.container .intro h1,
+.container .driveIntro h1 {
+  max-width: 17ch;
+  margin: 0.45rem 0 0;
+  color: inherit;
+  font-weight: 610;
+  font-size: clamp(2.35rem, 4.4vw, 4.1rem);
+  line-height: 1.01;
+  letter-spacing: -0.045em;
+}
+
+.container .intro p:not(.eyebrow),
+.container .driveIntro p:not(.eyebrow) {
+  margin: 0 0 1rem;
+  max-width: 42ch;
+  line-height: 1.52;
+  color: #3a5248;
+}
+
+.container .driveIntro p:not(.eyebrow) {
+  color: #cce0d5;
+  margin-top: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 725;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #195f4e;
+}
+
+.drive .eyebrow {
+  color: #93ccb8;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.15rem;
+}
+
+/* ============================================================
+   PULSE OPERATIONS COMMAND CENTER WORKSPACE (Ref 04)
+   ============================================================ */
+.pulseStage {
+  position: relative;
+  width: 100%;
+  padding-bottom: 2.25rem;
+}
+
+.pulseFrame {
+  border-radius: 15px;
+  padding: 6px;
+  background: linear-gradient(150deg, #17443b 0%, #0d2622 68%, #091b18 100%);
+  box-shadow:
+    0 38px 88px -22px rgba(13, 38, 34, 0.28),
+    0 14px 34px -10px rgba(13, 38, 34, 0.16);
+}
+
+.pulseShell {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fafbf9;
+  color: #0d2622;
+}
+
+.sidebar {
+  background: linear-gradient(180deg, #0d2622 0%, #091d1a 100%);
+  color: #e6efe9;
+  padding: 0.95rem 0.72rem;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.sidebarBrand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-inline: 0.3rem;
+}
+
+.sidebarBadge {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(143, 226, 196, 0.12);
+  border: 1px solid rgba(143, 226, 196, 0.24);
+  display: grid;
+  place-items: center;
+  color: #8fe2c4;
+  flex-shrink: 0;
+}
+
+.sidebarNav {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+
+.sidebarBtn {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #c5d8d0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 520;
+  text-align: left;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.sidebarBtn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.sidebarBtn[data-active="true"] {
+  background: linear-gradient(90deg, rgba(23, 107, 97, 0.68), rgba(23, 107, 97, 0.38));
+  border-color: rgba(143, 226, 196, 0.35);
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.sidebarBtn:focus-visible {
+  outline: 2px solid #8fe2c4;
+  outline-offset: 2px;
+}
+
+.pulseMain {
+  padding: 0.95rem 1.1rem 1.25rem;
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.pulseToolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.pulseToolbarMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.toolbarChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.62rem;
+  border-radius: 6px;
+  border: 1px solid #d5e0d9;
+  background: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 580;
+  color: #102f29;
+}
+
+.toolbarIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid #d5e0d9;
+  background: #ffffff;
+  color: #45584f;
+  display: grid;
+  place-items: center;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.kpiCard {
+  background: #ffffff;
+  border: 1px solid #dce4de;
+  border-radius: 8px;
+  padding: 0.58rem 0.68rem;
+  min-width: 0;
+  transition: border-color 240ms ease, background 240ms ease;
+}
+
+.kpiCard[data-risk="true"] {
+  background: #fff9f1;
+  border-color: #d99b4e;
+}
+
+.kpiHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  color: #45584f;
+  font-weight: 580;
+}
+
+.kpiVal {
+  font-size: 1.26rem;
+  font-weight: 700;
+  color: #0d2622;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.2rem;
+  line-height: 1.1;
+}
+
+.kpiCard[data-risk="true"] .kpiVal {
+  color: #7d4b10;
+}
+
+.kpiSub {
+  font-size: 0.67rem;
+  font-weight: 600;
+  margin-top: 0.2rem;
+  color: #0b6158;
+}
+
+.kpiCard[data-risk="true"] .kpiSub {
+  color: #7d4b10;
+}
+
+.pulseMiddleRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.9fr) minmax(0, 0.85fr);
+  gap: 0.65rem;
+  align-items: start;
+}
+
+.panelCard {
+  background: #ffffff;
+  border: 1px solid #dce4de;
+  border-radius: 9px;
+  padding: 0.75rem 0.85rem;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pulseBottomRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.9fr) minmax(0, 0.85fr);
+  gap: 0.65rem;
+  align-items: start;
+}
+
+.queueTableHeader,
+.queueTableRow {
+  display: grid;
+  grid-template-columns: 1.25fr 0.62fr 0.65fr 0.55fr 0.68fr;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.7rem;
+}
+
+.queueTableHeader {
+  color: #45584f;
+  font-weight: 680;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #eef2ef;
+}
+
+.queueTableRow {
+  padding-block: 0.26rem;
+  border-bottom: 1px solid #f4f7f5;
+  color: #102f29;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusPill {
+  display: inline-flex;
+  justify-content: center;
+  padding: 0.1rem 0.38rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+.skillBarRow {
+  display: grid;
+  grid-template-columns: minmax(90px, 112px) minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.7rem;
+}
+
+/* Elevated overlapping Operating Intervention Card */
+.interventionCard {
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  width: min(352px, 34%);
+  z-index: 6;
+  background: #ffffff;
+  border: 1.5px solid #0b6158;
+  border-radius: 12px;
+  padding: 0.95rem 1rem;
+  box-shadow:
+    0 28px 64px -14px rgba(13, 38, 34, 0.28),
+    0 10px 26px -8px rgba(13, 38, 34, 0.14);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.interventionOptions {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.interventionBtn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.48rem 0.62rem;
+  border-radius: 8px;
+  border: 1.5px solid #dce4de;
+  background: #fafbf9;
+  color: #0d2622;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.interventionBtn[aria-pressed="true"] {
+  border-color: #0b6158;
+  background: #e7f4ee;
+}
+
+.interventionBtn:focus-visible {
+  outline: 2px solid #176b61;
+  outline-offset: 2px;
+}
+
+.radioDot {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 999px;
+  border: 1.5px solid #8ca397;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.interventionBtn[aria-pressed="true"] .radioDot {
+  border-color: #0b6158;
+  background: #0b6158;
+}
+
+.consequence {
+  border-inline-start: 3px solid #0b6158;
+  padding: 0.55rem 0.72rem;
+  background: #eff6f2;
+  border-radius: 0 7px 7px 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.consequenceMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid #d4e3da;
+}
+
+.suiteStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid #d5e0d9;
+}
+
+.suiteStripBtn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.42rem;
+  padding: 0.48rem 0.42rem;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #102f29;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.suiteStripBtn:hover,
+.suiteStripBtn[data-active="true"] {
+  background: rgba(11, 97, 88, 0.08);
+}
+
+.suiteStripBtn:focus-visible {
+  outline: 2px solid #176b61;
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   DRIVE EXECUTION HERO WORKSPACE (Ref 07)
+   ============================================================ */
+.driveLayout {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.76fr) minmax(0, 1.54fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3.5vw, 3.25rem);
+}
+
+.driveIntro .ed-btn,
+.driveIntro a {
+  color: #102f29;
+  background: #f5f4ee;
+  border-color: #f5f4ee;
+}
+
+.window {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(143, 226, 196, 0.36);
+  border-radius: 14px;
+  color: #102f29;
+  background: #ffffff;
+  box-shadow:
+    0 40px 88px -20px rgba(3, 12, 10, 0.68),
+    0 12px 32px rgba(4, 16, 14, 0.42);
+}
+
+.barTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.8rem clamp(0.85rem, 2vw, 1.35rem);
+  background: #0b2620;
+  color: #f2f9ed;
+  font-size: 0.88rem;
+}
+
+.barBadge {
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 680;
+}
+
+.driveShell {
+  display: grid;
+  grid-template-columns: 146px minmax(0, 1fr);
+}
+
+.driveSidebar {
+  background: #eef4f0;
+  border-right: 1px solid #d4e0d8;
+  padding: 0.85rem 0.65rem;
+  display: grid;
+  gap: 0.24rem;
+  align-content: start;
+}
+
+.driveSidebarLink {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.44rem 0.6rem;
+  border-radius: 6px;
+  color: #2c4a3f;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 560;
+}
+
+.driveSidebarLink[data-active="true"] {
+  background: #cde3d7;
+  color: #0d2622;
+  font-weight: 700;
+}
+
+.driveBody {
+  padding: clamp(0.9rem, 2.2vw, 1.35rem);
+  display: grid;
+  gap: 0.95rem;
+  background: #fafbf9;
+  min-width: 0;
+}
+
+.driveWork {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: clamp(0.8rem, 1.8vw, 1.25rem);
+  align-items: start;
+}
+
+.invoice {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.95rem 1.05rem;
+  background: #ffffff;
+  border: 1px solid #d4dfd3;
+  border-radius: 9px;
+}
+
+.invoice > strong {
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: #0d2622;
+}
+
+.invoice > span {
+  color: #456255;
+  font-size: 0.8rem;
+}
+
+.invoice dl {
+  margin: 0.55rem 0 0;
+}
+
+.invoice dl > div {
+  min-height: 2.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.32rem 0.42rem;
+  font-size: 0.86rem;
+  border-top: 1px solid #e6ede8;
+}
+
+.invoice dl > div[data-freight="true"] {
+  background: #f9ead1;
+  color: #6c4418;
+  border-radius: 4px;
+  font-weight: 650;
+}
+
+.invoice dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.poComparison {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.poRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.52rem 0.72rem;
+  border-radius: 8px;
+  border: 1px solid #d5e2da;
+  background: #f3f7f4;
+  font-size: 0.82rem;
+}
+
+.poRow[data-exception="true"] {
+  background: #fbf0dc;
+  border-color: #e0bd86;
+}
+
+.decision {
+  padding: 0.78rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid #d8c39d;
+  background: #fbf2e4;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.decision[data-clear="true"] {
+  border-color: #b7d2c4;
+  background: #eef6f1;
+}
+
+.container .decision h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 680;
+  color: #0d2622;
+  line-height: 1.2;
+}
+
+.container .decision p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.42;
+  color: #354940;
+}
+
+.progressRail {
+  border-top: 1px solid #dce5df;
+  padding-top: 0.8rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.progressSteps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.35rem;
+  position: relative;
+}
+
+.progressStep {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  font-size: 0.74rem;
+  color: #45584f;
+  position: relative;
+}
+
+.progressDot {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1.5px solid #b8cbc1;
+  background: #ffffff;
+  color: #45584f;
+  z-index: 1;
+}
+
+.progressDot[data-state="done"] {
+  background: #0b6158;
+  border-color: #0b6158;
+  color: #ffffff;
+}
+
+.progressDot[data-state="hold"] {
+  background: #f9ead1;
+  border-color: #c57e22;
+  color: #7d4b10;
+}
+
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.stages button {
+  border: 1px solid #aec3b6;
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 0.45rem 0.78rem;
+  color: #163b30;
+  background: #f1f5ed;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 630;
+  cursor: pointer;
+}
+
+.stages button[aria-pressed="true"] {
+  border-color: #0b6158;
+  background: #0d2622;
+  color: #f7fbf1;
+}
+
+.stages button:focus-visible {
+  outline: 2px solid #176b61;
+  outline-offset: 2px;
+}
+
+.drivePillars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(143, 226, 196, 0.16);
+}
+
+.drivePillarItem {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #b5d6c7;
+}
+
+.drivePillarLine {
+  flex: 1;
+  height: 1px;
+  background: rgba(143, 226, 196, 0.26);
+}
+
+/* ============================================================
+   RESPONSIVE REFLOW (1080px / 850px / 390px)
+   ============================================================ */
+@media (max-width: 1100px) {
+  .interventionCard {
+    position: static;
+    width: 100%;
+    margin-top: 0.85rem;
+  }
+
+  .pulseStage {
+    padding-bottom: 0;
+  }
+
+  .pulseMiddleRow,
+  .pulseBottomRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .intro,
+  .driveLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pulseShell,
+  .driveShell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar,
+  .driveSidebar {
+    display: none;
+  }
+
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .suiteStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .driveWork {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drivePillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .queueTableHeader,
+  .queueTableRow {
+    grid-template-columns: 1.3fr 0.7fr 0.8fr;
+  }
+
+  .queueColHideSm {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebarBtn,
+  .kpiCard,
+  .interventionBtn,
+  .suiteStripBtn {
+    transition: none;
+  }
+}

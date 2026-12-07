@@ -1,0 +1,82 @@
+.explorer {
+  background:
+    radial-gradient(ellipse at 68% 18%, #22483d, transparent 62%),
+    #102f29;
+  color: #eff4ef;
+}
+.explorer > :global(.ed-section) {
+  padding-block-start: clamp(1.45rem, 3.2vw, 3rem);
+}
+.explorer .heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .5rem 1rem;
+  align-items: end;
+  max-width: none;
+  margin-bottom: 1rem;
+}
+.explorer .heading h2 {
+  margin: 0;
+  color: #eff4ef;
+  font-size: clamp(1.65rem, 3.2vw, 2.6rem);
+}
+.explorer .heading p { max-width: 52ch; margin: 0; color: #c8ddd0; font-size: 1rem; }
+@media (max-width: 660px) {
+  .explorer .heading { grid-template-columns: 1fr; }
+}
+
+.pilot {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(1.6rem, 6vw, 5rem);
+}
+
+.pilot p {
+  max-width: 35ch;
+}
+
+.pilot ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pilot li {
+  padding: 0.9rem 1rem;
+  border: 1px solid #c3d1c7;
+  border-radius: 6px;
+  background: #ffffff;
+  line-height: 1.5;
+}
+
+.pilotStepTag {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #176b61;
+  margin-bottom: 0.25rem;
+}
+
+.pilot strong {
+  display: block;
+  color: #102f29;
+  margin-bottom: 0.2rem;
+}
+
+.pilot li p {
+  margin: 0;
+  max-width: none;
+  color: #465b50;
+  font-size: 0.93rem;
+}
+
+@media (max-width: 730px) {
+  .pilot {
+    grid-template-columns: 1fr;
+  }
+}

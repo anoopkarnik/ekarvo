@@ -20,7 +20,7 @@ import {
   buildAuthorizedCommands,
   filterCommandItems,
   type EnterpriseWorkspaceSnapshot,
-} from "@/lib/ekarvo/workspace-service";
+} from "@/lib/ekarvo/workspace-helpers";
 
 export function EnterpriseWorkspaceShell({
   snapshot,

@@ -1,0 +1,33 @@
+/* Shared spacing & layout rules for detailed product views importing product-page-refresh.css */
+
+.ed-site .pd-review {
+  display: grid;
+}
+
+.ed-site .pd-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.25rem;
+}
+
+.ed-site .pd-context-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ed-teal, #176b61);
+  margin: 0 0 0.4rem;
+}
+
+.ed-site .pd-pulse-exhibit,
+.ed-site .pd-commercial-proof {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.ed-site .pd-pulse-figure {
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #d2dcd6;
+  background: #ffffff;
+}

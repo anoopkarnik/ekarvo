@@ -31,11 +31,11 @@ test("homepage banner Products leads to both product pages and preserves auth/le
   await page.goto("/landing", { waitUntil: "domcontentloaded" });
   await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Products" }).click();
   await expect(page).toHaveURL(/\/landing\/products$/);
-  await page.getByRole("link", { name: /Explore Ekarvo Pulse/ }).first().click();
+  await page.locator(".ek-hero-stage").getByRole("link", { name: /Explore Ekarvo Pulse/ }).click();
   await expect(page).toHaveURL(/\/landing\/products\/operations-os$/);
   await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Products" }).click();
   await expect(page).toHaveURL(/\/landing\/products$/, { timeout: 15_000 });
-  await page.getByRole("link", { name: /Explore Ekarvo Drive/ }).first().click();
+  await page.locator(".ek-hero-stage").getByRole("link", { name: /Explore Ekarvo Drive/ }).click();
   await expect(page).toHaveURL(/\/landing\/products\/autonomous-execution$/, { timeout: 15_000 });
   await page.locator(".header-login").click();
   await expect(page).toHaveURL(/\/sign-in$/, { timeout: 15_000 });

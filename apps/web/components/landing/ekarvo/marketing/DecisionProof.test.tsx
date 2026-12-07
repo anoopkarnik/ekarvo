@@ -60,32 +60,50 @@ describe("Pulse product flow", () => {
       "Compare two possible responses.",
     );
   });
-  it("renders the redesigned Pulse product hierarchy, suite explorer, metadata and public route links", () => {
+  it("renders the public Pulse exhibit and independently compares three decisions", () => {
     render(<PulsePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "See service risk and unit economics before cutoffs slip.",
+      "Run the operation with the whole picture.",
     );
-    expect(screen.getByRole("banner")).toBeVisible();
+    expect(
+      screen.getByRole("navigation", { name: "Main navigation" }),
+    ).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();
-    for (const name of ["Products", "Approach", "Platform", "Trust", "Company"])
-      expect(screen.getAllByRole("link", { name }).length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("link", { name: /Request a Pulse walkthrough/ }),
-    ).toHaveAttribute("href", "/landing/contact?product=operations-os&intent=demo");
-    expect(
-      screen.getByRole("heading", {
-        name: "Seven capability suites linked across one shared operating truth.",
-      }),
+      screen.getByRole("img", { name: /Demand versus qualified capacity/ }),
     ).toBeVisible();
     expect(
-      screen.getByRole("heading", {
-        name: "One operating intelligence, scoped to the decisions each role owns.",
-      }),
-    ).toBeVisible();
-    expect(metadata.title).toBe("Ekarvo Pulse — Operating Intelligence");
-    expect(metadata.description).toBe(
-      "Anticipate operational risk, manage hybrid workforce capacity across seven connected suites, and link shift decisions directly to contract margin.",
-    );
+      screen.getByRole("link", { name: "Explore the suites" }),
+    ).toHaveAttribute("href", "#capabilities-carousel");
+    expect(
+      screen
+        .getAllByRole("link", { name: "Request a private demo" })
+        .some(
+          (link) =>
+            link.getAttribute("href") ===
+            "/landing/contact?product=operations-os",
+        ),
+    ).toBe(true);
+    for (const tab of [
+      "Plan",
+      "Deliver",
+      "Perform",
+      "Assure",
+      "Develop",
+      "Economics",
+      "Transform",
+    ]) {
+      expect(screen.getByRole("tab", { name: tab })).toBeVisible();
+    }
+    expect(screen.getByText("200 invoices short")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Move qualified staff" }));
+    expect(screen.getByText("80 invoices short")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Add eligible work" }));
+    expect(screen.getByText("1,200 invoices planned")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Add eligible work" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(metadata.title).toMatch(/^Ekarvo Pulse/);
     expect(metadata.alternates?.canonical).toContain(
       "/landing/products/operations-os",
     );

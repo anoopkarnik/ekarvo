@@ -57,6 +57,78 @@ describe('Support Router Integration Tests', () => {
     vi.unstubAllEnvs();
   });
 
+  describe("requestPrivateDemo", () => {
+    const valid = {
+      name: "Ada Patel",
+      email: "ada@example.test",
+      organization: "Example Operations",
+      role: "Delivery lead",
+      product: "operations-os",
+      workflow: "Compare staffing coverage for a new queue.",
+      requestId: "6bc91648-1895-4a5f-9314-8e239479b119",
+      website: "",
+    } as const;
+
+    beforeEach(() => {
+      vi.stubEnv("NEXT_PUBLIC_EMAIL_CLIENT", "resend");
+      vi.stubEnv("NEXT_PUBLIC_SUPPORT_MAIL", "support@example.test");
+      vi.stubEnv("RESEND_API_KEY", "mock-only");
+      vi.mocked(sendSupportEmail).mockResolvedValue({
+        data: { id: "mock-id" },
+        error: null,
+        headers: null,
+      });
+    });
+
+    it("accepts a public request and uses the same delivery key on retry", async () => {
+      const caller = supportRouter.createCaller(createCallerContext());
+      expect(await caller.requestPrivateDemo(valid)).toEqual({ accepted: true });
+      expect(await caller.requestPrivateDemo(valid)).toEqual({ accepted: true });
+      expect(ratelimit.limit).toHaveBeenCalledWith("private-demo:127.0.0.1");
+      expect(sendSupportEmail).toHaveBeenCalledWith(
+        "Ekarvo private demo request",
+        expect.stringContaining("Area of interest: Ekarvo Pulse"),
+        expect.stringMatching(/^private-demo-[a-f0-9]{64}$/),
+      );
+      expect(vi.mocked(sendSupportEmail).mock.calls[1]).toEqual(
+        vi.mocked(sendSupportEmail).mock.calls[0],
+      );
+    });
+
+    it("rejects missing required fields, invalid interests and honeypot submissions", async () => {
+      const caller = supportRouter.createCaller(createCallerContext());
+      await expect(caller.requestPrivateDemo({ ...valid, role: " " })).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      await expect(caller.requestPrivateDemo({ ...valid, product: "invalid" as never })).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      await expect(caller.requestPrivateDemo({ ...valid, website: "filled" })).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      expect(sendSupportEmail).not.toHaveBeenCalled();
+    });
+
+    it("rejects requests when the limiter denies them or mail is unavailable", async () => {
+      const caller = supportRouter.createCaller(createCallerContext());
+      vi.mocked(ratelimit.limit).mockResolvedValueOnce({ success: false } as any);
+      await expect(caller.requestPrivateDemo(valid)).rejects.toMatchObject({
+        code: "TOO_MANY_REQUESTS",
+      });
+      vi.stubEnv("RESEND_API_KEY", "");
+      await expect(caller.requestPrivateDemo(valid)).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+      });
+      expect(sendSupportEmail).not.toHaveBeenCalled();
+    });
+
+    it("does not confirm a request rejected by the mail handler", async () => {
+      vi.mocked(sendSupportEmail).mockResolvedValueOnce(null);
+      const caller = supportRouter.createCaller(createCallerContext());
+      await expect(caller.requestPrivateDemo(valid)).rejects.toThrow("Failed to send support message");
+    });
+  });
+
   describe('sendSupportMessage', () => {
     it('should successfully send an email when rate limit allows', async () => {
       vi.mocked(sendSupportEmail).mockResolvedValue({ id: 'mock-id' } as any);

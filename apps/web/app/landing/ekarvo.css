@@ -9,8 +9,8 @@
 .ek-site.theme-ekarvo.dark{color-scheme:dark;--ek-rule:#293342}
 /* The app theme can set a display face on headings; the site keeps Inter throughout. */
 .ek-site :where(h1,h2,h3,h4){font-family:inherit;font-weight:500;letter-spacing:-.035em}
-.ek-site :is(a,button){transition:background-color .16s,color .16s,border-color .16s,transform .16s}
-.ek-site :focus-visible{outline:2px solid var(--ring);outline-offset:4px}
+.ek-site :is(a,button){transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s,transform .16s}
+.ek-site :focus-visible{outline:3px solid var(--ring);outline-offset:3px}
 .ek-site .site-icon{display:block;flex:none;width:1.25rem;height:1.25rem;max-width:none}
 .ek-site .site-icon--16{width:1rem;height:1rem}
 .ek-site .container{width:min(calc(100% - 2 * var(--page-gutter)),var(--layout-content-max,75rem));max-width:none;margin-inline:auto;padding-inline:0}
@@ -33,13 +33,14 @@
 /* Pill button (the site's primary action) */
 .ek-site .button,.ek-site .site-header a.button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:12px 24px;border:1px solid var(--ek-blue);border-radius:999px;background:var(--ek-blue);color:#fff;font-size:14px;font-weight:500;line-height:1.35;white-space:nowrap;text-decoration:none;cursor:pointer}
 .ek-site .button:hover{background:var(--ek-blue-700);border-color:var(--ek-blue-700);color:#fff}
-.ek-site .button:active{background:var(--ek-blue-800);border-color:var(--ek-blue-800)}
+.ek-site .button:active{background:var(--ek-blue-800);border-color:var(--ek-blue-800);transform:translateY(0);box-shadow:none}
 .ek-site .button.secondary{background:transparent;color:var(--foreground);border-color:var(--input)}
 .ek-site .button.secondary:hover{background:var(--accent);color:var(--ek-blue)}
-@media(hover:hover){.ek-site .button:hover{transform:translateY(-2px)}}
+@media(hover:hover){.ek-site .button:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(17,19,24,.35)}}
 
 /* Footer */
-.ek-site .site-footer{padding:var(--section-space) 0 2rem;background:var(--background);color:var(--foreground);border-top:1px solid var(--border)}
+.ek-site .site-footer{position:relative;padding:var(--section-space) 0 2rem;background:var(--background);color:var(--foreground);border-top:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.ek-site.theme-ekarvo.dark .site-footer{box-shadow:inset 0 1px 0 rgba(139,164,255,.16)}
 .ek-site .footer-top{display:grid;grid-template-columns:1.7fr 1fr 1fr 1.2fr;gap:3rem}
 .ek-site .footer-top>div{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;min-width:0}
 .ek-site .footer-top .wordmark{margin-bottom:1.5rem;font-size:28px}
@@ -108,9 +109,9 @@
  .ek-site .footer-top .footer-signature{font-size:2.25rem}
  .ek-site .footer-top>div>a:not(.wordmark){font-size:14px}
  .ek-site .footer-bottom{display:block;margin-top:3rem;padding-top:1.5rem}
- .ek-site .footer-bottom>div{margin-top:1.5rem}
+ .ek-site .footer-bottom>div{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:1.25rem}
 }
-@media(prefers-reduced-motion:reduce){.ek-site .button:hover{transform:none}.ek-site .read-progress{display:none}}
+@media(prefers-reduced-motion:reduce){.ek-site .button:hover,.ek-site .button:active{transform:none;box-shadow:none}.ek-site .read-progress{display:none}}
 .ek-site .reading :is(small,p.text-xs){font-size:.8125rem}
 
 /* Contact cards (Website .info-card / form panel treatment) */

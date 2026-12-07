@@ -22,7 +22,7 @@ afterEach(cleanup);
 describe("Pulse capacity scenario", () => {
   it("renders source initial values and useful static fallback before hydration", () => {
     const html = renderToStaticMarkup(<OperationsDemo />);
-    expect(html).toContain("Product concept · Synthetic data");
+    expect(html).toContain("Delivery planning example");
     expect(html).toContain("1,200");
     expect(html).toContain("960");
     expect(html).toContain("240");
@@ -138,15 +138,15 @@ describe("Pulse capacity scenario", () => {
   });
 });
 
-describe("Combined synthetic demo route", () => {
-  it("renders the exact source hierarchy, anchors, synthetic notice, metadata and closing art", () => {
+describe("Interactive examples route", () => {
+  it("links to both examples, explains their scope and offers a private demo", () => {
     render(<DemoPage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Test a decision and inspect its evidence.",
     );
     expect(
       screen.getByText(
-        "Two local demonstrations make the proposed products concrete. All records, costs and results are synthetic. No live business systems are connected.",
+        "Explore two interactive examples. Your choices change the outcome in the example, while business systems stay disconnected.",
       ),
     ).toBeVisible();
     expect(
@@ -164,19 +164,16 @@ describe("Combined synthetic demo route", () => {
       ["Ekarvo Drive", "execution"],
     ]) {
       expect(
-        within(document.querySelector(".page-hero")!).getByRole("link", {
+        within(screen.getByRole("region", { name: "Test a decision and inspect its evidence." })).getByRole("link", {
           name,
         }),
       ).toHaveAttribute("href", `#${hash}`);
       expect(document.getElementById(hash!)).not.toBeNull();
     }
     expect(
-      screen.getByRole("region", { name: "Synthetic report execution" }),
+      screen.getByRole("region", { name: "Report execution example" }),
     ).toBeVisible();
-    expect(document.querySelector(".film-closing-art img")).toHaveAttribute(
-      "src",
-      "/images/cinematic/study-evidence-dark.webp",
-    );
+    expect(screen.getByRole("heading", { name: "What decision would you like to test?" })).toBeVisible();
     expect(metadata.title).toBe("Interactive product demos — Ekarvo");
     expect(metadata.description).toBe(
       "Ekarvo connects operational insight to accountable outcomes through Ekarvo Pulse and Ekarvo Drive.",
