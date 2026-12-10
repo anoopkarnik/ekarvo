@@ -40,7 +40,7 @@ export const selectedWorkflow = (
 /** Where an intervention currently sits in the journey. Scenarios without one await a decision. */
 export function stageForStatus(status?: string | null): DecisionStage {
   if (status === "APPROVED" || status === "IN_PROGRESS") return "act";
-  if (status === "COMPLETED" || status === "VERIFIED") return "verify";
+  if (["COMPLETED", "VERIFIED", "RETURNED", "INSUFFICIENT_EVIDENCE"].includes(status ?? "")) return "verify";
   return "decide";
 }
 

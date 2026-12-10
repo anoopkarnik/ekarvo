@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useTRPC } from "@/trpc/client";
 import { ActionLedger } from "./decisions";
+import { OutcomeReviewQueue } from "./OutcomeReviewQueue";
 import { Notice, Panel, Table } from "./ui";
 import { useFrontlineText } from "./FrontlineActions";
 
@@ -120,6 +121,11 @@ export function DecisionHistory(scope: Scope) {
         <strong>{t("decisions.governanceTitle")}</strong>
         <p className="mt-1">{t("decisions.governanceBody")}</p>
       </section>
+      <OutcomeReviewQueue
+        organizationId={scope.organizationId}
+        accountId={scope.accountId}
+        userId={scope.userId}
+      />
       {leadership && (
         <Panel
           title={t("decisions.outcomeTitle")}
