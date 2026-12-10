@@ -75,6 +75,15 @@ export function OutcomeReviewQueue({
   const result = current?.scenario.result as
     | Record<string, unknown>
     | undefined;
+  const finance =
+    result?.finance && typeof result.finance === "object"
+      ? (result.finance as Record<string, unknown>)
+      : undefined;
+  const assumptions = Array.isArray(result?.assumptions)
+    ? result.assumptions.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : [];
   const baseline = (result?.comparableBaseline ??
     current?.scenario.baseline) as Record<string, unknown> | undefined;
   const observed = details.data?.observation as
@@ -207,13 +216,62 @@ export function OutcomeReviewQueue({
                   name,
                   details.data.baselineValid ? value(baseline?.[actual!]) : "—",
                   value(result?.[projected!]),
-                  value(observed?.[actual!]),
+                  details.data.evidenceReady ? value(observed?.[actual!]) : "—",
                 ])}
               />
               <p className="text-xs text-slate-600">
                 Expected values are scenario estimates. Observations are period
                 measurements and do not establish causation or realized savings.
               </p>
+              <section
+                aria-label="Financial impact"
+                className="space-y-2 border-t border-slate-200 pt-4 text-xs text-slate-700"
+              >
+                <h4 className="text-sm font-semibold">Financial impact</h4>
+                {finance && (
+                  <>
+                    <p>
+                      Projected net impact (model estimate):{" "}
+                      <strong>
+                        {typeof finance.netImpact === "number" &&
+                        Number.isFinite(finance.netImpact)
+                          ? `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(finance.netImpact)} (currency not confirmed)`
+                          : "Unavailable"}
+                      </strong>
+                    </p>
+                    <p>
+                      This estimate has not been reconciled to a financial
+                      close. The model may treat missing source amounts as zero;
+                      source completeness and currency basis are not
+                      independently confirmed.
+                    </p>
+                  </>
+                )}
+                <p>
+                  Attributed observed benefit: unavailable — attribution has not
+                  been established.
+                </p>
+                <p>
+                  Assured benefit: unavailable — financial recognition is not
+                  supported.
+                </p>
+                <p>
+                  Realized benefit: unavailable — no recognized posting is
+                  available.
+                </p>
+                {assumptions.length > 0 && finance && (
+                  <details>
+                    <summary className="cursor-pointer font-medium">
+                      Scenario assumptions
+                    </summary>
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      {assumptions.map((assumption, index) => (
+                        <li key={index}>{assumption}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </section>
               <h4 className="text-sm font-semibold">Review history</h4>
               {history?.length ? (
                 <ol className="space-y-2">
@@ -298,7 +356,11 @@ export function OutcomeReviewQueue({
                       </Button>
                       <Button
                         variant="outline"
-                        disabled={pending || !details.data.observationClosed || !rationale.trim()}
+                        disabled={
+                          pending ||
+                          !details.data.observationClosed ||
+                          !rationale.trim()
+                        }
                         onClick={() => submitReview("INSUFFICIENT_EVIDENCE")}
                       >
                         Insufficient evidence
@@ -325,8 +387,21 @@ export function OutcomeReviewQueue({
                 )}
               {(review.error || resubmit.error) && (
                 <div className="space-y-2">
-                  <Notice error>{review.error?.message || resubmit.error?.message}</Notice>
-                  <Button variant="outline" onClick={() => { review.reset(); resubmit.reset(); void cache.invalidateQueries({ queryKey: trpc.pulse.pathKey() }); }}>Refresh evidence</Button>
+                  <Notice error>
+                    {review.error?.message || resubmit.error?.message}
+                  </Notice>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      review.reset();
+                      resubmit.reset();
+                      void cache.invalidateQueries({
+                        queryKey: trpc.pulse.pathKey(),
+                      });
+                    }}
+                  >
+                    Refresh evidence
+                  </Button>
                 </div>
               )}
               {review.isSuccess || resubmit.isSuccess ? (
