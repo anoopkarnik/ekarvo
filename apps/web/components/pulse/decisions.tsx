@@ -19,7 +19,7 @@ import {
   type RecoveryWorkflow,
 } from "@/lib/pulse/presentation";
 import type { Dashboard } from "./PulseWorkspace";
-import { dateKey } from "./PulseWorkspace";
+import { OutcomeReviewQueue } from "./OutcomeReviewQueue";
 import { MarginBridge, useFormat, useOpportunityEvidence } from "./command";
 import {
   Button,
@@ -39,6 +39,30 @@ type InputScope = {
   through: string;
   teamIds?: string[];
 };
+export function scenarioDateDefaults(
+  now: Date,
+  timezone: string,
+  baseline: { from: string; through: string },
+) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  const day = new Date(
+    `${part("year")}-${part("month")}-${part("day")}T00:00:00Z`,
+  );
+  const offset = (days: number) => {
+    const date = new Date(day);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  const through = baseline.through < offset(-1) ? baseline.through : offset(-1);
+  const from = baseline.from < through ? baseline.from : through;
+  return { from, through, start: offset(1), end: offset(7) };
+}
 const levers = [
   "demandSurgePct",
   "ptoDeltaPct",
@@ -195,7 +219,7 @@ export function DecisionLab({
         <ActionLedger input={input} d={d} userId={userId} stage="act" />
       )}
       {stage === "verify" && (
-        <ActionLedger input={input} d={d} userId={userId} stage="verify" />
+        <OutcomeReviewQueue organizationId={input.organizationId} accountId={input.accountId} userId={userId} />
       )}
       {nextStage && (
         <Button variant="outline" onClick={() => go({ step: nextStage })}>
@@ -450,10 +474,17 @@ function ScenarioForm({
   const trpc = useTRPC(),
     cache = useQueryClient(),
     t = usePulseText();
+  const [defaults] = useState(() =>
+    scenarioDateDefaults(new Date(), d.timezone, input),
+  );
+  const latestBaseline = new Date(`${defaults.start}T00:00:00Z`);
+  latestBaseline.setUTCDate(latestBaseline.getUTCDate() - 2);
   const [name, setName] = useState(""),
     [p, setP] = useState<Parameters>({}),
-    [start, setStart] = useState(dateKey(new Date())),
-    [end, setEnd] = useState(dateKey(new Date(Date.now() + 6 * 86400000)));
+    [baselineFrom, setBaselineFrom] = useState(defaults.from),
+    [baselineThrough, setBaselineThrough] = useState(defaults.through),
+    [start, setStart] = useState(defaults.start),
+    [end, setEnd] = useState(defaults.end);
   const donors = useQuery(
     trpc.pulse.donors.queryOptions({ organizationId: input.organizationId }),
   );
@@ -553,6 +584,8 @@ function ScenarioForm({
           e.preventDefault();
           save.mutate({
             ...input,
+            from: baselineFrom,
+            through: baselineThrough,
             name,
             workflow,
             parameters: params,
@@ -561,6 +594,35 @@ function ScenarioForm({
           });
         }}
       >
+        <fieldset className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold">
+            {"Baseline measurement period"}
+          </legend>
+          <p className="text-xs text-slate-600 sm:col-span-2">
+            {
+              "Choose a completed period before the intervention. The initial selection excludes the current day and can be changed for this scenario."
+            }
+          </p>
+          <Field label="Baseline from">
+            <Input
+              type="date"
+              required
+              value={baselineFrom}
+              max={baselineThrough}
+              onChange={(e) => setBaselineFrom(e.target.value)}
+            />
+          </Field>
+          <Field label="Baseline through">
+            <Input
+              type="date"
+              required
+              value={baselineThrough}
+              min={baselineFrom}
+              max={latestBaseline.toISOString().slice(0, 10)}
+              onChange={(e) => setBaselineThrough(e.target.value)}
+            />
+          </Field>
+        </fieldset>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={t("scenarioName")}>
             <Input
@@ -575,6 +637,7 @@ function ScenarioForm({
               type="date"
               required
               value={start}
+              min={defaults.start}
               onChange={(e) => setStart(e.target.value)}
             />
           </Field>
@@ -754,7 +817,7 @@ export function ActionLedger({
       {!visible.length && (
         <Notice>{stage ? t(`noScenarios_${stage}`) : t("empty")}</Notice>
       )}
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-2">
         {visible.map((s) => {
           const result = s.result as Record<string, unknown>,
             base = (result.comparableBaseline || s.baseline) as Record<
@@ -817,7 +880,7 @@ export function ActionLedger({
                     suffix="%"
                   />
                   <Metric
-                    label={t("contribution")}
+                    label="Projected net impact"
                     value={
                       (result.finance as Record<string, unknown>).netImpact
                     }
@@ -841,7 +904,7 @@ export function ActionLedger({
                 ) : (
                   <>
                     <span className="self-center rounded-md bg-slate-100 px-3 py-2 font-mono text-xs">
-                      {t(action.status)}
+                      {action.status === "RETURNED" ? "Returned" : action.status === "INSUFFICIENT_EVIDENCE" ? "Insufficient evidence" : t(action.status)}
                     </span>
                     {(
                       [
@@ -849,7 +912,6 @@ export function ActionLedger({
                         "REJECTED",
                         "IN_PROGRESS",
                         "COMPLETED",
-                        "VERIFIED",
                         "CANCELLED",
                       ] as const
                     )

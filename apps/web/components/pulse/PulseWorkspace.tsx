@@ -51,6 +51,7 @@ import { ForecastChallenge } from "./FrontlinePlan";
 import { SkillsDevelopment } from "./SkillsDevelopment";
 import { WorkRedesignStudio } from "./WorkRedesignStudio";
 import { DecisionHistory } from "./DecisionHistory";
+import { OutcomeReviewQueue } from "./OutcomeReviewQueue";
 import { QualityIntelligence } from "./QualityIntelligence";
 import { DecisionLabStudio } from "./DecisionLabStudio";
 import { RecoveryOptions } from "./RecoveryOptions";
@@ -310,6 +311,9 @@ export default function PulseWorkspace() {
                   key={`${account.id}:${workspace.page}`}
                   {...workspace}
                 />
+                {workspace.page === "team-day-board" && account.role === "TEAM_LEAD" && (
+                  <OutcomeReviewQueue organizationId={workspace.organizationId} accountId={workspace.accountId} userId={data.userId} />
+                )}
               </div>
             </>
           ) : workspace.page === "data-foundation" ||
