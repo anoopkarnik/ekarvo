@@ -135,7 +135,12 @@ for (const role of ["COO_EXECUTIVE", "TEAM_LEAD"] as const) {
       start: "2026-11-01T00:00:00Z",
       end: "2026-11-07T00:00:00Z",
       baseline: { backlog: 100, capacityHours: 40, demandHours: 50 },
-      result: { projectedBacklog: 80, capacityHours: 50, demandHours: 50 },
+      result: {
+        projectedBacklog: 80,
+        capacityHours: 50,
+        demandHours: 50,
+        comparableBaseline: { backlog: 100, capacityHours: 40, demandHours: 50 },
+      },
       interventions: [
         {
           id: `action-${index}`,
@@ -369,6 +374,13 @@ for (const role of ["COO_EXECUTIVE", "TEAM_LEAD"] as const) {
           .click();
         if (name === "Verify") {
           await expect(page.getByLabel("Review rationale")).toBeVisible();
+          await expect(page.getByRole("columnheader", { name: "Baseline (normalized)", exact: true })).toBeVisible();
+          await expect(
+            page.getByText(/Baseline hours are scaled to the observation duration/),
+          ).toBeVisible();
+          await expect(
+            page.getByText(/Demand hours are unavailable for comparison/),
+          ).toBeVisible();
           for (const [label, width, height] of [
             ["desktop", 1440, 900],
             ["laptop", 1024, 768],

@@ -8,6 +8,9 @@ export default defineConfig({
   outputDir: path.join(tmpdir(), "pul66-pulse-results"),
   workers: 1,
   retries: 0,
+  // A fresh Next.js development server can compile the Pulse route on the
+  // first navigation; allow that cold start without weakening assertions.
+  timeout: 120000,
   use: {
     baseURL,
     ...devices["Desktop Chrome"],

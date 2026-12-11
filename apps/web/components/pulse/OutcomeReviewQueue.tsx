@@ -84,6 +84,9 @@ export function OutcomeReviewQueue({
         (item): item is string => typeof item === "string",
       )
     : [];
+  const normalizedBaseline =
+    result?.comparableBaseline != null &&
+    typeof result.comparableBaseline === "object";
   const baseline = (result?.comparableBaseline ??
     current?.scenario.baseline) as Record<string, unknown> | undefined;
   const observed = details.data?.observation as
@@ -207,11 +210,15 @@ export function OutcomeReviewQueue({
                   </Notice>
                 )}
               <Table
-                headers={["Metric", "Baseline", "Expected", "Observed"]}
+                headers={[
+                  "Metric",
+                  normalizedBaseline ? "Baseline (normalized)" : "Saved baseline",
+                  "Expected",
+                  "Observed",
+                ]}
                 rows={[
                   ["Backlog", "backlog", "projectedBacklog"],
                   ["Capacity hours", "capacityHours", "capacityHours"],
-                  ["Demand hours", "demandHours", "demandHours"],
                 ].map(([name, actual, projected]) => [
                   name,
                   details.data.baselineValid ? value(baseline?.[actual!]) : "—",
@@ -219,6 +226,17 @@ export function OutcomeReviewQueue({
                   details.data.evidenceReady ? value(observed?.[actual!]) : "—",
                 ])}
               />
+              {normalizedBaseline && (
+                <p className="text-xs text-slate-600">
+                  Baseline hours are scaled to the observation duration using
+                  an even-activity assumption. Backlog remains the saved
+                  point-in-time measurement.
+                </p>
+              )}
+              <p className="text-xs text-slate-600">
+                Demand hours are unavailable for comparison because the saved
+                evidence does not confirm that work standards were complete.
+              </p>
               <p className="text-xs text-slate-600">
                 Expected values are scenario estimates. Observations are period
                 measurements and do not establish causation or realized savings.
