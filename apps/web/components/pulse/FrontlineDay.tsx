@@ -15,8 +15,126 @@ import {
   selectClass,
 } from "./ui";
 import { type FrontlineBoard, useFrontlineText } from "./FrontlineActions";
+import { PageLink } from "./PageLink";
 
 type BoardData = { board: FrontlineBoard };
+
+/** Saved transfer details come from the approved snapshot, not today's forecast. */
+export function RecoveryReceipts({
+  board,
+  operatingDate,
+  accountId,
+}: BoardData & { operatingDate: string; accountId: string }) {
+  const t = useFrontlineText();
+  const locale = useLocale();
+  const params = useSearchParams();
+  const rows = board.entries.flatMap((entry) => {
+    if (
+      entry.kind !== "SHIFT" ||
+      entry.status !== "REPLACED" ||
+      entry.operatingDate !== operatingDate ||
+      !entry.details.snapshot
+    )
+      return [];
+    try {
+      const receipt = JSON.parse(entry.details.snapshot) as {
+        recipientId?: string;
+        donorName?: string;
+        recipientName?: string;
+        workerName?: string;
+        from?: string;
+        through?: string;
+        approvedAt?: string;
+        expected?: {
+          donor: { before: number | null; after: number | null };
+          recipient: { before: number | null; after: number | null };
+        };
+      };
+      return receipt.expected && receipt.donorName && receipt.recipientName
+        ? [{ entry, receipt }]
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  if (!rows.length) return null;
+  return (
+    <Panel
+      title={t("recoveryReceipt.title")}
+      description={t("recoveryReceipt.description")}
+    >
+      <div className="space-y-3">
+        {rows.map(({ entry, receipt }) => (
+          <details
+            key={entry.id}
+            open={params.get("receipt") === entry.id || undefined}
+            className="rounded-lg border border-slate-200 p-4"
+          >
+            <summary className="cursor-pointer font-semibold">
+              {receipt.workerName} · {receipt.donorName} →{" "}
+              {receipt.recipientName} · {receipt.from}
+              {"–"}
+              {receipt.through}
+            </summary>
+            <p className="mt-2 text-sm">
+              {t("recoveryReceipt.reference", {
+                id: entry.id,
+                date: entry.operatingDate,
+              })}
+            </p>
+            {receipt.approvedAt &&
+              Number.isFinite(Date.parse(receipt.approvedAt)) && (
+                <p className="mt-1 text-sm">
+                  {t("recoveryReceipt.approvedAt", {
+                    time: new Intl.DateTimeFormat(locale, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                      timeZone: board.timezone,
+                    }).format(new Date(receipt.approvedAt)),
+                  })}
+                </p>
+              )}
+            {board.role !== "OPERATOR" && (
+              <p className="mt-1 text-sm">
+                {t("recoveryReceipt.expected", {
+                  donor: receipt.donorName!,
+                  donorBefore:
+                    receipt.expected!.donor.before ??
+                    t("recoveryReceipt.unknown"),
+                  donorAfter:
+                    receipt.expected!.donor.after ??
+                    t("recoveryReceipt.unknown"),
+                  recipient: receipt.recipientName!,
+                  recipientBefore:
+                    receipt.expected!.recipient.before ??
+                    t("recoveryReceipt.unknown"),
+                  recipientAfter:
+                    receipt.expected!.recipient.after ??
+                    t("recoveryReceipt.unknown"),
+                })}
+              </p>
+            )}
+            {board.role === "OPS_MANAGER" && receipt.recipientId && (
+              <div className="mt-3">
+                <PageLink
+                  page="capacity-planning"
+                  params={{
+                    account: accountId,
+                    date: operatingDate,
+                    queue: receipt.recipientId,
+                    receipt: entry.id,
+                  }}
+                >
+                  {t("recoveryReceipt.open")}
+                </PageLink>
+              </div>
+            )}
+          </details>
+        ))}
+      </div>
+    </Panel>
+  );
+}
 
 function useFrontlineLink() {
   const params = useSearchParams();
