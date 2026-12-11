@@ -6,7 +6,16 @@ import { useState } from "react";
 import { previewCoverage } from "@/lib/pulse/recovery-preview";
 import { useTRPC } from "@/trpc/client";
 import { PageLink } from "./PageLink";
-import { Field, Input, Notice, Panel, Stat, StatGrid, Table } from "./ui";
+import {
+  Field,
+  Input,
+  Notice,
+  Panel,
+  Stat,
+  StatGrid,
+  Table,
+  selectClass,
+} from "./ui";
 import {
   FrontlineForm,
   useFrontlineText,
@@ -152,7 +161,14 @@ export function CoverageDecision({
   accountId,
   operatingDate,
   save,
-}: Props & { organizationId: string; accountId: string }) {
+  recipientId,
+}: {
+  operatingDate: string;
+  save: SaveFrontline;
+  organizationId: string;
+  accountId: string;
+  recipientId?: string;
+}) {
   const t = useFrontlineText(),
     recovery = useTranslations("pulse.recovery"),
     locale = useLocale(),
@@ -160,13 +176,17 @@ export function CoverageDecision({
   const [from, setFrom] = useState("09:00");
   const [to, setTo] = useState("11:00");
   const [minimum, setMinimum] = useState("1");
-  const data = useQuery(
+  const [donorId, setDonorId] = useState<string | undefined>();
+  const query = useQuery(
     trpc.pulse.workspace.recovery.queryOptions({
       organizationId,
       accountId,
       operatingDate,
+      recipientId,
+      donorId,
     }),
-  ).data;
+  );
+  const data = query.data;
   const minute = (value: string) => {
     const [hours = 0, minutes = 0] = value.split(":").map(Number);
     return hours * 60 + minutes - 540;
@@ -197,8 +217,46 @@ export function CoverageDecision({
       <FrontlineForm
         action="approveTransfer"
         label={t("teamDay.approve")}
-        save={save}
+        disabled={!result?.selected}
+        save={async (input) => {
+          try {
+            await save(input);
+          } catch (error) {
+            await query.refetch();
+            throw error;
+          }
+        }}
       >
+        {data && (
+          <Field label={t("teamDay.donorQueue")}>
+            <select
+              className={selectClass}
+              value={data.donor.id}
+              onChange={(event) => setDonorId(event.target.value)}
+            >
+              {data.donorOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {data && result?.selected && (
+          <input
+            type="hidden"
+            name="payload"
+            value={JSON.stringify({
+              snapshot: data.snapshot,
+              workerId: result.selected,
+              donorId: data.donor.id,
+              recipientId: data.recipient.id,
+              from,
+              through: to,
+              minimumCoverage: Number(minimum),
+            })}
+          />
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={t("teamDay.moveStart")}>
             <Input
@@ -234,7 +292,10 @@ export function CoverageDecision({
             />
           </Field>
         </div>
+        {query.isPending && <Notice>{t("loading")}</Notice>}
+        {query.isError && <Notice error>{query.error.message}</Notice>}
         {data === null && <Notice>{recovery("unavailable")}</Notice>}
+        {data?.synthetic && <Notice>{recovery("synthetic")}</Notice>}
         {data && !result && (
           <Notice error>{recovery("invalidInterval")}</Notice>
         )}
@@ -257,14 +318,38 @@ export function CoverageDecision({
                     {t("teamDay.uncoveredQueue", { queue: data[side].name })}
                   </p>
                   <p className="mt-1 text-xl font-semibold">
-                    {t("teamDay.units", {
-                      before: number.format(result.uncovered[side].before),
-                      after: number.format(result.uncovered[side].after),
-                    })}
+                    {result.uncovered[side].before === null
+                      ? recovery("insufficient")
+                      : t("teamDay.units", {
+                          before:
+                            result.uncovered[side].before === null
+                              ? recovery("insufficient")
+                              : number.format(result.uncovered[side].before),
+                          after:
+                            result.uncovered[side].after === null
+                              ? recovery("insufficient")
+                              : number.format(result.uncovered[side].after),
+                        })}
                   </p>
                 </div>
               ))}
             </div>
+            {result.selected && (
+              <Notice
+                error={
+                  result.uncovered.donor.before === null ||
+                  (result.uncovered.donor.after ?? 0) >
+                    (result.uncovered.donor.before ?? 0)
+                }
+              >
+                {result.uncovered.donor.before === null
+                  ? t("teamDay.impactUnknown")
+                  : (result.uncovered.donor.after ?? 0) >
+                      result.uncovered.donor.before
+                    ? t("teamDay.donorRisk")
+                    : t("teamDay.donorNoIncrease")}
+              </Notice>
+            )}
             <Notice error={!result.selected}>
               {result.selected
                 ? t("teamDay.recommended", {

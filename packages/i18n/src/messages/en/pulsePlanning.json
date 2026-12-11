@@ -30,6 +30,7 @@
   "discount": "Fee discount",
   "earnedFte": "Modeled FTE",
   "emptyQueues": "No queues are available in this account scope.",
+  "requestedQueueUnavailable": "The requested queue is unavailable in this account. Select a queue to continue.",
   "endDate": "End date",
   "endorse": "Endorse the forecast",
   "exportForecast": "Download forecast CSV",
