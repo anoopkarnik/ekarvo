@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
       create: vi.fn(),
     },
     pulseTeam: { findFirst: vi.fn() },
+    pulseRecord: { findMany: vi.fn() },
+    pulseWorkType: { findMany: vi.fn() },
+    pulseWorker: { findMany: vi.fn() },
+    pulseScenario: { create: vi.fn() },
   },
 }));
 vi.mock("@workspace/database/client", () => ({ default: mocks.db }));
@@ -20,7 +24,7 @@ vi.mock("./access", () => ({
   json: (v: unknown) => v,
   serial: (fn: (tx: unknown) => unknown) => fn(mocks.db),
 }));
-import { transitionAction } from "./workflows";
+import { saveScenario, transitionAction } from "./workflows";
 const action = () => ({
   id: "action",
   organizationId: "bpo",
@@ -152,4 +156,111 @@ describe("transactional intervention approvals", () => {
       }),
     ).rejects.toThrow("Source data changed");
   });
+});
+
+describe("scenario baseline timing", () => {
+  it("does not save a baseline when the action starts during evidence collection", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-10T23:59:59Z"));
+    mocks.db.pulseRecord.findMany.mockImplementation(async () => {
+      vi.setSystemTime(new Date("2026-12-11T00:00:00Z"));
+      return [];
+    });
+    mocks.db.pulseWorkType.findMany.mockResolvedValue([]);
+    mocks.db.pulseWorker.findMany.mockResolvedValue([]);
+    try {
+      await expect(saveScenario("u", {
+        organizationId: "bpo", accountId: "client", name: "Scenario",
+        workflow: "SERVICE_RECOVERY", parameters: {} as never,
+        from: "2026-12-07", through: "2026-12-09",
+        actionStart: "2026-12-11", actionEnd: "2026-12-12",
+      })).rejects.toThrow(/already started/i);
+      expect(mocks.db.pulseScenario.create).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("rejects verification through the legacy transition path", async () => {
+    await expect(transitionAction("u", {
+      organizationId: "bpo", id: "action", version: 1, status: "VERIFIED",
+    })).rejects.toThrow(/outcome review workflow/i);
+    expect(mocks.db.pulseIntervention.update).not.toHaveBeenCalled();
+  });
+  it("saves the completed pre-intervention period as a frozen snapshot", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    mocks.db.pulseRecord.findMany.mockResolvedValue([]);
+    mocks.db.pulseWorkType.findMany.mockResolvedValue([]);
+    mocks.db.pulseWorker.findMany.mockResolvedValue([]);
+    mocks.db.pulseScenario.create.mockResolvedValue({ id: "scenario" });
+    try {
+      await expect(
+        saveScenario("u", {
+          organizationId: "bpo",
+          accountId: "client",
+          name: "Scenario",
+          workflow: "SERVICE_RECOVERY",
+          parameters: {} as never,
+          from: "2026-12-07",
+          through: "2026-12-09",
+          actionStart: "2026-12-11",
+          actionEnd: "2026-12-12",
+        }),
+      ).resolves.toEqual({ id: "scenario" });
+      expect(mocks.db.pulseScenario.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            baseline: expect.objectContaining({
+              evidence: expect.objectContaining({
+                start: "2026-12-07T00:00:00.000Z",
+                end: "2026-12-10T00:00:00.000Z",
+              }),
+            }),
+          }),
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it.each([
+    {
+      from: "2026-12-09",
+      through: "2026-12-11",
+      actionStart: "2026-12-11",
+      actionEnd: "2026-12-12",
+    },
+    {
+      from: "2026-12-07",
+      through: "2026-12-08",
+      actionStart: "2026-12-09",
+      actionEnd: "2026-12-11",
+    },
+    {
+      from: "2026-12-09",
+      through: "2026-12-10",
+      actionStart: "2026-12-12",
+      actionEnd: "2026-12-13",
+    },
+  ])(
+    "rejects overlapping, already-started or incomplete baselines",
+    async (dates) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+      try {
+        await expect(
+          saveScenario("u", {
+            organizationId: "bpo",
+            accountId: "client",
+            name: "Scenario",
+            workflow: "SERVICE_RECOVERY",
+            parameters: {} as never,
+            ...dates,
+          }),
+        ).rejects.toThrow(/baseline|started/i);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });

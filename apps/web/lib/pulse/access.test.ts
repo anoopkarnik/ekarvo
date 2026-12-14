@@ -38,6 +38,19 @@ beforeEach(() => {
   db.pulseWorker.findFirst.mockResolvedValue({ id: "worker-a" });
 });
 describe("server access guard", () => {
+  it("loads explicitly assigned duties and treats malformed persisted duties as no special access", async () => {
+    const base = member("COO_EXECUTIVE", []);
+    db.member.findUnique.mockResolvedValue({
+      ...base,
+      pulseGrants: [{ ...base.pulseGrants[0], duties: ["OUTCOME_REVIEWER"] }],
+    });
+    expect((await accountAccess("u", "bpo-a", "client-a")).grant.duties).toEqual(["OUTCOME_REVIEWER"]);
+    db.member.findUnique.mockResolvedValue({
+      ...base,
+      pulseGrants: [{ ...base.pulseGrants[0], duties: ["UNRECOGNIZED"] }],
+    });
+    expect((await accountAccess("u", "bpo-a", "client-a")).grant.duties).toEqual([]);
+  });
   it("blocks IT operational reads even with legacy mixed grants", async () => {
     db.member.findUnique.mockResolvedValue({
       ...member("COO_EXECUTIVE", []),

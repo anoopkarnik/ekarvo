@@ -18,7 +18,7 @@ import {
 } from "@/lib/pulse/access";
 import { issueInvite, writeGrants } from "@/lib/pulse/membership";
 import { dashboard } from "@/lib/pulse/queries";
-import { visiblePulseAccount } from "@/lib/pulse/policy";
+import { PULSE_DUTIES, persistedDuties, visiblePulseAccount } from "@/lib/pulse/policy";
 import {
   credentialsSchema,
   createStaffUser,
@@ -42,6 +42,14 @@ import {
   proposeScenario,
   transitionAction,
 } from "@/lib/pulse/workflows";
+import {
+  outcomeReviewDetails,
+  reviewOutcome,
+  resubmitOutcome,
+} from "@/lib/pulse/outcome-review";
+import { attestFinancialClose, financialCloses, financialCloseVersion } from "@/lib/pulse/financial-attestation";
+import { financialCloseEvidenceSchema } from "@/lib/pulse/financial-close";
+import { financialClaims, freezeFinancialBaseline, recordFinancialObservation, reverseFinancialClaim, verifyFinancialClaim } from "@/lib/pulse/financial-claims";
 const grantsSchema = z
   .array(
     z.object({
@@ -49,6 +57,7 @@ const grantsSchema = z
       role: roleSchema,
       teamIds: z.array(id).max(100).default([]),
       workerId: id.nullish(),
+      duties: z.array(z.enum(PULSE_DUTIES)).max(1).optional(),
     }),
   )
   .max(100);
@@ -58,6 +67,30 @@ export const pulseRouter = createTRPCRouter({
   planning: pulsePlanningRouter,
   operatingModel: pulseOperatingModelRouter,
   workspace: pulseWorkspaceRouter,
+  financialCloses: protectedProcedure
+    .input(z.object({ organizationId: id, accountId: id }))
+    .query(({ ctx, input }) => financialCloses(ctx.session.user.id, input)),
+  financialCloseVersion: protectedProcedure
+    .input(z.object({ organizationId: id, accountId: id, fromDate: financialCloseEvidenceSchema.shape.window.shape.from, throughDate: financialCloseEvidenceSchema.shape.window.shape.through }))
+    .query(({ ctx, input }) => financialCloseVersion(ctx.session.user.id, input)),
+  financialClaims: protectedProcedure
+    .input(z.object({ organizationId: id, id }))
+    .query(({ ctx, input }) => financialClaims(ctx.session.user.id, input)),
+  freezeFinancialBaseline: protectedProcedure
+    .input(z.object({ organizationId: id, id, closeId: id, version: z.number().int().min(0) }))
+    .mutation(({ ctx, input }) => freezeFinancialBaseline(ctx.session.user.id, input)),
+  recordFinancialObservation: protectedProcedure
+    .input(z.object({ organizationId: id, id, closeId: id, version: z.number().int().min(0) }))
+    .mutation(({ ctx, input }) => recordFinancialObservation(ctx.session.user.id, input)),
+  verifyFinancialClaim: protectedProcedure
+    .input(z.object({ organizationId: id, id, version: z.number().int().min(0), rationale: z.string().trim().min(1).max(2000) }))
+    .mutation(({ ctx, input }) => verifyFinancialClaim(ctx.session.user.id, input)),
+  reverseFinancialClaim: protectedProcedure
+    .input(z.object({ organizationId: id, id, targetId: id, version: z.number().int().min(0), rationale: z.string().trim().min(1).max(2000) }))
+    .mutation(({ ctx, input }) => reverseFinancialClaim(ctx.session.user.id, input)),
+  attestFinancialClose: protectedProcedure
+    .input(z.object({ organizationId: id, accountId: id, version: z.number().int().min(0), evidence: financialCloseEvidenceSchema.omit({ controller: true, reportingTimezone: true }) }))
+    .mutation(({ ctx, input }) => attestFinancialClose(ctx.session.user.id, input)),
   bootstrap: protectedProcedure.query(async ({ ctx }) => {
     const memberships = await db.member.findMany({
       where: {
@@ -69,7 +102,9 @@ export const pulseRouter = createTRPCRouter({
         bpoAdmin: true,
         pulseGrants: {
           include: {
-            account: { select: { id: true, name: true, archived: true, demoTier: true } },
+            account: {
+              select: { id: true, name: true, archived: true, demoTier: true },
+            },
             worker: { select: { name: true, active: true } },
             teams: true,
           },
@@ -90,20 +125,31 @@ export const pulseRouter = createTRPCRouter({
         demoPreset: m.organization.bpo!.demoPreset,
         demoScene: m.organization.bpo!.demoScene,
         accounts: (m.bpoAdmin ? [] : m.pulseGrants)
-          .filter((g) => visiblePulseAccount(g.account, m.organization.bpo!) &&
-            (g.role !== "OPERATOR" || g.worker?.active))
+          .filter(
+            (g) =>
+              visiblePulseAccount(g.account, m.organization.bpo!) &&
+              (g.role !== "OPERATOR" || g.worker?.active),
+          )
           .sort((a, b) => {
-            if (!m.organization.bpo!.seeded) return a.account.name.localeCompare(b.account.name);
+            if (!m.organization.bpo!.seeded)
+              return a.account.name.localeCompare(b.account.name);
             const rank = (name: string) => {
-              const index = ["Meridian Healthcare", "Northstar Financial", "Sterling Health"].indexOf(name);
+              const index = [
+                "Meridian Healthcare",
+                "Northstar Financial",
+                "Sterling Health",
+              ].indexOf(name);
               return index < 0 ? 3 : index;
             };
-            return rank(a.account.name) - rank(b.account.name) ||
-              a.account.name.localeCompare(b.account.name);
+            return (
+              rank(a.account.name) - rank(b.account.name) ||
+              a.account.name.localeCompare(b.account.name)
+            );
           })
           .map((g) => ({
             ...g.account,
             role: g.role,
+            duties: persistedDuties(g.duties),
             teamIds: g.teams.map((t) => t.teamId),
             workerName: g.worker?.name,
           })),
@@ -114,7 +160,13 @@ export const pulseRouter = createTRPCRouter({
     .input(periodSchema)
     .query(({ ctx, input }) => dashboard(ctx.session.user.id, input)),
   portfolio: protectedProcedure
-    .input(orgInput.extend({ from: z.string(), through: z.string(), leadershipOnly: z.boolean().optional() }))
+    .input(
+      orgInput.extend({
+        from: z.string(),
+        through: z.string(),
+        leadershipOnly: z.boolean().optional(),
+      }),
+    )
     .query(async ({ ctx, input }) => {
       const a = await requireOperations(
         ctx.session.user.id,
@@ -310,12 +362,32 @@ export const pulseRouter = createTRPCRouter({
           "REJECTED",
           "IN_PROGRESS",
           "COMPLETED",
-          "VERIFIED",
           "CANCELLED",
         ]),
       }),
     )
     .mutation(({ ctx, input }) => transitionAction(ctx.session.user.id, input)),
+  outcomeReviewDetails: protectedProcedure
+    .input(orgInput.extend({ id }))
+    .query(({ ctx, input }) =>
+      outcomeReviewDetails(ctx.session.user.id, input),
+    ),
+  reviewOutcome: protectedProcedure
+    .input(
+      orgInput.extend({
+        id,
+        version: z.number().int().positive(),
+        decision: z.enum(["VERIFY", "RETURN", "INSUFFICIENT_EVIDENCE"]),
+        rationale: z.string().trim().min(1).max(2000),
+        correctiveAction: z.string().trim().max(2000).optional(),
+        evidenceRevision: z.number().int().nonnegative().optional(),
+        evidenceFingerprint: z.string().length(64).optional(),
+      }),
+    )
+    .mutation(({ ctx, input }) => reviewOutcome(ctx.session.user.id, input)),
+  resubmitOutcome: protectedProcedure
+    .input(orgInput.extend({ id, version: z.number().int().positive() }))
+    .mutation(({ ctx, input }) => resubmitOutcome(ctx.session.user.id, input)),
   activity: protectedProcedure
     .input(
       scopeSchema.extend({
@@ -335,7 +407,9 @@ export const pulseRouter = createTRPCRouter({
         const externalId = String(
           input.payload.externalId || crypto.randomUUID(),
         );
-        const source = a.bpo.demoDataVersion ? `pulse-frontline:${a.bpo.demoRun}` : "pulse";
+        const source = a.bpo.demoDataVersion
+          ? `pulse-frontline:${a.bpo.demoRun}`
+          : "pulse";
         const old = await tx.pulseRecord.findFirst({
           where: {
             organizationId: input.organizationId,
@@ -488,7 +562,10 @@ export const pulseRouter = createTRPCRouter({
         db.pulseWorkType.findMany({ where: input }),
       ]);
       return {
-        accounts: accounts.map((account) => ({ ...account, available: visiblePulseAccount(account, access.bpo) })),
+        accounts: accounts.map((account) => ({
+          ...account,
+          available: visiblePulseAccount(account, access.bpo),
+        })),
         members,
         invitations,
         imports: imports.map((b) => ({

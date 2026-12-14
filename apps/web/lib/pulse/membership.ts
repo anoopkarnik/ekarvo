@@ -10,7 +10,7 @@ import {
   assertPlatformAdmin,
   type Tx,
 } from "./access";
-import type { AccountGrant } from "./policy";
+import { persistedDuties, type AccountGrant } from "./policy";
 export async function validateGrants(
   tx: Tx,
   organizationId: string,
@@ -23,6 +23,8 @@ export async function validateGrants(
       message: "Duplicate client assignment.",
     });
   for (const g of grants) {
+    if (g.duties?.length && (g.role !== "COO_EXECUTIVE" || new Set(g.duties).size !== g.duties.length || g.duties.length > 1))
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Reviewer and controller duties must be assigned separately to leadership." });
     if (
       !(await tx.clientAccount.findFirst({
         where: { id: g.accountId, organizationId, archived: false },
@@ -86,20 +88,28 @@ export async function writeGrants(
       message: "IT Admin cannot hold operational roles in this BPO.",
     });
   await validateGrants(tx, organizationId, grants, memberId);
+  const existing = await tx.pulseAccountGrant.findMany({
+    where: { memberId, organizationId },
+    select: { accountId: true, role: true, duties: true },
+  });
   await tx.pulseAccountGrant.deleteMany({
     where: { memberId, organizationId, account: { archived: false } },
   });
-  for (const g of grants)
+  for (const g of grants) {
+    const previous = existing.find((item) => item.accountId === g.accountId);
+    const duties = g.duties ?? (previous?.role === g.role ? persistedDuties(previous.duties) : []);
     await tx.pulseAccountGrant.create({
       data: {
         memberId,
         organizationId,
         accountId: g.accountId,
         role: g.role,
+        ...(duties !== undefined ? { duties: [...duties] } : {}),
       ...(g.workerId ? { workerId: g.workerId } : {}),
         teams: { create: g.teamIds.map((teamId) => ({ teamId })) },
       },
     });
+  }
 }
 export async function issueInvite(
   actorId: string,
@@ -147,6 +157,7 @@ export async function issueInvite(
             organizationId,
             accountId: g.accountId,
             role: g.role,
+            duties: [...(g.duties ?? [])],
             teamIds: g.teamIds,
             ...(g.workerId ? { workerId: g.workerId } : {}),
           })),
@@ -247,6 +258,7 @@ export async function acceptBpoInvitation(
         invitation.pulseGrants.map((g) => ({
           accountId: g.accountId,
           role: g.role,
+          duties: persistedDuties(g.duties) ?? [],
           teamIds: g.teamIds,
           ...(g.workerId ? { workerId: g.workerId } : {}),
         })),
