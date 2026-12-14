@@ -466,6 +466,10 @@ for (const [email, role] of [
             /cannot read properties|unable to load pulse|cannot find module|unexpected server error/i,
           ),
         ).toHaveCount(0);
+        if (tab === "Operating model" && role === "COO_EXECUTIVE") {
+          await page.getByRole("combobox", { name: "Client account" })
+            .selectOption({ label: "Meridian Healthcare" });
+        }
         const panels: Record<string, string> = pulseParityPanels[role];
         await expect(
           page.getByRole("heading", { name: panels[tab], exact: true }).first(),

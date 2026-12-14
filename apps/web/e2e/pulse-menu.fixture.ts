@@ -12,6 +12,7 @@ export const pulseMenus = {
     "Decision history",
     "Data foundation",
     "Workspace settings",
+    "Operating model",
     "Enterprise dataset",
   ],
   OPS_MANAGER: [
@@ -21,6 +22,7 @@ export const pulseMenus = {
     "Work & coaching",
     "Whole-day allocations",
     "Work queues",
+    "Operating model",
     "Leave & availability",
     "Team performance",
     "Quality & coaching",
