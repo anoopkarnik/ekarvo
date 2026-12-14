@@ -22,7 +22,7 @@ const addDays = (day: string, days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
-/** Action center: immutable decision receipts and (for leadership) outcomes. */
+/** Decision history: immutable decision receipts and (for leadership) outcomes. */
 export function DecisionHistory(scope: Scope) {
   const t = useFrontlineText(),
     trpc = useTRPC(),
