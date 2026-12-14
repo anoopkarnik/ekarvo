@@ -41,7 +41,11 @@ export const validateOperatingPreviewInput = inputFields
   .extend({ token: z.string().regex(/^[0-9a-f]{64}$/) })
   .refine(supportedHorizon, rangeMessage);
 
-const certification = z.object({ skill: id, validUntil: instant });
+const certification = z.object({
+  skill: id,
+  validUntil: instant,
+  proficiency: z.number().optional(),
+});
 const timeEntry = z.object({
   start: instant,
   end: instant,
@@ -183,6 +187,9 @@ export function previewOperatingCapacity(
             skill: parsed.data.skill,
             start: row.occurredAt.toISOString(),
             end: parsed.data.validUntil,
+            ...(parsed.data.proficiency !== undefined
+              ? { proficiency: parsed.data.proficiency }
+              : {}),
           });
           evidenceVersions.push(row);
         }

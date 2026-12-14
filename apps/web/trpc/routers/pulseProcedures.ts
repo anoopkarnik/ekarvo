@@ -528,7 +528,15 @@ export const pulseRouter = createTRPCRouter({
           include: {
             user: { select: { id: true, name: true, email: true } },
             bpoAdmin: true,
-            pulseGrants: { include: { teams: true } },
+            pulseGrants: {
+              include: {
+                teams: true,
+                dutyGrants: {
+                  where: { revokedAt: null },
+                  orderBy: { effectiveFrom: "desc" },
+                },
+              },
+            },
           },
         }),
         db.organizationInvitation.findMany({

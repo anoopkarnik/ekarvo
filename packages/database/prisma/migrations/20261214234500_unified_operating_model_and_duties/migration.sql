@@ -46,10 +46,10 @@ CREATE INDEX "PulseAccountDutyGrant_grantId_duty_effectiveFrom_idx" ON "pulse_sc
 CREATE INDEX "PulseAccountDutyGrant_organizationId_accountId_duty_idx" ON "pulse_schema"."PulseAccountDutyGrant"("organizationId", "accountId", "duty");
 
 -- CreateIndex
-CREATE INDEX "PulseOperatingPolicyVersion_organizationId_accountId_policyKi_idx" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "accountId", "policyKind", "effectiveAt");
+CREATE INDEX "PulseOperatingPolicyVersion_organizationId_accountId_policy_idx" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "accountId", "policyKind", "effectiveAt");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "PulseOperatingPolicyVersion_organizationId_scope_scopeKey_p_key" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "scope", "scopeKey", "policyKind", "effectiveAt");
+CREATE UNIQUE INDEX "PulseOperatingPolicyVersion_organizationId_scope_scopeKey_key" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "scope", "scopeKey", "policyKind", "effectiveAt");
 
 -- AddForeignKey
 ALTER TABLE "pulse_schema"."PulseAccountDutyGrant" ADD CONSTRAINT "PulseAccountDutyGrant_grantId_fkey" FOREIGN KEY ("grantId") REFERENCES "pulse_schema"."PulseAccountGrant"("id") ON DELETE CASCADE ON UPDATE CASCADE;

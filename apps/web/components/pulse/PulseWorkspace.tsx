@@ -123,9 +123,22 @@ export default function PulseWorkspace() {
     error,
     refetch,
   } = usePulseWorkspace();
+  const { account, portfolio } = resolvePulseAccount(
+    org?.accounts ?? [],
+    params.get("account"),
+  );
+  const page =
+    account &&
+    resolvePulsePage(account.role, params.get("page"), params.get("suite"));
+  const title =
+    page &&
+    (suites.includes(page as PulseSuite) ? t(page) : t(`pages.${page}`));
   useEffect(() => {
     if (org?.isItAdmin && !org.suspended) router.replace("/pulse/admin");
   }, [org?.id, org?.isItAdmin, org?.suspended, router]);
+  useEffect(() => {
+    if (title) document.title = `${title} · ${t("brand")}`;
+  }, [title, t]);
   if (error)
     return (
       <div className="p-6">
@@ -139,13 +152,6 @@ export default function PulseWorkspace() {
         <Notice>{t("loading")}</Notice>
       </div>
     );
-  const { account, portfolio } = resolvePulseAccount(
-    org?.accounts ?? [],
-    params.get("account"),
-  );
-  const page =
-    account &&
-    resolvePulsePage(account.role, params.get("page"), params.get("suite"));
   const operating = params.get("date");
   const invalidDate = operating !== null && !validDay(operating);
   const defaultDate = org?.demoDataVersion
@@ -190,9 +196,6 @@ export default function PulseWorkspace() {
       queue: null,
     });
   };
-  const title =
-    page &&
-    (suites.includes(page as PulseSuite) ? t(page) : t(`pages.${page}`));
   const workspace =
     account && org && page && !invalidDate
       ? {

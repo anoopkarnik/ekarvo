@@ -331,6 +331,9 @@ export async function getFrontlineBoard(
       skill: String(data(item).skill ?? ""),
       validUntil: String(data(item).validUntil ?? ""),
       effectiveAt: item.occurredAt.toISOString(),
+      ...(typeof data(item).proficiency === "number"
+        ? { proficiency: data(item).proficiency }
+        : {}),
     }));
   const evidence = records
     .filter(

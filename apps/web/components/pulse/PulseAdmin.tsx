@@ -12,7 +12,13 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@/trpc/routers/_app";
 import { templateColumns } from "@/lib/pulse/csv";
 import type { ImportKind } from "@/lib/pulse/schemas";
-import { persistedDuties, type AccountGrant, type PulseRole, type PulseDuty } from "@/lib/pulse/policy";
+import {
+  resolveGrantDuties,
+  type AccountGrant,
+  type DutyGrantRecord,
+  type PulseRole,
+  type PulseDuty,
+} from "@/lib/pulse/policy";
 import {
   Button,
   Field,
@@ -269,7 +275,14 @@ function Members({
     id: string;
     user: { name: string; email: string };
     bpoAdmin: unknown;
-    pulseGrants: Array<{ accountId: string; role: PulseRole; workerId: string | null; duties: unknown; teams: Array<{ teamId: string }> }>;
+    pulseGrants: Array<{
+      accountId: string;
+      role: PulseRole;
+      workerId: string | null;
+      duties: unknown;
+      dutyGrants?: DutyGrantRecord[];
+      teams: Array<{ teamId: string }>;
+    }>;
   }>;
   return (
     <div className="space-y-5">
@@ -549,7 +562,7 @@ function Members({
                       role: g.role,
                       teamIds: g.teams.map((tm) => tm.teamId),
                       workerId: g.workerId,
-                      duties: persistedDuties(g.duties),
+                      duties: resolveGrantDuties(g),
                     })),
                   );
                 }}
