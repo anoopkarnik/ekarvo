@@ -13,6 +13,8 @@ export function recoverySnapshot(
       JSON.stringify({
         donor: board.donor,
         recipient: board.recipient,
+        windowMinutes: board.windowMinutes ?? 480,
+        anchorStart: board.anchorStart ?? null,
         people: ordered(board.people),
         shifts: ordered(board.shifts),
         conflicts: ordered(board.conflicts ?? []),

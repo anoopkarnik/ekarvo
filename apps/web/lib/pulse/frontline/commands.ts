@@ -59,6 +59,7 @@ const sameDay = (
   context: Context,
   input: Input,
   fullDay = false,
+  allowOvernight = false,
 ) => {
   try {
     if (fullDay && !input.from && !input.through)
@@ -68,6 +69,7 @@ const sameDay = (
       required(input.from, "Start time"),
       required(input.through, "End time"),
       context.access.bpo.timezone,
+      allowOvernight,
     );
   } catch (err) {
     badRequest(err instanceof Error ? err.message : "Enter a valid interval.");
@@ -391,7 +393,7 @@ async function createShift(ctx: Context, input: Input) {
     required(input.workTypeId, "Queue"),
     worker.teamId,
   );
-  const window = sameDay(input.operatingDate, ctx, input);
+  const window = sameDay(input.operatingDate, ctx, input, false, true);
   await ensureNoOverlap(ctx, worker.id, window, "SHIFT", [
     "PUBLISHED",
     "DRAFT",
@@ -985,7 +987,7 @@ async function approveTransfer(ctx: Context, input: Input) {
         recipientId: id,
         from: z.string(),
         through: z.string(),
-        minimumCoverage: z.number().int().min(0).max(3),
+        minimumCoverage: z.number().int().min(0).max(10),
       })
       .parse(JSON.parse(required(input.payload, "Preview")));
   } catch {
@@ -1016,12 +1018,10 @@ async function approveTransfer(ctx: Context, input: Input) {
     conflict(
       "The staffing, leave, assignments or queue evidence changed. Refresh the preview and confirm it again.",
     );
-  const minute = (clock: string) => {
-    const [hours = 0, minutes = 0] = clock.split(":").map(Number);
-    return hours * 60 + minutes - 540;
-  };
-  const from = minute(required(input.from, "Move start"));
-  const to = minute(required(input.through, "Move end"));
+  const moveWindow = sameDay(input.operatingDate, ctx, input, false, true);
+  const anchorMs = Date.parse(board.anchorStart);
+  const from = Math.round((+moveWindow.start - anchorMs) / 60_000);
+  const to = Math.round((+moveWindow.end - anchorMs) / 60_000);
   const preview = previewCoverage(board, {
     from,
     to,
@@ -1100,7 +1100,7 @@ async function recordAudit(ctx: Context, input: Input) {
     select: { id: true },
   });
   if (!queue) forbidden();
-  const window = sameDay(input.operatingDate, ctx, input);
+  const window = sameDay(input.operatingDate, ctx, input, false, true);
   const passed = input.outcome === "PASS";
   const entry = await persist(ctx, {
     kind: "AUDIT",
@@ -1300,7 +1300,7 @@ async function assignment(
     required(entry.workTypeId ?? undefined, "Queue"),
     entry.teamId,
   );
-  const window = sameDay(input.operatingDate, ctx, input);
+  const window = sameDay(input.operatingDate, ctx, input, false, true);
   const scope = { ...ctx.account, workerId: worker.id };
   const [shifts, observed, certifications] = await Promise.all([
     ctx.tx.pulseFrontlineEntry.findMany({
@@ -1408,12 +1408,14 @@ async function reallocate(
   input: Input,
   entry: PulseFrontlineEntry,
 ) {
-  const queue = await validQueue(
-    ctx,
-    required(input.workTypeId, "New queue"),
-    entry.teamId,
-  );
-  const window = sameDay(entry.operatingDate, ctx, input);
+  const workTypeId = required(input.workTypeId, "New queue");
+  const queue = isOperationalLead(ctx.access.grant.role)
+    ? await ctx.tx.pulseWorkType.findFirst({
+        where: { ...ctx.account, id: workTypeId },
+      })
+    : await validQueue(ctx, workTypeId, entry.teamId);
+  if (!queue) forbidden();
+  const window = sameDay(entry.operatingDate, ctx, input, false, true);
   if (
     !entry.startsAt ||
     !entry.endsAt ||
@@ -1619,7 +1621,7 @@ async function changeEntry(ctx: Context, input: Input) {
   } else if (input.action === "recordSession") {
     extra.session = required(input.note, "Session evidence");
     extra.sessionAt = new Date().toISOString();
-    const window = sameDay(input.operatingDate, ctx, input);
+    const window = sameDay(input.operatingDate, ctx, input, false, true);
     fields = { startsAt: window.start, endsAt: window.end };
   } else if (input.action === "resolveCoaching") {
     const review = await findEntry(

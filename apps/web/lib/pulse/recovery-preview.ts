@@ -1,18 +1,31 @@
 type Interval = { from: number; to: number };
 type WorkerInterval = Interval & { workerId: string };
 type QueueInterval = WorkerInterval & { queueId: string };
-type Queue = { id: string; demand: number | null; rate: number };
+export type DeadlineCohort = {
+  dueAt: string;
+  dueMinute: number;
+  remainingUnits: number;
+  label?: string;
+};
+type Queue = {
+  id: string;
+  demand: number | null;
+  rate: number;
+  deadlineMinute?: number | null;
+  cohorts?: readonly DeadlineCohort[];
+};
 
 export function recoveryMinuteWindow(
   from: number,
   to: number,
   anchor: number,
   mode: "available" | "blocked",
+  horizonMinutes = 480,
 ): Interval | null {
   const roundStart = mode === "available" ? Math.ceil : Math.floor;
   const roundEnd = mode === "available" ? Math.floor : Math.ceil;
   const start = Math.max(0, roundStart((from - anchor) / 60_000));
-  const end = Math.min(480, roundEnd((to - anchor) / 60_000));
+  const end = Math.min(horizonMinutes, roundEnd((to - anchor) / 60_000));
   return start < end ? { from: start, to: end } : null;
 }
 
@@ -36,7 +49,13 @@ export function representedByPublishedShift(
 export function qualifiedForRecovery(input: {
   operatingDate: string;
   requiredSkill: string | null | undefined;
-  certifications: { skill: string; validUntil: string; effectiveAt?: string }[];
+  minimumProficiency?: number;
+  certifications: {
+    skill: string;
+    validUntil: string;
+    effectiveAt?: string;
+    proficiency?: number;
+  }[];
   fixtureRecipient: boolean;
   fixtureExpires?: string;
   windowStart?: string;
@@ -47,25 +66,31 @@ export function qualifiedForRecovery(input: {
   if (!input.requiredSkill) return true;
   return Boolean(
     input.requiredSkill &&
-    input.certifications.some(
-      (cert) =>
-        cert.skill === input.requiredSkill &&
-        (input.windowStart && input.windowEnd
-          ? !!cert.effectiveAt &&
-            Date.parse(cert.effectiveAt) <= Date.parse(input.windowStart) &&
-            Date.parse(cert.validUntil) >= Date.parse(input.windowEnd)
-          : cert.validUntil.slice(0, 10) >= input.operatingDate),
-    ),
+      input.certifications.some(
+        (cert) =>
+          cert.skill === input.requiredSkill &&
+          (input.minimumProficiency === undefined ||
+            (cert.proficiency ?? -Infinity) >= input.minimumProficiency) &&
+          (input.windowStart && input.windowEnd
+            ? !!cert.effectiveAt &&
+              Date.parse(cert.effectiveAt) <= Date.parse(input.windowStart) &&
+              Date.parse(cert.validUntil) >= Date.parse(input.windowEnd)
+            : cert.validUntil.slice(0, 10) >= input.operatingDate),
+      ),
   );
 }
 
 export type RecoveryBoard = {
   donor: Queue;
   recipient: Queue;
+  windowMinutes?: number;
+  anchorStart?: string;
   people: {
     id: string;
     qualified: boolean;
     qualificationWindows?: Interval[];
+    donorRatePerHour?: number;
+    recipientRatePerHour?: number;
   }[];
   shifts: (WorkerInterval & { queueId: string; entryId?: string })[];
   conflicts?: QueueInterval[];
@@ -94,18 +119,19 @@ export function previewCoverage(
   board: RecoveryBoard,
   interval: RecoveryInterval,
 ) {
+  const horizon = board.windowMinutes ?? 480;
   const { from, to, minimumCoverage } = interval;
   if (
     ![from, to, minimumCoverage].every(Number.isInteger) ||
     from < 0 ||
-    to > 480 ||
+    to > horizon ||
     from >= to ||
     minimumCoverage < 0 ||
-    minimumCoverage > 3
+    minimumCoverage > 10
   )
     return null;
 
-  const shiftMinutes = Array.from({ length: 480 }, (_, minute) => minute);
+  const shiftMinutes = Array.from({ length: horizon }, (_, minute) => minute);
   const minutesInMove = shiftMinutes.slice(from, to);
   const coverage = (queueId: string) =>
     shiftMinutes.map((minute) => {
@@ -189,25 +215,92 @@ export function previewCoverage(
   const selected = candidates.find(
     (person) => person.eligibility === "eligible",
   );
-  const moved = selected ? to - from : 0;
-  const minutes = (shifts: Set<string>[]) =>
-    shifts.reduce((sum, workers) => sum + workers.size, 0);
-  const uncovered = (queue: Queue, minutesBefore: number, delta: number) =>
-    queue.demand === null
-      ? { before: null, after: null }
-      : {
-          before: Math.max(0, queue.demand - (minutesBefore / 60) * queue.rate),
-          after: Math.max(
-            0,
-            queue.demand - ((minutesBefore + delta) / 60) * queue.rate,
-          ),
-        };
+  const selectedPerson = selected
+    ? board.people.find((person) => person.id === selected.workerId)
+    : undefined;
+  const countMinutes = (shifts: Set<string>[], limit?: number | null) => {
+    const bound =
+      limit == null ? shifts.length : Math.max(0, Math.min(shifts.length, limit));
+    let sum = 0;
+    for (let m = 0; m < bound; m++) sum += shifts[m]!.size;
+    return sum;
+  };
+  const movedBefore = (limit?: number | null) => {
+    if (!selected) return 0;
+    if (limit == null) return to - from;
+    return Math.max(0, Math.min(to, limit) - from);
+  };
+
+  const donorRate = selectedPerson?.donorRatePerHour ?? board.donor.rate;
+  const recipientRate =
+    selectedPerson?.recipientRatePerHour ?? board.recipient.rate;
+
+  const uncovered = (
+    queue: Queue,
+    shifts: Set<string>[],
+    deltaMinutes: number,
+    moveRate: number,
+  ) => {
+    if (queue.demand === null) return { before: null, after: null };
+    const minutesBefore = countMinutes(shifts, queue.deadlineMinute);
+    const capacityBefore = (minutesBefore / 60) * queue.rate;
+    const capacityDelta = (deltaMinutes / 60) * moveRate;
+    return {
+      before: Math.max(0, queue.demand - capacityBefore),
+      after: Math.max(0, queue.demand - (capacityBefore + capacityDelta)),
+    };
+  };
+
+  const donorDeltaMinutes = -movedBefore(board.donor.deadlineMinute);
+  const recipientDeltaMinutes = movedBefore(board.recipient.deadlineMinute);
+  const donorUncovered = uncovered(
+    board.donor,
+    donorCoverage,
+    donorDeltaMinutes,
+    donorRate,
+  );
+  const recipientUncovered = uncovered(
+    board.recipient,
+    recipientCoverage,
+    recipientDeltaMinutes,
+    recipientRate,
+  );
+  const donorMinutesBefore = countMinutes(
+    donorCoverage,
+    board.donor.deadlineMinute,
+  );
+  const donorSpareBefore =
+    board.donor.demand === null
+      ? null
+      : Math.max(
+          0,
+          (donorMinutesBefore / 60) * board.donor.rate - board.donor.demand,
+        );
+  const donorConsumedUnits = (Math.abs(donorDeltaMinutes) / 60) * donorRate;
+  const recipientRecoveredUnits =
+    recipientUncovered.before !== null && recipientUncovered.after !== null
+      ? Math.max(0, recipientUncovered.before - recipientUncovered.after)
+      : (recipientDeltaMinutes / 60) * recipientRate;
+
   return {
     candidates,
     selected: selected?.workerId ?? null,
     uncovered: {
-      donor: uncovered(board.donor, minutes(donorCoverage), -moved),
-      recipient: uncovered(board.recipient, minutes(recipientCoverage), moved),
+      donor: donorUncovered,
+      recipient: recipientUncovered,
+    },
+    impact: {
+      movedMinutes: selected ? to - from : 0,
+      movedQualifiedRecipientMinutes: recipientDeltaMinutes,
+      recipientRecoveredUnits,
+      donorConsumedUnits,
+      donorHeadroomBefore: donorSpareBefore,
+      donorHeadroomAfter:
+        donorSpareBefore === null
+          ? null
+          : Math.max(0, donorSpareBefore - donorConsumedUnits),
+      donorRate,
+      recipientRate,
     },
   };
 }

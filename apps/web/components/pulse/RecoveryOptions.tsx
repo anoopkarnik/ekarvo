@@ -69,7 +69,7 @@ export function RecoveryOptions({
             <Input
               type="number"
               min={0}
-              max={479}
+              max={(data?.windowMinutes ?? 480) - 1}
               value={start}
               onChange={(event) => setStart(event.target.value)}
             />
@@ -78,7 +78,7 @@ export function RecoveryOptions({
             <Input
               type="number"
               min={1}
-              max={480}
+              max={data?.windowMinutes ?? 480}
               value={end}
               onChange={(event) => setEnd(event.target.value)}
             />
@@ -87,7 +87,7 @@ export function RecoveryOptions({
             <Input
               type="number"
               min={0}
-              max={3}
+              max={10}
               value={minimum}
               onChange={(event) => setMinimum(event.target.value)}
             />

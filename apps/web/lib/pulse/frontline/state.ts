@@ -6,6 +6,7 @@ import {
   type RawRecord,
   type WorkStandard,
 } from "../metrics";
+import { localOperatingWindow } from "../operating-deadlines";
 
 const operationsPages = [
   "operations-desk",
@@ -207,41 +208,25 @@ export function shiftWindow(
   from: string,
   through: string,
   timezone: string,
+  allowOvernight = false,
 ) {
-  const day = periodBounds(date, date, timezone);
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-  const toInstant = (value: string) => {
-    if (value === "24:00") return day.end;
-    const { hour, minute } = clockParts(value);
-    const local = Date.parse(`${date}T${value}:00Z`);
-    let utc = +day.start + (hour * 60 + minute) * 60_000;
-    for (let i = 0; i < 4; i++) {
-      const part = Object.fromEntries(
-        formatter
-          .formatToParts(new Date(utc))
-          .map(({ type, value }) => [type, value]),
-      );
-      const actual = Date.parse(
-        `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}:00Z`,
-      );
-      if (actual === local) return new Date(utc);
-      utc += local - actual;
-    }
-    throw new Error("This time is unavailable in the account's timezone.");
-  };
-  const start = toInstant(from),
-    end = toInstant(through);
-  if (start >= end || from === "24:00")
+  if (from === "24:00")
     throw new Error("End time must be after start time.");
-  return { start, end };
+  if (!allowOvernight) {
+    const startParts = clockParts(from);
+    const endMinutes =
+      through === "24:00"
+        ? 1440
+        : (() => {
+            const p = clockParts(through);
+            return p.hour * 60 + p.minute;
+          })();
+    if (startParts.hour * 60 + startParts.minute >= endMinutes) {
+      throw new Error("End time must be after start time.");
+    }
+  }
+  const span = localOperatingWindow(date, from, through, timezone);
+  return { start: new Date(span.start), end: new Date(span.end) };
 }
 
 export function frontlineMetrics(

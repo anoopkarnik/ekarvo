@@ -9,14 +9,19 @@ import { accountAccess, type Tx } from "./access";
 import { getFrontlineBoard } from "./frontline/queries";
 import { forbidden } from "./frontline/scope";
 import { shiftWindow } from "./frontline/state";
+import { reconcileOperatingDemand } from "./operating-demand";
+import { readBatches, resolveQueueOperatingContext } from "./operating-model";
 import {
   qualifiedForRecovery,
   recoveryDemand,
   recoveryMinuteWindow,
   representedByPublishedShift,
+  type DeadlineCohort,
   type RecoveryBoard,
 } from "./recovery-preview";
 import { recoverySnapshot } from "./recovery-snapshot";
+
+const MAX_HORIZON_MINUTES = 14 * 24 * 60;
 
 export async function readRecoveryBoard(
   actor: string,
@@ -68,12 +73,46 @@ export async function readRecoveryBoard(
     prototypeWorkerId(organizationId, "meridian", key);
   const queueKey = (key: string) =>
     prototypeQueueId(organizationId, "meridian", key);
-  const { start } = shiftWindow(
+
+  const entries = board.entries.filter(
+    (row) => row.operatingDate === operatingDate,
+  );
+  const scheduled = entries.filter(
+    (row) => row.kind === "SHIFT" && row.status === "PUBLISHED",
+  );
+  const defaultAnchor = shiftWindow(
     operatingDate,
     "09:00",
     "17:00",
     board.timezone,
   );
+  const shiftTimes = [
+    ...scheduled.flatMap((row) =>
+      row.startsAt && row.endsAt
+        ? [{ start: Date.parse(row.startsAt), end: Date.parse(row.endsAt) }]
+        : [],
+    ),
+    ...board.evidence.flatMap((row) =>
+      row.kind === "SHIFT" && row.start && row.end
+        ? [{ start: Date.parse(row.start), end: Date.parse(row.end) }]
+        : [],
+    ),
+  ].filter((item) => Number.isFinite(item.start) && Number.isFinite(item.end));
+  const earliestShiftStart = shiftTimes.reduce<number>(
+    (min, item) => Math.min(min, item.start),
+    +defaultAnchor.start,
+  );
+  const anchorMs = Math.min(+defaultAnchor.start, earliestShiftStart);
+  const latestShiftEnd = shiftTimes.reduce<number>(
+    (max, item) => Math.max(max, item.end),
+    anchorMs + 480 * 60_000,
+  );
+  const windowMinutes = Math.min(
+    MAX_HORIZON_MINUTES,
+    Math.max(480, Math.ceil((latestShiftEnd - anchorMs) / 60_000)),
+  );
+  const anchorStart = new Date(anchorMs).toISOString();
+
   const interval = (
     workerId: string | null,
     from: string | null,
@@ -84,17 +123,13 @@ export async function readRecoveryBoard(
     const window = recoveryMinuteWindow(
       Date.parse(from),
       Date.parse(to),
-      +start,
+      anchorMs,
       mode,
+      windowMinutes,
     );
     return window ? [{ workerId, ...window }] : [];
   };
-  const entries = board.entries.filter(
-    (row) => row.operatingDate === operatingDate,
-  );
-  const scheduled = entries.filter(
-    (row) => row.kind === "SHIFT" && row.status === "PUBLISHED",
-  );
+
   const publishedShifts = scheduled.flatMap((row) =>
     row.workTypeId
       ? interval(row.workerId, row.startsAt, row.endsAt).map((span) => ({
@@ -150,38 +185,140 @@ export async function readRecoveryBoard(
           (row) => row.id !== donorId && row.backlog > 0,
         )?.id);
   if (donorId === recipientId) return null;
-  const queue = (id: string | undefined, fixtureKey?: string) => {
+
+  const accountScope = { organizationId, accountId };
+  const planningAccess = {
+    ...access,
+    grants: access.grants,
+    where: access.where,
+  };
+  const anchorDate = new Date(anchorMs);
+  const loadQueueContext = async (id: string | undefined, fixtureKey?: string) => {
     const standard = board.queues.find((row) => row.id === id);
     const totals = board.queuePerformance.find((row) => row.id === id);
     if (!standard || !totals) return null;
-    const demand = recoveryDemand(
-      fixture && fixtureKey
-        ? (fixture.board.backlogs as Record<string, number>)[fixtureKey]
-        : undefined,
-    );
-    const rate = fixtureKey
-      ? fixture!.board.ratePerHour
-      : 60 / standard.standardMinutes;
-    return !Number.isFinite(rate) || rate <= 0
-      ? null
-      : { id: standard.id, name: standard.name, demand, rate };
+    const [opContext, liveBatches] = await Promise.all([
+      resolveQueueOperatingContext(
+        client,
+        accountScope,
+        {
+          id: standard.id,
+          archetype: standard.archetype ?? null,
+          slaHours: standard.slaHours,
+          requiredSkill: standard.requiredSkill ?? null,
+          standardMinutes: standard.standardMinutes,
+        },
+        board.timezone,
+        anchorDate,
+        false,
+      ),
+      readBatches(client, planningAccess as never, {
+        id: standard.id,
+        archetype: standard.archetype ?? null,
+        slaHours: standard.slaHours,
+        requiredSkill: standard.requiredSkill ?? null,
+      }),
+    ]);
+    const workUnit = opContext.productivityStandard.workUnit;
+    const reconciled = liveBatches.length
+      ? reconcileOperatingDemand({
+          batches: liveBatches.map((batch) => ({
+            ...batch,
+            queueId: standard.id,
+            completedUnits: batch.units - batch.remainingUnits,
+            workUnit,
+            requiredSkill: batch.requiredSkill ?? undefined,
+          })),
+        })
+      : { demand: [], issues: [] };
+    const cohortMap = new Map<string, number>();
+    let undatedRemaining = 0;
+    for (const item of reconciled.demand) {
+      if (item.remainingUnits <= 0) continue;
+      if (item.deadline.kind === "known") {
+        cohortMap.set(
+          item.deadline.dueAt,
+          (cohortMap.get(item.deadline.dueAt) ?? 0) + item.remainingUnits,
+        );
+      } else {
+        undatedRemaining += item.remainingUnits;
+      }
+    }
+    const cohorts: DeadlineCohort[] = [...cohortMap.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([dueAt, remainingUnits]) => ({
+        dueAt,
+        dueMinute: Math.max(
+          0,
+          Math.floor((Date.parse(dueAt) - anchorMs) / 60_000),
+        ),
+        remainingUnits,
+      }));
+    const hasLiveDemand = cohorts.length > 0 || undatedRemaining > 0;
+    const demand = hasLiveDemand
+      ? (cohorts[0]?.remainingUnits ?? undatedRemaining)
+      : recoveryDemand(
+          fixture && fixtureKey
+            ? (fixture.board.backlogs as Record<string, number>)[fixtureKey]
+            : undefined,
+        );
+    const deadlineMinute = cohorts[0]?.dueMinute ?? null;
+    const rate =
+      opContext.productivityStandard.version &&
+      opContext.productivityStandard.unitsPerHour
+        ? opContext.productivityStandard.unitsPerHour
+        : fixtureKey
+          ? fixture!.board.ratePerHour
+          : 60 / standard.standardMinutes;
+    if (!Number.isFinite(rate) || rate <= 0) return null;
+    return {
+      queue: {
+        id: standard.id,
+        name: standard.name,
+        demand,
+        rate,
+        deadlineMinute,
+        cohorts,
+      },
+      opContext,
+      liveBatches,
+    };
   };
-  const donor = queue(
-    donorId,
-    donorId === (fixture && queueKey(fixture.board.donorQueue))
-      ? fixture?.board.donorQueue
-      : undefined,
-  );
-  const recipient = queue(
-    recipientId,
-    recipientId === (fixture && queueKey(fixture.board.recipientQueue))
-      ? fixture?.board.recipientQueue
-      : undefined,
-  );
-  if (!donor || !recipient) return null;
+
+  const [donorLoaded, recipientLoaded] = await Promise.all([
+    loadQueueContext(
+      donorId,
+      donorId === (fixture && queueKey(fixture.board.donorQueue))
+        ? fixture?.board.donorQueue
+        : undefined,
+    ),
+    loadQueueContext(
+      recipientId,
+      recipientId === (fixture && queueKey(fixture.board.recipientQueue))
+        ? fixture?.board.recipientQueue
+        : undefined,
+    ),
+  ]);
+  if (!donorLoaded || !recipientLoaded) return null;
+  const donor = donorLoaded.queue;
+  const recipient = recipientLoaded.queue;
+
   const requiredSkill = board.queues.find(
     (row) => row.id === recipient.id,
   )?.requiredSkill;
+  const minProficiency =
+    recipientLoaded.opContext.productivityStandard.minimumProficiency;
+  const donorWorkerRates = new Map(
+    (donorLoaded.opContext.productivityStandard.workerTargets ?? []).map((t) => [
+      t.workerId,
+      t.unitsPerHour,
+    ]),
+  );
+  const recipientWorkerRates = new Map(
+    (recipientLoaded.opContext.productivityStandard.workerTargets ?? []).map(
+      (t) => [t.workerId, t.unitsPerHour],
+    ),
+  );
   const workers = new Map(board.workers.map((worker) => [worker.id, worker]));
   const fixtureRecipient =
     !!fixture && recipient.id === queueKey(fixture.board.recipientQueue);
@@ -196,6 +333,7 @@ export async function readRecoveryBoard(
                   qualified: qualifiedForRecovery({
                     operatingDate,
                     requiredSkill,
+                    minimumProficiency: minProficiency,
                     certifications: [],
                     fixtureRecipient: true,
                     fixtureExpires: row.certificateExpires,
@@ -213,7 +351,10 @@ export async function readRecoveryBoard(
                   .filter(
                     (cert) =>
                       cert.workerId === worker.id &&
-                      cert.skill === requiredSkill,
+                      cert.skill === requiredSkill &&
+                      (minProficiency === undefined ||
+                        ((cert as { proficiency?: number }).proficiency ??
+                          -Infinity) >= minProficiency),
                   )
                   .flatMap((cert) =>
                     interval(worker.id, cert.effectiveAt, cert.validUntil).map(
@@ -310,6 +451,8 @@ export async function readRecoveryBoard(
       name: worker.name,
       qualified: worker.qualified,
       qualificationWindows: worker.qualificationWindows,
+      donorRatePerHour: donorWorkerRates.get(worker.id),
+      recipientRatePerHour: recipientWorkerRates.get(worker.id),
       production,
       velocity:
         production > 0 && output > 0 ? (output * 60) / production : null,
@@ -320,6 +463,8 @@ export async function readRecoveryBoard(
   const recovery = {
     donor,
     recipient,
+    windowMinutes,
+    anchorStart,
     people,
     shifts,
     conflicts,
@@ -337,12 +482,19 @@ export async function readRecoveryBoard(
     .map(({ id, name }) => ({ id, name }));
   return {
     ...recovery,
+    timezone: board.timezone,
     donorOptions,
     snapshot: recoverySnapshot(recovery, [
       ...board.certifications,
       ...board.queuePerformance,
       ...board.evidence,
       board.plan,
+      ...donorLoaded.opContext.deadlineVersions.map((v) => v.id),
+      ...recipientLoaded.opContext.deadlineVersions.map((v) => v.id),
+      donorLoaded.opContext.productivityStandard.version,
+      recipientLoaded.opContext.productivityStandard.version,
+      ...donorLoaded.liveBatches,
+      ...recipientLoaded.liveBatches,
     ]),
     synthetic: Boolean(fixture),
   };

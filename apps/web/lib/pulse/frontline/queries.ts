@@ -162,6 +162,7 @@ export async function getFrontlineBoard(
         complexity: true,
         slaHours: true,
         requiredSkill: true,
+        archetype: true,
       },
       orderBy: { name: "asc" },
     }),

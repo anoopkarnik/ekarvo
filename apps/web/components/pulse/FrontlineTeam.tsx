@@ -30,8 +30,16 @@ type Props = {
   save: SaveFrontline;
 };
 
-const clock = (minute: number) => {
-  const total = 540 + minute;
+const clock = (minute: number, anchorStart?: string, timezone?: string) => {
+  if (anchorStart && timezone) {
+    return new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: timezone,
+    }).format(new Date(Date.parse(anchorStart) + minute * 60_000));
+  }
+  const total = (((540 + minute) % 1440) + 1440) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
@@ -189,13 +197,31 @@ export function CoverageDecision({
   const data = query.data;
   const minute = (value: string) => {
     const [hours = 0, minutes = 0] = value.split(":").map(Number);
-    return hours * 60 + minutes - 540;
+    const wallMinutes = hours * 60 + minutes;
+    if (data?.anchorStart && data.timezone) {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: data.timezone,
+      }).formatToParts(new Date(data.anchorStart));
+      const ah = Number(parts.find((p) => p.type === "hour")?.value ?? 9);
+      const am = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+      const anchorMinutes = ah * 60 + am;
+      let diff = wallMinutes - anchorMinutes;
+      if (diff < 0 && (data.windowMinutes ?? 480) > 480) diff += 1440;
+      return diff;
+    }
+    return wallMinutes - 540;
   };
+  const fromMin = minute(from);
+  let toMin = minute(to);
+  if (toMin <= fromMin && (data?.windowMinutes ?? 480) > 480) toMin += 1440;
   const result =
     data && from && to && minimum !== ""
       ? previewCoverage(data, {
-          from: minute(from),
-          to: minute(to),
+          from: fromMin,
+          to: toMin,
           minimumCoverage: Number(minimum),
         })
       : null;
@@ -262,8 +288,6 @@ export function CoverageDecision({
             <Input
               type="time"
               name="from"
-              min="09:00"
-              max="16:59"
               value={from}
               onChange={(event) => setFrom(event.target.value)}
               required
@@ -273,8 +297,6 @@ export function CoverageDecision({
             <Input
               type="time"
               name="through"
-              min="09:01"
-              max="17:00"
               value={to}
               onChange={(event) => setTo(event.target.value)}
               required
@@ -285,7 +307,7 @@ export function CoverageDecision({
               type="number"
               name="minimumCoverage"
               min={0}
-              max={3}
+              max={10}
               value={minimum}
               onChange={(event) => setMinimum(event.target.value)}
               required
@@ -354,8 +376,8 @@ export function CoverageDecision({
               {result.selected
                 ? t("teamDay.recommended", {
                     person: names.get(result.selected) ?? "",
-                    from: clock(minute(from)),
-                    to: clock(minute(to)),
+                    from: clock(fromMin, data?.anchorStart, data?.timezone),
+                    to: clock(toMin, data?.anchorStart, data?.timezone),
                   })
                 : t("teamDay.noMove")}
             </Notice>
