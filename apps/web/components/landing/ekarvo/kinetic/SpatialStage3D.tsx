@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import * as THREE from "three";
 
@@ -82,21 +82,39 @@ const PALETTES: Record<SpatialStageVariant, VariantPalette> = {
   },
 };
 
-function canCreateWebGL(canvas: HTMLCanvasElement): boolean {
+function canCreateWebGL(): boolean {
+  if (typeof document === "undefined" || typeof window === "undefined") {
+    return false;
+  }
+  let probe: HTMLCanvasElement | null = null;
   try {
+    probe = document.createElement("canvas");
     const gl =
-      canvas.getContext("webgl2", {
+      probe.getContext("webgl2", {
         alpha: true,
         antialias: true,
         powerPreference: "high-performance",
       }) ||
-      canvas.getContext("webgl", {
+      probe.getContext("webgl", {
         alpha: true,
         antialias: true,
       });
-    return Boolean(gl);
+    if (!gl || gl.isContextLost?.()) {
+      return false;
+    }
+    try {
+      gl.getExtension?.("WEBGL_lose_context")?.loseContext();
+    } catch {
+      // Best-effort context release on the disposable probe canvas.
+    }
+    return true;
   } catch {
     return false;
+  } finally {
+    if (probe) {
+      probe.width = 0;
+      probe.height = 0;
+    }
   }
 }
 
@@ -113,6 +131,8 @@ export function SpatialStage3D({
 }: SpatialStage3DProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef({ x: mouseX, y: mouseY });
+  const webglSupportedRef = useRef<boolean | null>(null);
+  const [stageMode, setStageMode] = useState<"webgl" | "fallback-2d">("webgl");
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   pointerRef.current.x = mouseX;
@@ -120,7 +140,9 @@ export function SpatialStage3D({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || typeof window === "undefined") return;
+    if (!canvas || typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
 
     const palette = PALETTES[variant];
     const startTime = performance.now();
@@ -139,154 +161,189 @@ export function SpatialStage3D({
       observer.observe(canvas);
     }
 
-    // Attempt Three.js WebGL ONLY if probing WebGL context succeeds cleanly
-    if (canCreateWebGL(canvas)) {
-      let renderer: THREE.WebGLRenderer | null = null;
-      try {
-        renderer = new THREE.WebGLRenderer({
-          canvas,
-          alpha: true,
-          antialias: true,
-          powerPreference: "high-performance",
-        });
-      } catch {
-        renderer = null;
+    let resizeObserver: ResizeObserver | null = null;
+    const observeResize = (onResize: () => void) => {
+      window.addEventListener("resize", onResize);
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(onResize);
+        resizeObserver.observe(canvas);
       }
+      return () => {
+        window.removeEventListener("resize", onResize);
+        resizeObserver?.disconnect();
+        resizeObserver = null;
+      };
+    };
 
-      if (renderer) {
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(44, 1.7, 0.1, 100);
-        camera.position.set(0, 3.2, 11.5);
-        camera.lookAt(0, -0.35, 0);
-
-        const cols = 48;
-        const rows = 24;
-        const totalPts = cols * rows;
-        const positions = new Float32Array(totalPts * 3);
-        const colors = new Float32Array(totalPts * 3);
-        const c1 = new THREE.Color(palette.primaryParticle);
-        const c2 = new THREE.Color(palette.secondaryParticle);
-        const cGold = new THREE.Color(palette.accentGold);
-
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const idx = (r * cols + c) * 3;
-            const x = ((c / (cols - 1)) - 0.5) * 18;
-            const z = ((r / (rows - 1)) - 0.5) * 10;
-            positions[idx] = x;
-            positions[idx + 1] = 0;
-            positions[idx + 2] = z;
-
-            const mix = (c / (cols - 1)) * 0.7 + (r / (rows - 1)) * 0.3;
-            const col = c === Math.floor(cols * 0.62) && r % 4 === 0
-              ? cGold
-              : c2.clone().lerp(c1, mix);
-            colors[idx] = col.r;
-            colors[idx + 1] = col.g;
-            colors[idx + 2] = col.b;
-          }
-        }
-
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-
-        const mat = new THREE.PointsMaterial({
-          size: palette.isLight ? 0.085 : 0.095,
-          vertexColors: true,
-          transparent: true,
-          opacity: palette.isLight ? 0.45 : 0.78,
-        });
-
-        const waveMesh = new THREE.Points(geo, mat);
-        waveMesh.position.y = -1.1;
-        waveMesh.rotation.x = -0.18;
-        scene.add(waveMesh);
-
-        // Luminous 3D orbital curve
-        const curvePts: THREE.Vector3[] = [];
-        for (let i = 0; i <= 64; i++) {
-          const t = (i / 64) * Math.PI * 2;
-          curvePts.push(
-            new THREE.Vector3(
-              Math.cos(t) * 6.4,
-              Math.sin(t * 2) * 0.85,
-              Math.sin(t) * 3.4,
-            ),
-          );
-        }
-        const curveGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
-        const curveMat = new THREE.LineBasicMaterial({
-          color: palette.primaryParticle,
-          transparent: true,
-          opacity: palette.isLight ? 0.25 : 0.34,
-        });
-        const orbitRing = new THREE.Line(curveGeo, curveMat);
-        orbitRing.rotation.z = 0.22;
-        scene.add(orbitRing);
-
-        const resizeGL = () => {
-          if (!canvas || !renderer || disposed) return;
-          const rect = canvas.getBoundingClientRect();
-          const w = Math.max(1, rect.width);
-          const h = Math.max(1, rect.height);
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-          renderer.setSize(w, h, false);
-          camera.aspect = w / h;
-          camera.updateProjectionMatrix();
-        };
-
-        const renderGL = (elapsed: number) => {
-          if (!renderer || disposed) return;
-          const t = prefersReducedMotion ? 0.9 : elapsed * 0.85;
-          const posAttr = geo.getAttribute("position") as THREE.BufferAttribute;
-          for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-              const i = r * cols + c;
-              const x = posAttr.getX(i);
-              const z = posAttr.getZ(i);
-              const y =
-                Math.sin(x * 0.45 + t) * 0.68 +
-                Math.cos(z * 0.65 - t * 0.8) * 0.42;
-              posAttr.setY(i, y);
-            }
-          }
-          posAttr.needsUpdate = true;
-
-          orbitRing.rotation.y = prefersReducedMotion ? 0.4 : t * 0.14;
-          camera.position.x += (pointerRef.current.x * 1.15 - camera.position.x) * 0.05;
-          camera.position.y += (3.1 - pointerRef.current.y * 0.65 - camera.position.y) * 0.05;
-          camera.lookAt(0, -0.35, 0);
-
-          renderer.render(scene, camera);
-        };
-
-        resizeGL();
-        renderGL(0);
-        window.addEventListener("resize", resizeGL);
-
-        const tickGL = (now: number) => {
-          if (disposed) return;
-          if (isVisible && !prefersReducedMotion) {
-            renderGL((now - startTime) / 1000);
-          }
-          rafId = window.requestAnimationFrame(tickGL);
-        };
-        if (!prefersReducedMotion) {
-          rafId = window.requestAnimationFrame(tickGL);
-        }
-
-        return () => {
-          disposed = true;
-          window.removeEventListener("resize", resizeGL);
-          if (rafId) window.cancelAnimationFrame(rafId);
-          observer?.disconnect();
-          geo.dispose();
-          mat.dispose();
-          curveGeo.dispose();
-          curveMat.dispose();
+    // Probe WebGL on a disposable canvas so the mounted canvas stays clean if probing fails.
+    if (stageMode === "webgl") {
+      if (webglSupportedRef.current === null) {
+        webglSupportedRef.current = canCreateWebGL();
+      }
+      if (webglSupportedRef.current) {
+        let renderer: THREE.WebGLRenderer | null = null;
+        let geo: THREE.BufferGeometry | null = null;
+        let mat: THREE.PointsMaterial | null = null;
+        let curveGeo: THREE.BufferGeometry | null = null;
+        let curveMat: THREE.LineBasicMaterial | null = null;
+        const disposeGLResources = () => {
+          geo?.dispose();
+          mat?.dispose();
+          curveGeo?.dispose();
+          curveMat?.dispose();
           renderer?.dispose();
         };
+
+        try {
+          renderer = new THREE.WebGLRenderer({
+            canvas,
+            alpha: true,
+            antialias: true,
+            powerPreference: "high-performance",
+          });
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(44, 1.7, 0.1, 100);
+          camera.position.set(0, 3.2, 11.5);
+          camera.lookAt(0, -0.35, 0);
+
+          const cols = 48;
+          const rows = 24;
+          const totalPts = cols * rows;
+          const positions = new Float32Array(totalPts * 3);
+          const colors = new Float32Array(totalPts * 3);
+          const c1 = new THREE.Color(palette.primaryParticle);
+          const c2 = new THREE.Color(palette.secondaryParticle);
+          const cGold = new THREE.Color(palette.accentGold);
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const idx = (r * cols + c) * 3;
+              const x = ((c / (cols - 1)) - 0.5) * 18;
+              const z = ((r / (rows - 1)) - 0.5) * 10;
+              positions[idx] = x;
+              positions[idx + 1] = 0;
+              positions[idx + 2] = z;
+
+              const mix = (c / (cols - 1)) * 0.7 + (r / (rows - 1)) * 0.3;
+              const col = c === Math.floor(cols * 0.62) && r % 4 === 0
+                ? cGold
+                : c2.clone().lerp(c1, mix);
+              colors[idx] = col.r;
+              colors[idx + 1] = col.g;
+              colors[idx + 2] = col.b;
+            }
+          }
+
+          geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+          geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+          mat = new THREE.PointsMaterial({
+            size: palette.isLight ? 0.085 : 0.095,
+            vertexColors: true,
+            transparent: true,
+            opacity: palette.isLight ? 0.45 : 0.78,
+          });
+
+          const waveMesh = new THREE.Points(geo, mat);
+          waveMesh.position.y = -1.1;
+          waveMesh.rotation.x = -0.18;
+          scene.add(waveMesh);
+
+          // Luminous 3D orbital curve
+          const curvePts: THREE.Vector3[] = [];
+          for (let i = 0; i <= 64; i++) {
+            const t = (i / 64) * Math.PI * 2;
+            curvePts.push(
+              new THREE.Vector3(
+                Math.cos(t) * 6.4,
+                Math.sin(t * 2) * 0.85,
+                Math.sin(t) * 3.4,
+              ),
+            );
+          }
+          curveGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
+          curveMat = new THREE.LineBasicMaterial({
+            color: palette.primaryParticle,
+            transparent: true,
+            opacity: palette.isLight ? 0.25 : 0.34,
+          });
+          const orbitRing = new THREE.Line(curveGeo, curveMat);
+          orbitRing.rotation.z = 0.22;
+          scene.add(orbitRing);
+
+          const renderGL = (elapsed: number) => {
+            if (!renderer || !geo || disposed) return;
+            const t = prefersReducedMotion ? 0.9 : elapsed * 0.85;
+            const posAttr = geo.getAttribute("position") as THREE.BufferAttribute;
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const i = r * cols + c;
+                const x = posAttr.getX(i);
+                const z = posAttr.getZ(i);
+                const y =
+                  Math.sin(x * 0.45 + t) * 0.68 +
+                  Math.cos(z * 0.65 - t * 0.8) * 0.42;
+                posAttr.setY(i, y);
+              }
+            }
+            posAttr.needsUpdate = true;
+
+            orbitRing.rotation.y = prefersReducedMotion ? 0.4 : t * 0.14;
+            camera.position.x += (pointerRef.current.x * 1.15 - camera.position.x) * 0.05;
+            camera.position.y += (3.1 - pointerRef.current.y * 0.65 - camera.position.y) * 0.05;
+            camera.lookAt(0, -0.35, 0);
+
+            renderer.render(scene, camera);
+          };
+
+          const resizeGL = () => {
+            if (!canvas || !renderer || disposed) return;
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(1, rect.width);
+            const h = Math.max(1, rect.height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderGL(prefersReducedMotion ? 0 : (performance.now() - startTime) / 1000);
+          };
+
+          resizeGL();
+          const stopResize = observeResize(resizeGL);
+
+          const tickGL = (now: number) => {
+            if (disposed) return;
+            if (isVisible && !prefersReducedMotion) {
+              renderGL((now - startTime) / 1000);
+            }
+            rafId = window.requestAnimationFrame(tickGL);
+          };
+          if (!prefersReducedMotion) {
+            rafId = window.requestAnimationFrame(tickGL);
+          }
+
+          return () => {
+            disposed = true;
+            stopResize();
+            if (rafId) window.cancelAnimationFrame(rafId);
+            observer?.disconnect();
+            disposeGLResources();
+          };
+        } catch {
+          // WebGLRenderer may have locked this canvas before throwing; swap to a fresh 2D canvas.
+          disposeGLResources();
+          observer?.disconnect();
+          webglSupportedRef.current = false;
+          if (!disposed) {
+            setStageMode("fallback-2d");
+          }
+          return () => {
+            disposed = true;
+            observer?.disconnect();
+          };
+        }
       }
     }
 
@@ -307,7 +364,7 @@ export function SpatialStage3D({
     let dpr = 1;
 
     const resize2D = () => {
-      if (!canvas) return;
+      if (!canvas || disposed) return;
       const rect = canvas.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = Math.max(1, Math.floor(rect.width));
@@ -431,14 +488,29 @@ export function SpatialStage3D({
       ctx.restore();
     };
 
-    resize2D();
-    draw2D(0);
-    window.addEventListener("resize", resize2D);
+    const render2DFrame = (elapsed: number) => {
+      try {
+        draw2D(elapsed);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const onResize2D = () => {
+      resize2D();
+      render2DFrame(prefersReducedMotion ? 0 : (performance.now() - startTime) / 1000);
+    };
+
+    onResize2D();
+    const stopResize2D = observeResize(onResize2D);
 
     const tick2D = (now: number) => {
       if (disposed) return;
       if (isVisible && !prefersReducedMotion) {
-        draw2D((now - startTime) / 1000);
+        if (!render2DFrame((now - startTime) / 1000)) {
+          return;
+        }
       }
       rafId = window.requestAnimationFrame(tick2D);
     };
@@ -448,14 +520,15 @@ export function SpatialStage3D({
 
     return () => {
       disposed = true;
-      window.removeEventListener("resize", resize2D);
+      stopResize2D();
       if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
     };
-  }, [variant, prefersReducedMotion]);
+  }, [variant, prefersReducedMotion, stageMode]);
 
   return (
     <canvas
+      key={stageMode}
       ref={canvasRef}
       data-visual-stage="3d"
       data-variant={variant}
