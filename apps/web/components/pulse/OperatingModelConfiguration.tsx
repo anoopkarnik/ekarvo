@@ -17,7 +17,7 @@ import { Button, Field, Input, Notice, Panel, Table, selectClass } from "./ui";
 type OperatingModel =
   inferRouterOutputs<AppRouter>["pulse"]["operatingModel"]["read"];
 type ModelInputs = inferRouterInputs<AppRouter>["pulse"]["operatingModel"];
-type Policy = NonNullable<OperatingModel["policy"]>;
+type Policy = NonNullable<OperatingModel["policy"]> | { kind: "inherit" };
 type ConfiguredPolicy = ModelInputs["savePolicy"]["policy"];
 type BatchOverride = NonNullable<ModelInputs["registerBatch"]["policy"]>;
 type Queue = OperatingModel["queues"][number];
@@ -43,14 +43,30 @@ function readPolicy(
   switch (form.get("commitment")) {
     case "relative": {
       const unit = form.get("unit");
+      const clock = form.get("clock") === "business" ? "business" : "elapsed";
       if (unit !== "minutes" && unit !== "hours" && unit !== "days") return;
       return {
         kind: "relative",
-        clock: "elapsed",
+        clock,
         amount: Number(form.get("amount")),
         unit,
       };
     }
+    case "recurring": {
+      const cadence = form.get("cadence") === "weekly" ? "weekly" : "daily";
+      const cutoffTime = String(form.get("cutoffTime") ?? "").trim();
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(cutoffTime)) return;
+      const weekday =
+        cadence === "weekly" ? Number(form.get("weekday") ?? 1) : undefined;
+      return {
+        kind: "recurring",
+        cadence,
+        ...(weekday !== undefined ? { weekday } : {}),
+        cutoffTime,
+      };
+    }
+    case "inheritOverride":
+      return { kind: "inherit" };
     case "none":
       return { kind: "none" };
     case "absolute": {
@@ -84,6 +100,13 @@ function PolicyValue({
   switch (policy.kind) {
     case "relative":
       return `${t(`duration.${policy.unit}`, { amount: policy.amount })} · ${t(`clock.${policy.clock}`)}`;
+    case "recurring":
+      return t("deadline.recurring", {
+        cadence: t(policy.cadence),
+        cutoffTime: policy.cutoffTime,
+      });
+    case "inherit":
+      return t("deadline.inherit");
     case "absolute":
       return date(policy.dueAt);
     case "none":
@@ -100,7 +123,16 @@ function PolicyFields({
 }) {
   const t = useTranslations("pulse.operatingModel");
   const [kind, setKind] = useState(
-    batch ? "inherit" : defaultPolicy?.kind === "none" ? "none" : "relative",
+    batch
+      ? "inherit"
+      : defaultPolicy?.kind === "none"
+        ? "none"
+        : defaultPolicy?.kind === "recurring"
+          ? "recurring"
+          : "relative",
+  );
+  const [cadence, setCadence] = useState<"daily" | "weekly">(
+    defaultPolicy?.kind === "recurring" ? defaultPolicy.cadence : "daily",
   );
   return (
     <>
@@ -113,10 +145,14 @@ function PolicyFields({
         >
           {batch && <option value="inherit">{t("inherit")}</option>}
           <option value="relative">{t("relative")}</option>
+          <option value="recurring">{t("recurring")}</option>
           {batch ? (
             <option value="absolute">{t("absolute")}</option>
           ) : (
-            <option value="none">{t("deadline.none")}</option>
+            <>
+              <option value="none">{t("deadline.none")}</option>
+              <option value="inheritOverride">{t("inheritOverride")}</option>
+            </>
           )}
         </select>
       </Field>
@@ -150,6 +186,66 @@ function PolicyFields({
               <option value="days">{t("unitsOfTime.days")}</option>
             </select>
           </Field>
+          <Field label={t("clockLabel")}>
+            <select
+              className={selectClass}
+              name="clock"
+              defaultValue={
+                defaultPolicy?.kind === "relative"
+                  ? defaultPolicy.clock
+                  : "elapsed"
+              }
+            >
+              <option value="elapsed">{t("clock.elapsed")}</option>
+              <option value="business">{t("clock.business")}</option>
+            </select>
+          </Field>
+        </>
+      )}
+      {kind === "recurring" && (
+        <>
+          <Field label={t("cadence")}>
+            <select
+              className={selectClass}
+              name="cadence"
+              value={cadence}
+              onChange={(event) =>
+                setCadence(event.target.value === "weekly" ? "weekly" : "daily")
+              }
+            >
+              <option value="daily">{t("daily")}</option>
+              <option value="weekly">{t("weekly")}</option>
+            </select>
+          </Field>
+          <Field label={t("cutoffTime")}>
+            <Input
+              type="time"
+              name="cutoffTime"
+              required
+              defaultValue={
+                defaultPolicy?.kind === "recurring"
+                  ? defaultPolicy.cutoffTime
+                  : "17:00"
+              }
+            />
+          </Field>
+          {cadence === "weekly" && (
+            <Field label={t("weekday")}>
+              <Input
+                type="number"
+                name="weekday"
+                min={0}
+                max={6}
+                step={1}
+                required
+                defaultValue={
+                  defaultPolicy?.kind === "recurring"
+                    ? (defaultPolicy.weekday ?? 1)
+                    : 1
+                }
+              />
+            </Field>
+          )}
         </>
       )}
       {kind === "absolute" && (
@@ -300,6 +396,71 @@ function QueueConfiguration({
       )}
     </Panel>
   );
+  const standards = (data.productivityStandard || data.serviceCalendar) && (
+    <Panel title={t("standardsTitle")}>
+      <dl className="grid grid-cols-2 gap-4 text-sm lg:grid-cols-5">
+        <div>
+          <dt className="text-xs font-medium text-slate-600">
+            {t("workUnitLabel")}
+          </dt>
+          <dd className="mt-1 font-semibold">
+            {data.productivityStandard?.workUnit ?? "unit"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-600">
+            {t("targetRateLabel")}
+          </dt>
+          <dd className="mt-1 font-semibold">
+            {data.productivityStandard?.unitsPerHour != null
+              ? t("unitsPerHourValue", {
+                  rate: Number(
+                    data.productivityStandard.unitsPerHour.toFixed(2),
+                  ),
+                })
+              : t("missing")}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-600">
+            {t("protectedQaLabel")}
+          </dt>
+          <dd className="mt-1">
+            {t("minutesValue", {
+              minutes:
+                data.productivityStandard?.protectedQaMinutesPerShift ?? 0,
+            })}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-600">
+            {t("protectedTrainingLabel")}
+          </dt>
+          <dd className="mt-1">
+            {t("minutesValue", {
+              minutes:
+                data.productivityStandard?.protectedTrainingMinutesPerShift ??
+                0,
+            })}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-600">
+            {t("serviceCalendarLabel")}
+          </dt>
+          <dd className="mt-1">
+            {data.serviceCalendar?.calendar
+              ? t("calendarConfigured", {
+                  windows: data.serviceCalendar.calendar.weeklyWindows.length,
+                  minutes: data.serviceCalendar.calendar.businessDayMinutes ?? 480,
+                  timezone: data.serviceCalendar.calendar.timezone,
+                })
+              : t("calendarDefault", { timezone: data.timezone })}
+          </dd>
+        </div>
+      </dl>
+    </Panel>
+  );
   if (view === "inflow") {
     return (
       <>
@@ -307,6 +468,7 @@ function QueueConfiguration({
           <RegisterBatch data={data} queue={queue} selection={selection} />
         )}
         {current}
+        {standards}
         <BatchDemand batches={data.batches} timezone={data.timezone} />
         <CapacityPreview selection={selection} timezone={data.timezone} />
       </>
@@ -315,6 +477,7 @@ function QueueConfiguration({
   return (
     <>
       {current}
+      {standards}
       {data.canConfigure && data.configurationScopes.length > 0 && (
         <EditPolicy data={data} selection={selection} />
       )}
@@ -504,7 +667,7 @@ function RegisterBatch({
     if (register.isPending) return;
     const form = new FormData(event.currentTarget);
     const policy = readPolicy(form);
-    if (policy?.kind === "none") return;
+    if (policy?.kind === "none" || policy?.kind === "inherit") return;
     const inputs = {
       ...selection,
       teamId: String(form.get("teamId") ?? "") || queue.teams[0]?.id,

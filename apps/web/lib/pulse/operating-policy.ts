@@ -1,14 +1,25 @@
 import { TRPCError } from "@trpc/server";
-import { resolveDeadline, type DeadlinePolicy } from "./operating-deadlines";
+import {
+  resolveDeadline,
+  type DeadlinePolicy,
+  type ServiceCalendar,
+} from "./operating-deadlines";
 
-export const policyLevels = ["queue", "archetype", "account"] as const;
+export const policyLevels = [
+  "queue",
+  "archetype",
+  "account",
+  "enterprise",
+] as const;
 export type PolicyLevel = (typeof policyLevels)[number];
-export type PolicyVersion = {
+export type PolicyOverride<T = DeadlinePolicy> = T | { kind: "inherit" };
+
+export type PolicyVersion<T = PolicyOverride<DeadlinePolicy>> = {
   id: string;
   scope: PolicyLevel;
   scopeKey: string;
   effectiveAt: Date;
-  policy: DeadlinePolicy;
+  policy: T;
 };
 export type PolicyQueue = {
   id: string;
@@ -28,37 +39,72 @@ export function policyScopes(
   );
 }
 
-export function resolveDefaultPolicy(
-  queue: PolicyQueue,
-  versions: PolicyVersion[],
+function isInherit(value: unknown): value is { kind: "inherit" } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "kind" in value &&
+    (value as { kind?: unknown }).kind === "inherit"
+  );
+}
+
+/**
+ * Resolves the effective attribute value across queue -> archetype -> account ->
+ * enterprise, respecting explicit `{ kind: "inherit" }` child resets.
+ */
+export function resolveScopedAttribute<T>(
+  queue: Pick<PolicyQueue, "id" | "archetype">,
+  versions: PolicyVersion<PolicyOverride<T>>[],
   at: Date,
+  accountId?: string,
 ) {
-  const scopeKeys = {
-    queue: queue.id,
-    archetype: queue.archetype,
-    account: "",
-  };
   for (const scope of policyLevels) {
+    const matchesScopeKey = (row: PolicyVersion<PolicyOverride<T>>) => {
+      if (row.scope !== scope) return false;
+      if (scope === "queue") return row.scopeKey === queue.id;
+      if (scope === "archetype") return row.scopeKey === queue.archetype;
+      if (scope === "account") {
+        return row.scopeKey === "" || (accountId !== undefined && row.scopeKey === accountId);
+      }
+      return row.scopeKey === "";
+    };
     const applicable = versions.filter(
-      (row) =>
-        row.scope === scope &&
-        row.scopeKey === scopeKeys[scope] &&
-        row.effectiveAt <= at,
+      (row) => matchesScopeKey(row) && row.effectiveAt <= at,
     );
-    const selected = applicable.reduce<PolicyVersion | undefined>(
+    const selected = applicable.reduce<
+      PolicyVersion<PolicyOverride<T>> | undefined
+    >(
       (latest, row) =>
         !latest || row.effectiveAt > latest.effectiveAt ? row : latest,
       undefined,
     );
-    if (selected) {
+    if (selected && !isInherit(selected.policy)) {
       return {
-        policy: selected.policy,
+        value: selected.policy as T,
         source: scope,
         version: selected.id,
         effectiveAt: selected.effectiveAt.toISOString(),
-        requiredSkill: queue.requiredSkill,
       };
     }
+  }
+  return null;
+}
+
+export function resolveDefaultPolicy(
+  queue: PolicyQueue,
+  versions: PolicyVersion<PolicyOverride<DeadlinePolicy>>[],
+  at: Date,
+  accountId?: string,
+) {
+  const selected = resolveScopedAttribute(queue, versions, at, accountId);
+  if (selected) {
+    return {
+      policy: selected.value,
+      source: selected.source,
+      version: selected.version,
+      effectiveAt: selected.effectiveAt,
+      requiredSkill: queue.requiredSkill,
+    };
   }
 
   // Legacy WORK uses the queue's persisted slaHours as elapsed time since arrival.
@@ -84,14 +130,16 @@ export function resolveWorkCommitment(
   inherited: ReturnType<typeof resolveDefaultPolicy>,
   arrival: Date,
   exception?: DeadlinePolicy,
+  calendar?: ServiceCalendar,
 ) {
   const arrivedAt = arrival.toISOString();
   const defaultDeadline = resolveDeadline(
     inherited.policy ?? undefined,
     arrivedAt,
+    calendar,
   );
   const deadline = exception
-    ? resolveDeadline(exception, arrivedAt)
+    ? resolveDeadline(exception, arrivedAt, calendar)
     : defaultDeadline;
   if (
     exception &&

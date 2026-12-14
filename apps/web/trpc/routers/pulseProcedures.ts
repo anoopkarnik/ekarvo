@@ -18,7 +18,11 @@ import {
 } from "@/lib/pulse/access";
 import { issueInvite, writeGrants } from "@/lib/pulse/membership";
 import { dashboard } from "@/lib/pulse/queries";
-import { PULSE_DUTIES, persistedDuties, visiblePulseAccount } from "@/lib/pulse/policy";
+import {
+  PULSE_DUTIES,
+  resolveGrantDuties,
+  visiblePulseAccount,
+} from "@/lib/pulse/policy";
 import {
   credentialsSchema,
   createStaffUser,
@@ -107,6 +111,10 @@ export const pulseRouter = createTRPCRouter({
             },
             worker: { select: { name: true, active: true } },
             teams: true,
+            dutyGrants: {
+              where: { revokedAt: null },
+              orderBy: { effectiveFrom: "desc" },
+            },
           },
         },
       },
@@ -149,7 +157,7 @@ export const pulseRouter = createTRPCRouter({
           .map((g) => ({
             ...g.account,
             role: g.role,
-            duties: persistedDuties(g.duties),
+            duties: resolveGrantDuties(g),
             teamIds: g.teams.map((t) => t.teamId),
             workerName: g.worker?.name,
           })),
@@ -652,7 +660,13 @@ export const pulseRouter = createTRPCRouter({
           where: { id: input.memberId, organizationId: input.organizationId },
         });
         if (!member) throw new TRPCError({ code: "NOT_FOUND" });
-        await writeGrants(tx, member.id, input.organizationId, input.grants);
+        await writeGrants(
+          tx,
+          member.id,
+          input.organizationId,
+          input.grants,
+          ctx.session.user.id,
+        );
         await audit(
           tx,
           input.organizationId,

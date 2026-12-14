@@ -4,9 +4,11 @@ import {
   canTransition,
   canVerifyOutcome,
   hasFinancialAttestation,
+  hasFinancials,
   redactFinancials,
   overtimeLimit,
   persistedDuties,
+  resolveGrantDuties,
 } from "./policy";
 
 describe("Pulse authorization boundaries", () => {
@@ -43,18 +45,37 @@ describe("Pulse authorization boundaries", () => {
       false,
     );
     expect(canTransition("COMPLETED", "VERIFIED", "OPS_MANAGER", true)).toBe(
-      true,
+      false,
+    );
+    expect(canTransition("COMPLETED", "VERIFIED", "COO_EXECUTIVE", false)).toBe(
+      false,
     );
     expect(canTransition("APPROVED", "IN_PROGRESS", "TEAM_LEAD", false)).toBe(
       false,
     );
   });
 
-  it("separates Finance Controller attestation and independent Outcome Reviewer verification duties", () => {
+  it("separates Finance Controller attestation and independent Outcome Reviewer verification duties and never grants them implicitly", () => {
+    expect(hasFinancials("OPS_MANAGER")).toBe(true);
+    expect(hasFinancialAttestation("OPS_MANAGER")).toBe(false);
+    expect(hasFinancialAttestation("COO_EXECUTIVE")).toBe(false);
+    expect(hasFinancialAttestation("COO_EXECUTIVE", [])).toBe(false);
     expect(hasFinancialAttestation("COO_EXECUTIVE", ["FINANCE_CONTROLLER"])).toBe(true);
     expect(hasFinancialAttestation("COO_EXECUTIVE", ["OUTCOME_REVIEWER"])).toBe(false);
     expect(hasFinancialAttestation("OPS_MANAGER", ["FINANCE_CONTROLLER"])).toBe(false);
 
+    expect(
+      canVerifyOutcome("COO_EXECUTIVE", undefined, {
+        isOwner: false,
+        isApprover: false,
+      }),
+    ).toBe(false);
+    expect(
+      canVerifyOutcome("OPS_MANAGER", undefined, {
+        isOwner: false,
+        isApprover: false,
+      }),
+    ).toBe(false);
     expect(
       canVerifyOutcome("COO_EXECUTIVE", ["OUTCOME_REVIEWER"], {
         isOwner: false,
@@ -74,10 +95,99 @@ describe("Pulse authorization boundaries", () => {
       }),
     ).toBe(false);
     expect(
+      canVerifyOutcome("COO_EXECUTIVE", ["OUTCOME_REVIEWER"], {
+        isOwner: false,
+        isApprover: false,
+        isProposer: true,
+      }),
+    ).toBe(false);
+    expect(
       canVerifyOutcome("COO_EXECUTIVE", ["FINANCE_CONTROLLER"], {
         isOwner: false,
         isApprover: false,
       }),
     ).toBe(false);
+  });
+
+  it("resolves effective-dated normalized duty grants and fails closed on expired, revoked, or conflicting rows", () => {
+    const now = new Date("2026-12-14T12:00:00Z");
+    expect(
+      resolveGrantDuties(
+        {
+          dutyGrants: [
+            {
+              duty: "OUTCOME_REVIEWER",
+              effectiveFrom: new Date("2026-12-01T00:00:00Z"),
+              effectiveUntil: null,
+              revokedAt: null,
+            },
+          ],
+        },
+        now,
+      ),
+    ).toEqual(["OUTCOME_REVIEWER"]);
+    expect(
+      resolveGrantDuties(
+        {
+          dutyGrants: [
+            {
+              duty: "OUTCOME_REVIEWER",
+              effectiveFrom: new Date("2026-12-20T00:00:00Z"),
+              effectiveUntil: null,
+              revokedAt: null,
+            },
+          ],
+          duties: ["FINANCE_CONTROLLER"],
+        },
+        now,
+      ),
+    ).toEqual([]);
+    expect(
+      resolveGrantDuties(
+        {
+          dutyGrants: [
+            {
+              duty: "OUTCOME_REVIEWER",
+              effectiveFrom: new Date("2026-12-01T00:00:00Z"),
+              effectiveUntil: new Date("2026-12-10T00:00:00Z"),
+              revokedAt: null,
+            },
+          ],
+        },
+        now,
+      ),
+    ).toEqual([]);
+    expect(
+      resolveGrantDuties(
+        {
+          dutyGrants: [
+            {
+              duty: "OUTCOME_REVIEWER",
+              effectiveFrom: new Date("2026-12-01T00:00:00Z"),
+              effectiveUntil: null,
+              revokedAt: new Date("2026-12-05T00:00:00Z"),
+            },
+          ],
+        },
+        now,
+      ),
+    ).toEqual([]);
+    expect(
+      resolveGrantDuties(
+        {
+          dutyGrants: [
+            {
+              duty: "OUTCOME_REVIEWER",
+              effectiveFrom: new Date("2026-12-01T00:00:00Z"),
+            },
+            {
+              duty: "FINANCE_CONTROLLER",
+              effectiveFrom: new Date("2026-12-01T00:00:00Z"),
+            },
+          ],
+        },
+        now,
+      ),
+    ).toEqual([]);
   });
 });

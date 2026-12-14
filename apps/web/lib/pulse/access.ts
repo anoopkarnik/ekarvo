@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import {
   authorizeAccount,
   hasFinancials,
-  persistedDuties,
+  resolveGrantDuties,
   visiblePulseAccount,
   type AccountGrant,
 } from "./policy";
@@ -25,6 +25,7 @@ export async function getBpoAccess(
       pulseGrants: {
         include: {
           teams: true,
+          dutyGrants: { where: { revokedAt: null }, orderBy: { effectiveFrom: "desc" } },
           account: { select: { archived: true, demoTier: true } },
         },
       },
@@ -49,7 +50,7 @@ export async function getBpoAccess(
         role: g.role,
         teamIds: g.teams.map((t) => t.teamId),
         workerId: g.workerId,
-        duties: persistedDuties(g.duties),
+        duties: resolveGrantDuties(g),
       })) satisfies AccountGrant[],
   };
 }

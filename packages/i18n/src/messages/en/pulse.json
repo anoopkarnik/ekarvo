@@ -576,7 +576,15 @@
     "registering": "Registering batch…",
     "batchRegistered": "Batch registered and its commitment recorded.",
     "inherit": "Use policy at arrival",
+    "inheritOverride": "Reset to parent scope (inherit)",
     "relative": "Turnaround from arrival",
+    "recurring": "Recurring cutoff",
+    "cadence": "Cutoff cadence",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "cutoffTime": "Cutoff time (HH:MM)",
+    "weekday": "Weekday (0=Sun..6=Sat)",
+    "clockLabel": "Clock basis",
     "absolute": "Set a deadline",
     "deadlineUtc": "Exact deadline in UTC",
     "amount": "Turnaround duration",
@@ -593,13 +601,16 @@
     },
     "deadline": {
       "none": "No deadline",
-      "unresolved": "Deadline unresolved"
+      "unresolved": "Deadline unresolved",
+      "inherit": "Inherit parent policy",
+      "recurring": "{cadence} cutoff at {cutoffTime}"
     },
     "clock": {
       "elapsed": "Calendar time",
       "business": "Business time"
     },
     "source": {
+      "enterprise": "Inherited from enterprise",
       "account": "Inherited from account",
       "archetype": "Inherited from archetype",
       "queue": "Queue policy",
@@ -608,10 +619,21 @@
       "batch": "Batch exception"
     },
     "scopeName": {
+      "enterprise": "Enterprise",
       "account": "Account",
       "archetype": "Work archetype",
       "queue": "Selected queue"
     },
+    "standardsTitle": "Service calendar, productivity & protected time",
+    "workUnitLabel": "Work unit",
+    "targetRateLabel": "Target rate",
+    "unitsPerHourValue": "{rate} / hr",
+    "protectedQaLabel": "Protected QA / shift",
+    "protectedTrainingLabel": "Protected training / shift",
+    "serviceCalendarLabel": "Service calendar",
+    "calendarConfigured": "{windows} windows · {minutes} min/day ({timezone})",
+    "calendarDefault": "Account default ({timezone})",
+    "minutesValue": "{minutes} min",
     "displayTimezone": "Times shown in {timezone}.",
     "registeredBatches": "Batch commitments",
     "demandByDeadline": "Remaining batch demand by deadline",

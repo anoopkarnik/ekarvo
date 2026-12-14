@@ -35,7 +35,11 @@ const input = {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.access.mockResolvedValue({
-    grant: { role: "OPS_MANAGER", teamIds: [] },
+    grant: {
+      role: "COO_EXECUTIVE",
+      teamIds: [],
+      duties: ["OUTCOME_REVIEWER"],
+    },
     financial: true,
     account: { revision: 3 },
     bpo: { demoRun: 0 },
@@ -75,9 +79,22 @@ describe("outcome review governance", () => {
     ).rejects.toThrow(/corrective/i);
     expect(mocks.tx.pulseIntervention.update).not.toHaveBeenCalled();
   });
-  it("rejects the owner, approver and stale submissions", async () => {
+  it("rejects the owner, approver, proposer, un-dutied leadership, and stale submissions", async () => {
     await expect(reviewOutcome("owner", input)).rejects.toThrow(/review/i);
     await expect(reviewOutcome("approver", input)).rejects.toThrow(/review/i);
+    const action = await mocks.tx.pulseIntervention.findFirst();
+    mocks.tx.pulseIntervention.findFirst.mockResolvedValueOnce({
+      ...action,
+      scenario: { ...action.scenario, creatorId: "proposer" },
+    });
+    await expect(reviewOutcome("proposer", input)).rejects.toThrow(/review/i);
+    mocks.access.mockResolvedValueOnce({
+      grant: { role: "COO_EXECUTIVE", teamIds: [], duties: [] },
+      financial: true,
+      account: { revision: 3 },
+      bpo: { demoRun: 0 },
+    });
+    await expect(reviewOutcome("reviewer", input)).rejects.toThrow(/review/i);
     await expect(
       reviewOutcome("reviewer", { ...input, version: 2 }),
     ).rejects.toThrow(/stale/i);

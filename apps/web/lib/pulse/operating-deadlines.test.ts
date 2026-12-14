@@ -193,3 +193,39 @@ describe("localOperatingWindow", () => {
     });
   });
 });
+
+describe("recurring cutoff deadlines", () => {
+  it("resolves daily cutoffs across closures and weekly cutoffs", () => {
+    const calendar = {
+      timezone: "America/New_York",
+      weeklyWindows: [{ weekday: 1, start: "09:00", end: "17:00" }],
+      closures: ["2026-03-09"],
+      businessDayMinutes: 480,
+    };
+    expect(
+      resolveDeadline(
+        { kind: "recurring", cadence: "daily", cutoffTime: "17:00" },
+        "2026-03-09T14:00:00Z",
+        calendar,
+      ),
+    ).toEqual({
+      kind: "known",
+      dueAt: "2026-03-10T21:00:00.000Z",
+    });
+    expect(
+      resolveDeadline(
+        {
+          kind: "recurring",
+          cadence: "weekly",
+          weekday: 5,
+          cutoffTime: "16:30",
+          timezone: "UTC",
+        },
+        "2026-03-10T10:00:00Z",
+      ),
+    ).toEqual({
+      kind: "known",
+      dueAt: "2026-03-13T16:30:00.000Z",
+    });
+  });
+});

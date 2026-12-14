@@ -59,12 +59,14 @@ describe("BPO invitation acceptance", () => {
       duties: ["OUTCOME_REVIEWER", "FINANCE_CONTROLLER"],
     }])).rejects.toThrow(/duties/i);
   });
-  it("preserves an existing legacy grant without assigning a duty", async () => {
+  it("preserves an existing legacy grant without elevating implicit duties", async () => {
     db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
     db.pulseTeam.count.mockResolvedValue(0);
     db.pulseAccountGrant.findMany.mockResolvedValue([{ accountId: "client", role: "COO_EXECUTIVE", duties: null }]);
     await writeGrants(db as never, "member", "bpo", [{ accountId: "client", role: "COO_EXECUTIVE", teamIds: [] }]);
-    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({ data: expect.not.objectContaining({ duties: expect.anything() }) });
+    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ duties: [] }),
+    });
   });
   it("does not turn an explicit grant back into legacy access when duties are omitted", async () => {
     db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
@@ -86,7 +88,18 @@ describe("BPO invitation acceptance", () => {
     db.pulseTeam.count.mockResolvedValue(0);
     await acceptBpoInvitation("u", "session", "invite");
     expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ duties: ["OUTCOME_REVIEWER"] }),
+      data: expect.objectContaining({
+        duties: ["OUTCOME_REVIEWER"],
+        dutyGrants: {
+          create: [
+            expect.objectContaining({
+              organizationId: "bpo",
+              accountId: "client",
+              duty: "OUTCOME_REVIEWER",
+            }),
+          ],
+        },
+      }),
     });
   });
   it("rejects operational grants for an IT Admin", async () => {

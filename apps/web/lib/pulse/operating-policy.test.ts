@@ -132,9 +132,71 @@ describe("operating deadline policies", () => {
       "queue",
       "archetype",
       "account",
+      "enterprise",
     ]);
     expect(policyScopes("COO_EXECUTIVE", ["team"], queue)).toEqual([]);
     expect(policyScopes("OPS_MANAGER", [], queue)).toEqual([]);
     expect(policyScopes("TEAM_LEAD", ["team"], queue)).toEqual([]);
+  });
+
+  it("supports enterprise fallback and explicit child inherit resets", () => {
+    const enterprise = {
+      id: "ent-1",
+      scope: "enterprise" as const,
+      scopeKey: "",
+      effectiveAt: date(1),
+      policy: policy(10),
+    };
+    const accountOverride = {
+      id: "acc-1",
+      scope: "account" as const,
+      scopeKey: "acct-a",
+      effectiveAt: date(2),
+      policy: policy(6),
+    };
+    const queueOverride = {
+      id: "q-1",
+      scope: "queue" as const,
+      scopeKey: "q",
+      effectiveAt: date(3),
+      policy: policy(3),
+    };
+    const queueReset = {
+      id: "q-2",
+      scope: "queue" as const,
+      scopeKey: "q",
+      effectiveAt: date(4),
+      policy: { kind: "inherit" as const },
+    };
+
+    expect(resolveDefaultPolicy(queue, [enterprise], date(2), "acct-a")).toMatchObject({
+      source: "enterprise",
+      version: "ent-1",
+      policy: policy(10),
+    });
+    expect(
+      resolveDefaultPolicy(
+        queue,
+        [enterprise, accountOverride, queueOverride],
+        date(3),
+        "acct-a",
+      ),
+    ).toMatchObject({
+      source: "queue",
+      version: "q-1",
+      policy: policy(3),
+    });
+    expect(
+      resolveDefaultPolicy(
+        queue,
+        [enterprise, accountOverride, queueOverride, queueReset],
+        date(4),
+        "acct-a",
+      ),
+    ).toMatchObject({
+      source: "account",
+      version: "acc-1",
+      policy: policy(6),
+    });
   });
 });

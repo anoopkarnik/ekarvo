@@ -107,10 +107,7 @@ export async function attestFinancialClose(userId: string, input: Input) {
       undefined,
       tx,
     );
-    if (
-      access.grant.duties === undefined ||
-      !hasFinancialAttestation(access.grant.role, access.grant.duties)
-    )
+    if (!hasFinancialAttestation(access.grant.role, access.grant.duties))
       fail("Financial attestation access is required.");
     if (
       !input.evidence ||

@@ -6,6 +6,7 @@ export const PULSE_API_GROUPS: ApiGroup[] = [
     calls: [
       { name: "read", type: "query", access: "authenticated" },
       { name: "savePolicy", type: "mutation", access: "authenticated" },
+      { name: "saveAttribute", type: "mutation", access: "authenticated" },
       { name: "registerBatch", type: "mutation", access: "authenticated" },
       { name: "previewCapacity", type: "query", access: "authenticated" },
       { name: "validateCapacity", type: "query", access: "authenticated" },

@@ -1,10 +1,12 @@
 import { createTRPCRouter, protectedProcedure } from "../init";
 import {
+  operatingAttributeInput,
   operatingBatchInput,
   operatingPolicyInput,
   operatingReadInput,
   readOperatingModel,
   registerOperatingBatch,
+  saveOperatingAttribute,
   saveOperatingPolicy,
 } from "@/lib/pulse/operating-model";
 
@@ -36,6 +38,11 @@ export const pulseOperatingModelRouter = createTRPCRouter({
     .input(operatingPolicyInput)
     .mutation(({ ctx, input }) =>
       saveOperatingPolicy(ctx.session.user.id, input),
+    ),
+  saveAttribute: protectedProcedure
+    .input(operatingAttributeInput)
+    .mutation(({ ctx, input }) =>
+      saveOperatingAttribute(ctx.session.user.id, input),
     ),
   registerBatch: protectedProcedure
     .input(operatingBatchInput)

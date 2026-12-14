@@ -10,7 +10,7 @@ import {
   assertPlatformAdmin,
   type Tx,
 } from "./access";
-import { persistedDuties, type AccountGrant } from "./policy";
+import { persistedDuties, resolveGrantDuties, type AccountGrant } from "./policy";
 export async function validateGrants(
   tx: Tx,
   organizationId: string,
@@ -78,6 +78,7 @@ export async function writeGrants(
   memberId: string,
   organizationId: string,
   grants: AccountGrant[],
+  actorId = "system",
 ) {
   if (
     grants.length &&
@@ -95,18 +96,35 @@ export async function writeGrants(
   await tx.pulseAccountGrant.deleteMany({
     where: { memberId, organizationId, account: { archived: false } },
   });
+  const now = new Date();
   for (const g of grants) {
     const previous = existing.find((item) => item.accountId === g.accountId);
-    const duties = g.duties ?? (previous?.role === g.role ? persistedDuties(previous.duties) : []);
+    const duties =
+      g.duties ??
+      (previous?.role === g.role ? resolveGrantDuties(previous, now) : []);
     await tx.pulseAccountGrant.create({
       data: {
         memberId,
         organizationId,
         accountId: g.accountId,
         role: g.role,
-        ...(duties !== undefined ? { duties: [...duties] } : {}),
-      ...(g.workerId ? { workerId: g.workerId } : {}),
+        duties: [...duties],
+        ...(g.workerId ? { workerId: g.workerId } : {}),
         teams: { create: g.teamIds.map((teamId) => ({ teamId })) },
+        ...(g.role === "COO_EXECUTIVE" && duties.length
+          ? {
+              dutyGrants: {
+                create: duties.map((duty) => ({
+                  organizationId,
+                  accountId: g.accountId,
+                  duty,
+                  effectiveFrom: now,
+                  grantedBy: actorId,
+                  reason: "Explicit account duty assignment",
+                })),
+              },
+            }
+          : {}),
       },
     });
   }

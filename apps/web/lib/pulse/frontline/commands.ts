@@ -5,9 +5,17 @@ import { json, serial, type Tx } from "../access";
 import { parseCsv } from "../csv";
 import { data } from "../metrics";
 import { id } from "../schemas";
-import type { DeadlinePolicy } from "../operating-deadlines";
-import { resolveDefaultPolicy, resolveWorkCommitment } from "../operating-policy";
-import { readPolicyVersions } from "../operating-policy-store";
+import type { DeadlinePolicy, ServiceCalendar } from "../operating-deadlines";
+import {
+  resolveDefaultPolicy,
+  resolveScopedAttribute,
+  resolveWorkCommitment,
+} from "../operating-policy";
+import {
+  readAttributeVersions,
+  readPolicyVersions,
+  serviceCalendarPolicy,
+} from "../operating-policy-store";
 import { writeFrontlineEvidence } from "./evidence";
 import { readRecoveryBoard } from "../recovery-board";
 import { previewCoverage } from "../recovery-preview";
@@ -294,8 +302,29 @@ async function createWork(
   });
   if (existing)
     conflict("This work reference is already recorded for the selected queue.");
-  const versions = await readPolicyVersions(ctx.tx, ctx.account, queue, ctx.eventAt);
-  const inherited = resolveDefaultPolicy(queue, versions, ctx.eventAt);
+  const [versions, calendarVersions] = await Promise.all([
+    readPolicyVersions(ctx.tx, ctx.account, queue, ctx.eventAt),
+    readAttributeVersions(
+      ctx.tx,
+      ctx.account,
+      queue,
+      "service_calendar",
+      serviceCalendarPolicy,
+      ctx.eventAt,
+    ),
+  ]);
+  const inherited = resolveDefaultPolicy(
+    queue,
+    versions,
+    ctx.eventAt,
+    ctx.account.accountId,
+  );
+  const serviceCalendar = resolveScopedAttribute<ServiceCalendar>(
+    queue,
+    calendarVersions as never,
+    ctx.eventAt,
+    ctx.account.accountId,
+  )?.value;
   const legacyExplicitDate = input.dueDate
     ? shiftWindow(input.dueDate, "09:00", "17:00", ctx.access.bpo.timezone).end
     : undefined;
@@ -304,7 +333,7 @@ async function createWork(
     : undefined);
   const commitment = legacyExplicitDate && !inherited.version
     ? null
-    : resolveWorkCommitment(inherited, ctx.eventAt, exception);
+    : resolveWorkCommitment(inherited, ctx.eventAt, exception, serviceCalendar);
   const item = await persist(ctx, {
     kind: "WORK",
     status: "QUEUED",

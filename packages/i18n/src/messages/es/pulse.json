@@ -576,7 +576,15 @@
     "registering": "Registrando lote…",
     "batchRegistered": "Se han registrado el lote y su compromiso.",
     "inherit": "Usar la política vigente al llegar",
+    "inheritOverride": "Restablecer al ámbito superior (heredar)",
     "relative": "Plazo desde la llegada",
+    "recurring": "Corte recurrente",
+    "cadence": "Frecuencia del corte",
+    "daily": "Diario",
+    "weekly": "Semanal",
+    "cutoffTime": "Hora de corte (HH:MM)",
+    "weekday": "Día de la semana (0=Dom..6=Sáb)",
+    "clockLabel": "Base de reloj",
     "absolute": "Fijar una fecha límite",
     "deadlineUtc": "Fecha y hora límite en UTC",
     "amount": "Duración del plazo",
@@ -593,13 +601,16 @@
     },
     "deadline": {
       "none": "Sin fecha límite",
-      "unresolved": "Fecha límite sin resolver"
+      "unresolved": "Fecha límite sin resolver",
+      "inherit": "Heredar política superior",
+      "recurring": "Corte {cadence} a las {cutoffTime}"
     },
     "clock": {
       "elapsed": "Tiempo natural",
       "business": "Tiempo laborable"
     },
     "source": {
+      "enterprise": "Heredada de la empresa",
       "account": "Heredada de la cuenta",
       "archetype": "Heredada del arquetipo",
       "queue": "Política de la cola",
@@ -608,10 +619,21 @@
       "batch": "Excepción del lote"
     },
     "scopeName": {
+      "enterprise": "Empresa",
       "account": "Cuenta",
       "archetype": "Arquetipo de trabajo",
       "queue": "Cola seleccionada"
     },
+    "standardsTitle": "Calendario de servicio, productividad y tiempo protegido",
+    "workUnitLabel": "Unidad de trabajo",
+    "targetRateLabel": "Tasa objetivo",
+    "unitsPerHourValue": "{rate} / h",
+    "protectedQaLabel": "QA protegido / turno",
+    "protectedTrainingLabel": "Formación protegida / turno",
+    "serviceCalendarLabel": "Calendario de servicio",
+    "calendarConfigured": "{windows} franjas · {minutes} min/día ({timezone})",
+    "calendarDefault": "Predeterminado de la cuenta ({timezone})",
+    "minutesValue": "{minutes} min",
     "displayTimezone": "Las horas se muestran en {timezone}.",
     "registeredBatches": "Compromisos de los lotes",
     "demandByDeadline": "Demanda pendiente de los lotes por fecha límite",

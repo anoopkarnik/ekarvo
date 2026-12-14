@@ -160,10 +160,10 @@ export async function reverseFinancialClaim(
     });
     if (
       !approval ||
-      access.grant.duties === undefined ||
       !canVerifyOutcome(access.grant.role, access.grant.duties, {
         isOwner: action.ownerId === userId,
         isApprover: approval.actorId === userId,
+        isProposer: action.scenario.creatorId === userId,
       })
     )
       fail("Independent financial reviewer access is required.");
@@ -319,10 +319,10 @@ export async function verifyFinancialClaim(userId: string, input: ReviewInput) {
     });
     if (
       !approval ||
-      access.grant.duties === undefined ||
       !canVerifyOutcome(access.grant.role, access.grant.duties, {
         isOwner: action.ownerId === userId,
         isApprover: approval.actorId === userId,
+        isProposer: action.scenario.creatorId === userId,
       })
     )
       fail("Independent financial reviewer access is required.");
@@ -495,10 +495,7 @@ export async function recordFinancialObservation(userId: string, input: Input) {
       undefined,
       tx,
     );
-    if (
-      access.grant.duties === undefined ||
-      !hasFinancialAttestation(access.grant.role, access.grant.duties)
-    )
+    if (!hasFinancialAttestation(access.grant.role, access.grant.duties))
       fail("Financial attestation access is required.");
     if (
       (action.scenario.demoRun ?? 0) !== (access.bpo.demoRun ?? 0) ||
@@ -652,10 +649,7 @@ export async function freezeFinancialBaseline(userId: string, input: Input) {
       undefined,
       tx,
     );
-    if (
-      access.grant.duties === undefined ||
-      !hasFinancialAttestation(access.grant.role, access.grant.duties)
-    )
+    if (!hasFinancialAttestation(access.grant.role, access.grant.duties))
       fail("Financial attestation access is required.");
     if (action.status !== "APPROVED" || +action.start <= Date.now())
       fail("A baseline must be frozen after approval and before execution.");

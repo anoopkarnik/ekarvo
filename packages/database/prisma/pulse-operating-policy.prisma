@@ -2,25 +2,30 @@ enum PulseOperatingPolicyScope {
   queue
   archetype
   account
+  enterprise
 
   @@schema("pulse_schema")
 }
 
 /// Immutable, effective-dated operating policy. scopeKey is a queue ID, the
-/// existing account-local archetype identifier, or the empty account key.
+/// existing account-local archetype identifier, the account ID, or empty for
+/// enterprise scope.
 model PulseOperatingPolicyVersion {
   id             String                    @id @default(cuid())
   organizationId String
-  accountId      String
-  account        ClientAccount             @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+  accountId      String?
+  bpo            BpoProfile                @relation(fields: [organizationId], references: [organizationId], onDelete: Cascade)
+  account        ClientAccount?            @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
   scope          PulseOperatingPolicyScope
   scopeKey       String
+  policyKind     String                    @default("deadline")
   effectiveAt    DateTime
   actorId        String
   reason         String
   policy         Json
   createdAt      DateTime                  @default(now())
 
-  @@unique([organizationId, accountId, scope, scopeKey, effectiveAt])
+  @@unique([organizationId, scope, scopeKey, policyKind, effectiveAt])
+  @@index([organizationId, accountId, policyKind, effectiveAt])
   @@schema("pulse_schema")
 }

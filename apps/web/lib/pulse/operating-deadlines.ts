@@ -8,6 +8,13 @@ export type DeadlinePolicy =
       clock: "elapsed" | "business";
     }
   | { kind: "absolute"; dueAt: string }
+  | {
+      kind: "recurring";
+      cadence: "daily" | "weekly";
+      weekday?: number;
+      cutoffTime: string;
+      timezone?: string;
+    }
   | { kind: "none" };
 
 export type ResolvedDeadline =
@@ -255,6 +262,61 @@ function businessDueAt(
   );
 }
 
+function recurringDueAt(
+  arrival: number,
+  policy: Extract<DeadlinePolicy, { kind: "recurring" }>,
+  calendar?: ServiceCalendar,
+) {
+  const timezone = policy.timezone ?? calendar?.timezone;
+  if (!timezone) {
+    throw new Error("A service calendar or time zone is required for recurring cutoffs.");
+  }
+  const cutoffMinute = clockMinute(policy.cutoffTime);
+  if (
+    policy.cadence === "weekly" &&
+    (!Number.isInteger(policy.weekday) ||
+      policy.weekday! < 0 ||
+      policy.weekday! > 6)
+  ) {
+    throw new Error("Weekly recurring cutoffs require a weekday from 0 to 6.");
+  }
+  const format = civilFormatter(timezone);
+  const closures = new Set(calendar?.closures ?? []);
+  for (const date of closures) {
+    if (!isPlanningDate(date) || date.startsWith("0000")) {
+      throw new Error("Service-calendar closures must be valid local dates.");
+    }
+  }
+  const arrivalCivil = civilTime(format, arrival);
+  const firstLocalDay = Math.floor(arrivalCivil / DAY) * DAY - DAY;
+  for (let dayOffset = 0; dayOffset < MAX_CALENDAR_DAYS; dayOffset++) {
+    const localDay = firstLocalDay + dayOffset * DAY;
+    const localDate = new Date(localDay);
+    const isoDate = localDate.toISOString().slice(0, 10);
+    if (closures.has(isoDate)) continue;
+    if (
+      policy.cadence === "weekly" &&
+      localDate.getUTCDay() !== policy.weekday
+    ) {
+      continue;
+    }
+    const targetCivil = localDay + cutoffMinute * MINUTE;
+    const spans = offsetWindows(
+      format,
+      localDay - DAY,
+      localDay + 2 * DAY,
+    ).flatMap((offset) =>
+      projectCivilWindow(offset, {
+        start: targetCivil,
+        end: targetCivil + MINUTE,
+      }),
+    );
+    const match = spans.find((span) => span.start >= arrival);
+    if (match) return match.start;
+  }
+  throw new Error("No recurring cutoff found within the supported horizon.");
+}
+
 export function resolveDeadline(
   policy: DeadlinePolicy | undefined,
   arrivedAt: string,
@@ -274,6 +336,25 @@ export function resolveDeadline(
           reason: "Absolute deadline requires a valid date, time, and offset.",
         }
       : result(instant);
+  }
+  if (policy.kind === "recurring") {
+    const arrival = parseOperatingInstant(arrivedAt);
+    if (arrival === undefined)
+      return {
+        kind: "unresolved",
+        reason: "Recurring cutoff requires a valid arrival instant.",
+      };
+    try {
+      return result(recurringDueAt(arrival, policy, calendar));
+    } catch (error) {
+      return {
+        kind: "unresolved",
+        reason:
+          error instanceof Error
+            ? error.message
+            : "The recurring cutoff policy is invalid.",
+      };
+    }
   }
 
   const arrival = parseOperatingInstant(arrivedAt);

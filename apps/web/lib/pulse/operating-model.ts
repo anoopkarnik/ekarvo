@@ -9,13 +9,20 @@ import {
   policyLevels,
   policyScopes,
   resolveDefaultPolicy,
+  resolveScopedAttribute,
   type PolicyQueue,
 } from "./operating-policy";
 import {
   batchPolicy,
+  commercialPolicy,
   defaultPolicy,
+  POLICY_KINDS,
+  productivityPolicy,
+  readAttributeVersions,
   readPolicyVersions,
+  serviceCalendarPolicy,
 } from "./operating-policy-store";
+import type { ServiceCalendar } from "./operating-deadlines";
 import {
   requirePlanningQueue,
   visiblePlanningQueues,
@@ -33,6 +40,14 @@ export const operatingPolicyInput = scopeSchema.extend({
   scope: z.enum(policyLevels),
   effectiveAt: instant.optional(),
   policy: defaultPolicy,
+  reason,
+});
+export const operatingAttributeInput = scopeSchema.extend({
+  queueId: id,
+  scope: z.enum(policyLevels),
+  policyKind: z.enum(["service_calendar", "productivity", "commercial"]),
+  effectiveAt: instant.optional(),
+  policy: z.union([serviceCalendarPolicy, productivityPolicy, commercialPolicy]),
   reason,
 });
 export const operatingBatchInput = scopeSchema.extend({
@@ -203,6 +218,133 @@ export async function readBatches(
   });
 }
 
+export async function resolveQueueOperatingContext(
+  tx: Tx,
+  account: { organizationId: string; accountId: string },
+  queue: PolicyQueue & { standardMinutes: number },
+  timezone: string,
+  at: Date,
+  includeCommercial = false,
+) {
+  const [deadlineVersions, calendarVersions, productivityVersions, commercialVersions] =
+    await Promise.all([
+      readPolicyVersions(tx, account, queue, at),
+      readAttributeVersions(
+        tx,
+        account,
+        queue,
+        "service_calendar",
+        serviceCalendarPolicy,
+        at,
+      ),
+      readAttributeVersions(
+        tx,
+        account,
+        queue,
+        "productivity",
+        productivityPolicy,
+        at,
+      ),
+      includeCommercial
+        ? readAttributeVersions(
+            tx,
+            account,
+            queue,
+            "commercial",
+            commercialPolicy,
+            at,
+          )
+        : Promise.resolve([]),
+    ]);
+  const resolvedDeadline = resolveDefaultPolicy(
+    queue,
+    deadlineVersions,
+    at,
+    account.accountId,
+  );
+  const resolvedCalendar = resolveScopedAttribute<ServiceCalendar>(
+    queue,
+    calendarVersions as never,
+    at,
+    account.accountId,
+  );
+  const resolvedProductivity = resolveScopedAttribute(
+    queue,
+    productivityVersions as never,
+    at,
+    account.accountId,
+  );
+  const resolvedCommercial = includeCommercial
+    ? resolveScopedAttribute(
+        queue,
+        commercialVersions as never,
+        at,
+        account.accountId,
+      )
+    : null;
+  const fallbackRate =
+    Number.isFinite(queue.standardMinutes) && queue.standardMinutes > 0
+      ? 60 / queue.standardMinutes
+      : null;
+  return {
+    deadlineVersions,
+    resolvedDeadline,
+    serviceCalendar: resolvedCalendar
+      ? {
+          calendar: resolvedCalendar.value,
+          source: resolvedCalendar.source,
+          version: resolvedCalendar.version,
+          effectiveAt: resolvedCalendar.effectiveAt,
+        }
+      : {
+          calendar: null,
+          source: "default" as const,
+          version: null,
+          effectiveAt: null,
+          fallbackTimezone: timezone,
+        },
+    productivityStandard: resolvedProductivity
+      ? {
+          ...(resolvedProductivity.value as {
+            workUnit: string;
+            unitsPerHour: number;
+            minimumProficiency?: number;
+            protectedQaMinutesPerShift?: number;
+            protectedTrainingMinutesPerShift?: number;
+            workerTargets?: Array<{ workerId: string; unitsPerHour: number }>;
+          }),
+          source: resolvedProductivity.source,
+          version: resolvedProductivity.version,
+          effectiveAt: resolvedProductivity.effectiveAt,
+        }
+      : {
+          workUnit: "unit",
+          unitsPerHour: fallbackRate,
+          minimumProficiency: undefined,
+          protectedQaMinutesPerShift: 0,
+          protectedTrainingMinutesPerShift: 0,
+          workerTargets: [] as Array<{ workerId: string; unitsPerHour: number }>,
+          source: fallbackRate ? ("queue-standard" as const) : ("unresolved" as const),
+          version: null,
+          effectiveAt: null,
+        },
+    commercialPolicy: resolvedCommercial
+      ? {
+          ...(resolvedCommercial.value as {
+            billingUnit: string;
+            rateBasis: "volume-fte" | "seat" | "unit" | "hourly" | "flat";
+            unitRate: number;
+            slaPenaltyPerUnit?: number;
+            overtimeMultiplier?: number;
+          }),
+          source: resolvedCommercial.source,
+          version: resolvedCommercial.version,
+          effectiveAt: resolvedCommercial.effectiveAt,
+        }
+      : null,
+  };
+}
+
 export function readOperatingModel(
   actor: string,
   input: z.infer<typeof operatingReadInput>,
@@ -229,14 +371,23 @@ export function readOperatingModel(
         message: "Queue access denied.",
       });
     }
-    const [versions, batches] = selectedQueue
+    const now = new Date();
+    const [versions, batches, context] = selectedQueue
       ? await Promise.all([
           readPolicyVersions(tx, scopeOf(access), selectedQueue),
           readBatches(tx, access, selectedQueue),
+          resolveQueueOperatingContext(
+            tx,
+            scopeOf(access),
+            selectedQueue,
+            access.bpo.timezone,
+            now,
+            access.financial,
+          ),
         ])
-      : [[], []];
+      : [[], [], null];
     const resolved = selectedQueue
-      ? resolveDefaultPolicy(selectedQueue, versions, new Date())
+      ? resolveDefaultPolicy(selectedQueue, versions, now, access.account.id)
       : null;
     const configurationScopes = selectedQueue
       ? policyScopes(access.grant.role, access.grant.teamIds, selectedQueue)
@@ -254,6 +405,9 @@ export function readOperatingModel(
       source: resolved?.source ?? ("unresolved" as const),
       version: resolved?.version ?? null,
       effectiveAt: resolved?.effectiveAt ?? null,
+      serviceCalendar: context?.serviceCalendar ?? null,
+      productivityStandard: context?.productivityStandard ?? null,
+      commercialPolicy: access.financial ? (context?.commercialPolicy ?? null) : null,
       configurationScopes,
       canConfigure: configurationScopes.length > 0,
       canRegister: canRegister(access),
@@ -271,6 +425,17 @@ export function readOperatingModel(
       batches,
     };
   });
+}
+
+function resolveScopeTarget(
+  scope: (typeof policyLevels)[number],
+  accountId: string,
+  queue: PolicyQueue,
+) {
+  if (scope === "queue") return { accountId, scopeKey: queue.id };
+  if (scope === "archetype") return { accountId, scopeKey: queue.archetype! };
+  if (scope === "account") return { accountId, scopeKey: accountId };
+  return { accountId: null as string | null, scopeKey: "" };
 }
 
 export function saveOperatingPolicy(
@@ -305,16 +470,41 @@ export function saveOperatingPolicy(
         message: "Schedule a policy for a future time or apply it from now.",
       });
     }
+    if (input.policy.kind === "relative" && input.policy.clock === "business") {
+      const calendarVersions = await readAttributeVersions(
+        tx,
+        scopeOf(access),
+        queue,
+        "service_calendar",
+        serviceCalendarPolicy,
+        effectiveAt,
+      );
+      const calendar = resolveScopedAttribute(
+        queue,
+        calendarVersions as never,
+        effectiveAt,
+        access.account.id,
+      );
+      if (!calendar) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "Configure a service calendar before publishing a business-time policy.",
+        });
+      }
+    }
     const versions = await readPolicyVersions(tx, scopeOf(access), queue);
-    const scopeKey =
-      input.scope === "queue"
-        ? queue.id
-        : input.scope === "archetype"
-          ? queue.archetype!
-          : "";
+    const { accountId, scopeKey } = resolveScopeTarget(
+      input.scope,
+      access.account.id,
+      queue,
+    );
     if (
       versions.some(
-        (row) => row.scope === input.scope && +row.effectiveAt === +effectiveAt,
+        (row) =>
+          row.scope === input.scope &&
+          row.scopeKey === scopeKey &&
+          +row.effectiveAt === +effectiveAt,
       )
     ) {
       throw new TRPCError({
@@ -322,12 +512,19 @@ export function saveOperatingPolicy(
         message: "A policy for this scope already starts at that time.",
       });
     }
-    const previous = resolveDefaultPolicy(queue, versions, effectiveAt);
+    const previous = resolveDefaultPolicy(
+      queue,
+      versions,
+      effectiveAt,
+      access.account.id,
+    );
     const saved = await tx.pulseOperatingPolicyVersion.create({
       data: {
-        ...scopeOf(access),
+        organizationId: access.organizationId,
+        accountId,
         scope: input.scope,
         scopeKey,
+        policyKind: "deadline",
         effectiveAt,
         actorId: actor,
         reason: input.reason,
@@ -338,6 +535,7 @@ export function saveOperatingPolicy(
       queue,
       [...versions, { ...saved, policy: input.policy }],
       effectiveAt,
+      access.account.id,
     );
     await audit(
       tx,
@@ -348,6 +546,7 @@ export function saveOperatingPolicy(
       json({
         scope: input.scope,
         scopeKey,
+        policyKind: "deadline",
         queueId: queue.id,
         effectiveAt,
         reason: input.reason,
@@ -359,6 +558,111 @@ export function saveOperatingPolicy(
       input.accountId,
     );
     return { id: saved.id, effectiveAt: effectiveAt.toISOString() };
+  });
+}
+
+export function saveOperatingAttribute(
+  actor: string,
+  input: z.infer<typeof operatingAttributeInput>,
+) {
+  return serial(async (tx) => {
+    const access = await accountAccess(
+      actor,
+      input.organizationId,
+      input.accountId,
+      undefined,
+      tx,
+    );
+    const queue = await requirePlanningQueue(access, input.queueId, tx);
+    if (
+      !policyScopes(access.grant.role, access.grant.teamIds, queue).includes(
+        input.scope,
+      )
+    ) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message:
+          "Account leadership is required to configure this policy scope.",
+      });
+    }
+    const schema =
+      input.policyKind === "service_calendar"
+        ? serviceCalendarPolicy
+        : input.policyKind === "productivity"
+          ? productivityPolicy
+          : commercialPolicy;
+    const parsedPolicy = schema.safeParse(input.policy);
+    if (!parsedPolicy.success) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Enter valid configuration values for the selected attribute.",
+      });
+    }
+    const now = new Date();
+    const effectiveAt = input.effectiveAt ? new Date(input.effectiveAt) : now;
+    if (effectiveAt < now) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Schedule a policy for a future time or apply it from now.",
+      });
+    }
+    const { accountId, scopeKey } = resolveScopeTarget(
+      input.scope,
+      access.account.id,
+      queue,
+    );
+    const existing = await tx.pulseOperatingPolicyVersion.findFirst({
+      where: {
+        organizationId: access.organizationId,
+        scope: input.scope,
+        scopeKey,
+        policyKind: input.policyKind,
+        effectiveAt,
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "A policy for this scope already starts at that time.",
+      });
+    }
+    const saved = await tx.pulseOperatingPolicyVersion.create({
+      data: {
+        organizationId: access.organizationId,
+        accountId,
+        scope: input.scope,
+        scopeKey,
+        policyKind: input.policyKind,
+        effectiveAt,
+        actorId: actor,
+        reason: input.reason,
+        policy: json(parsedPolicy.data),
+      },
+    });
+    await audit(
+      tx,
+      input.organizationId,
+      actor,
+      "OPERATING_ATTRIBUTE_CONFIGURED",
+      saved.id,
+      json({
+        scope: input.scope,
+        scopeKey,
+        policyKind: input.policyKind,
+        queueId: queue.id,
+        effectiveAt,
+        reason: input.reason,
+        configuredPolicy: parsedPolicy.data,
+        authorizedRole: access.grant.role,
+      }),
+      input.accountId,
+    );
+    return {
+      id: saved.id,
+      effectiveAt: effectiveAt.toISOString(),
+      kind: POLICY_KINDS.find((k) => k === input.policyKind) ?? input.policyKind,
+    };
   });
 }
 

@@ -206,6 +206,7 @@ export async function outcomeReviewDetails(userId: string, input: Key) {
         canVerifyOutcome(access.grant.role, access.grant.duties, {
           isOwner: action.ownerId === userId,
           isApprover: approval.actorId === userId,
+          isProposer: action.scenario.creatorId === userId,
         }),
       history: history.map((event) => {
         if (
@@ -242,6 +243,7 @@ export async function reviewOutcome(userId: string, input: Review) {
       !canVerifyOutcome(access.grant.role, access.grant.duties, {
         isOwner: action.ownerId === userId,
         isApprover: approval.actorId === userId,
+        isProposer: action.scenario.creatorId === userId,
       })
     )
       fail("Independent outcome reviewer access is required.");

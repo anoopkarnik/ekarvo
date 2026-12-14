@@ -13,6 +13,7 @@ import {
   operatingReadInput,
   readBatches,
   requireModelAccess,
+  resolveQueueOperatingContext,
   scopeOf,
 } from "./operating-model";
 import { readPolicyVersions } from "./operating-policy-store";
@@ -71,10 +72,18 @@ export function previewOperatingCapacity(
     const queue = await requirePlanningQueue(access, input.queueId, tx);
     const from = new Date(input.from);
     const through = new Date(input.through);
-    const [versions, batches, intervals, workers, evidence] = await Promise.all(
-      [
+    const [versions, batches, context, intervals, workers, evidence] =
+      await Promise.all([
         readPolicyVersions(tx, scopeOf(access), queue, through),
         readBatches(tx, access, queue),
+        resolveQueueOperatingContext(
+          tx,
+          scopeOf(access),
+          queue,
+          access.bpo.timezone,
+          through,
+          false,
+        ),
         tx.pulseFrontlineEntry.findMany({
           where: {
             ...access.where,
@@ -215,6 +224,8 @@ export function previewOperatingCapacity(
     const projectedQualifications = qualifications.filter(({ workerId }) =>
       relevantWorkers.has(workerId),
     );
+    const prod = context.productivityStandard;
+    const workUnit = prod.workUnit;
     const reconciled = reconcileOperatingDemand({
       batches: batches
         .filter(
@@ -226,12 +237,36 @@ export function previewOperatingCapacity(
           ...batch,
           queueId: queue.id,
           completedUnits: batch.units - batch.remainingUnits,
-          workUnit: "unit",
+          workUnit,
+          minimumProficiency: prod.minimumProficiency,
           requiredSkill: batch.policyVersion
             ? (batch.requiredSkill ?? undefined)
             : (batch.requiredSkill ?? queue.requiredSkill ?? undefined),
         })),
     });
+    const rates = [
+      ...(prod.unitsPerHour && prod.unitsPerHour > 0
+        ? [
+            {
+              queueId: queue.id,
+              workUnit,
+              unitsPerHour: prod.unitsPerHour,
+              source: (prod.version ? "planned" : "standard") as
+                | "planned"
+                | "standard",
+            },
+          ]
+        : []),
+      ...(prod.workerTargets ?? [])
+        .filter((target) => workforce.has(target.workerId))
+        .map((target) => ({
+          queueId: queue.id,
+          workerId: target.workerId,
+          workUnit,
+          unitsPerHour: target.unitsPerHour,
+          source: "planned" as const,
+        })),
+    ];
     const result = calculateQualifiedCapacity({
       from: from.toISOString(),
       through: through.toISOString(),
@@ -239,17 +274,7 @@ export function previewOperatingCapacity(
       shifts: projectedShifts,
       unavailable: projectedUnavailable,
       qualifications: projectedQualifications,
-      rates:
-        Number.isFinite(queue.standardMinutes) && queue.standardMinutes > 0
-          ? [
-              {
-                queueId: queue.id,
-                workUnit: "unit",
-                unitsPerHour: 60 / queue.standardMinutes,
-                source: "standard",
-              },
-            ]
-          : [],
+      rates,
     });
     const token = createHash("sha256")
       .update(
@@ -263,6 +288,8 @@ export function previewOperatingCapacity(
           queue,
           version: result.version,
           policies: versions.map(({ id }) => id),
+          productivityVersion: context.productivityStandard.version,
+          calendarVersion: context.serviceCalendar.version,
           batches,
           workforce: workers.map(({ id }) => id),
           intervals,
