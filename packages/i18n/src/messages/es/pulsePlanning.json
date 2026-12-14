@@ -30,6 +30,7 @@
   "discount": "Descuento de tarifa",
   "earnedFte": "ETC estimados",
   "emptyQueues": "No hay colas disponibles en el ámbito de esta cuenta.",
+  "requestedQueueUnavailable": "La cola solicitada no está disponible en esta cuenta. Selecciona una cola para continuar.",
   "endDate": "Fecha de finalización",
   "endorse": "Respaldar la previsión",
   "exportForecast": "Descargar previsión en CSV",

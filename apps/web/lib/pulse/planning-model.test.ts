@@ -57,7 +57,9 @@ it("subtracts approved leave only where it overlaps a worker's dated queue alloc
       ...interval("10:00", "13:00"),
     },
   ];
-  expect(Object.fromEntries(coveredLeaveHours(overlappingShifts, absences))).toEqual({
+  expect(
+    Object.fromEntries(coveredLeaveHours(overlappingShifts, absences)),
+  ).toEqual({
     "denials:2026-11-09": 1.5,
     "appeals:2026-11-09": 2.5,
   });
@@ -215,5 +217,15 @@ describe("Pulse planning estimates", () => {
         gainsharePct: 0,
       }),
     ).toMatchObject({ marginPct: null, meetsFloor: null });
+  });
+});
+
+describe("capacity queue context", () => {
+  it("does not select a different queue when an explicit queue is unavailable", async () => {
+    const { selectCapacityQueue } = await import("./capacity-docket");
+    const queues = [{ id: "one" }, { id: "two" }];
+    expect(selectCapacityQueue(queues, "missing", "one")).toBeUndefined();
+    expect(selectCapacityQueue(queues, "two", "one")).toEqual(queues[1]);
+    expect(selectCapacityQueue(queues, null, "one")).toEqual(queues[0]);
   });
 });

@@ -1,4 +1,5 @@
 import db from "@workspace/database/client";
+import type { Tx } from "../access";
 import {
   prototypeQueueId,
   pulsePrototype,
@@ -31,11 +32,13 @@ const observationKinds = [
 export async function getFrontlineBoard(
   userId: string,
   input: FrontlineBoardInput,
+  client: Tx = db,
+  completeEntries = false,
 ) {
   const { access, account, operator, run, recordScope } = await frontlineScope(
     userId,
     input,
-    undefined,
+    client,
     true,
   );
   if (!frontlinePageAllowed(input.page, access.grant.role)) forbidden();
@@ -82,7 +85,7 @@ export async function getFrontlineBoard(
   ] = await Promise.all([
     skillsOnly
       ? []
-      : db.pulseFrontlineEntry.findMany({
+      : client.pulseFrontlineEntry.findMany({
           where: {
             ...account,
             ...recordScope,
@@ -137,9 +140,9 @@ export async function getFrontlineBoard(
             revision: true,
           },
           orderBy: [{ operatingDate: "desc" }, { createdAt: "desc" }],
-          take: 1200,
+          take: completeEntries ? undefined : 1200,
         }),
-    db.pulseWorker.findMany({
+    client.pulseWorker.findMany({
       where: {
         ...account,
         ...(operator ? { id: access.grant.workerId! } : recordScope),
@@ -148,7 +151,7 @@ export async function getFrontlineBoard(
       select: { id: true, name: true, teamId: true, externalId: true },
       orderBy: { name: "asc" },
     }),
-    db.pulseWorkType.findMany({
+    client.pulseWorkType.findMany({
       where: account,
       select: {
         id: true,
@@ -162,11 +165,11 @@ export async function getFrontlineBoard(
       },
       orderBy: { name: "asc" },
     }),
-    db.pulseQueueTeam.findMany({
+    client.pulseQueueTeam.findMany({
       where: account,
       select: { workTypeId: true, teamId: true },
     }),
-    db.pulseRecord.findMany({
+    client.pulseRecord.findMany({
       where: {
         ...account,
         ...recordScope,
@@ -187,7 +190,7 @@ export async function getFrontlineBoard(
       orderBy: { occurredAt: "asc" },
     }),
     scopedFixtures.length
-      ? db.pulseFrontlineEntry.findMany({
+      ? client.pulseFrontlineEntry.findMany({
           where: {
             ...account,
             demoRun: run,
@@ -262,7 +265,7 @@ export async function getFrontlineBoard(
   ];
   const entries = [...liveEntries, ...fixtureEntries];
 
-  const teams = await db.pulseTeam.findMany({
+  const teams = await client.pulseTeam.findMany({
     where: {
       ...account,
       ...teamFilter,
@@ -326,6 +329,7 @@ export async function getFrontlineBoard(
       workerId: item.workerId,
       skill: String(data(item).skill ?? ""),
       validUntil: String(data(item).validUntil ?? ""),
+      effectiveAt: item.occurredAt.toISOString(),
     }));
   const evidence = records
     .filter(
@@ -773,7 +777,7 @@ export async function getFrontlineBoard(
   );
   // Engagement plan (account-wide): latest published version, else the demo baseline.
   const publishedPlan = (
-    await db.pulseFrontlineEntry.findMany({
+    await client.pulseFrontlineEntry.findMany({
       where: { ...account, demoRun: run, kind: "PLAN", status: "PUBLISHED" },
       select: { details: true },
     })

@@ -150,7 +150,12 @@ export function OpsCommandBanner(
       <PageLink
         key="plan"
         page="capacity-planning"
-        params={{ queue: queue.repoId, week }}
+        params={{
+          account: accountId,
+          date: operatingDate,
+          queue: queue.repoId,
+          week,
+        }}
       >
         {t("queues.plan")}
       </PageLink>,

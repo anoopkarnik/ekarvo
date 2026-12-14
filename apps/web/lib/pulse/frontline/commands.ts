@@ -898,11 +898,55 @@ async function submitChallenge(ctx: Context, input: Input) {
 
 /** Intraday coverage transfer, rechecked against donor coverage when saved. */
 async function approveTransfer(ctx: Context, input: Input) {
-  const board = await readRecoveryBoard(ctx.actor, {
-    ...ctx.account,
-    operatingDate: input.operatingDate,
-  });
+  let approved: {
+    snapshot: string;
+    workerId: string;
+    donorId: string;
+    recipientId: string;
+    from: string;
+    through: string;
+    minimumCoverage: number;
+  };
+  try {
+    approved = z
+      .object({
+        snapshot: z.string().regex(/^[a-f0-9]{64}$/),
+        workerId: id,
+        donorId: id,
+        recipientId: id,
+        from: z.string(),
+        through: z.string(),
+        minimumCoverage: z.number().int().min(0).max(3),
+      })
+      .parse(JSON.parse(required(input.payload, "Preview")));
+  } catch {
+    badRequest(
+      "Generate and review a current transfer preview before approval.",
+    );
+  }
+  if (
+    approved.from !== input.from ||
+    approved.through !== input.through ||
+    approved.minimumCoverage !== (input.minimumCoverage ?? 1)
+  )
+    conflict(
+      "The transfer parameters changed. Refresh the preview and confirm it again.",
+    );
+  const board = await readRecoveryBoard(
+    ctx.actor,
+    {
+      ...ctx.account,
+      operatingDate: input.operatingDate,
+      donorId: approved.donorId,
+      recipientId: approved.recipientId,
+    },
+    ctx.tx,
+  );
   if (!board) badRequest("No connected shift is available for a transfer.");
+  if (board.snapshot !== approved.snapshot)
+    conflict(
+      "The staffing, leave, assignments or queue evidence changed. Refresh the preview and confirm it again.",
+    );
   const minute = (clock: string) => {
     const [hours = 0, minutes = 0] = clock.split(":").map(Number);
     return hours * 60 + minutes - 540;
@@ -917,6 +961,10 @@ async function approveTransfer(ctx: Context, input: Input) {
   if (!preview?.selected)
     conflict(
       "No feasible move. Adjust the interval or donor coverage requirement.",
+    );
+  if (preview.selected !== approved.workerId)
+    conflict(
+      "The recommended person changed. Refresh the preview and confirm it again.",
     );
   const block = board.shifts.find(
     (shift) =>
@@ -947,6 +995,22 @@ async function approveTransfer(ctx: Context, input: Input) {
         ...detailsOf(entry),
         transfer: true,
         minimumCoverage: input.minimumCoverage ?? 1,
+        snapshot: JSON.stringify({
+          ...approved,
+          from: input.from,
+          through: input.through,
+          minimumCoverage: input.minimumCoverage ?? 1,
+          expected: preview.uncovered,
+          donorName: board.donor.name,
+          recipientName: board.recipient.name,
+          workerName: board.people.find(
+            (person) => person.id === approved.workerId,
+          )?.name,
+          approvedAt: new Date().toISOString(),
+          approvedBy: ctx.actor,
+          operatingDate: input.operatingDate,
+          sourceBlockId: entry.id,
+        }),
       }),
       revision: { increment: 1 },
     },

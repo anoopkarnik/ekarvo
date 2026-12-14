@@ -10,9 +10,12 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
-import { capacityDocket } from "@/lib/pulse/capacity-docket";
+import {
+  capacityDocket,
+  selectCapacityQueue,
+} from "@/lib/pulse/capacity-docket";
 import {
   forecastWeek,
   isPlanningDate,
@@ -32,6 +35,9 @@ import {
   Table,
 } from "./ui";
 import type { PlanningPageProps } from "./PlanningViews";
+import { CoverageDecision } from "./FrontlineTeam";
+import type { Submission } from "./FrontlineActions";
+import { RecoveryReceipts } from "./FrontlineDay";
 
 type Capacity = inferRouterOutputs<AppRouter>["pulse"]["planning"]["capacity"];
 type Plan = Capacity["plans"][number] | Capacity["fixtures"][number];
@@ -47,6 +53,35 @@ const numericFields = [
   "supportHours",
 ] as const;
 type PlanningValues = Record<(typeof numericFields)[number], string>;
+
+function PlanningRecoveryReceipts({
+  organizationId,
+  accountId,
+  operatingDate,
+}: {
+  organizationId: string;
+  accountId: string;
+  operatingDate: string;
+}) {
+  const trpc = useTRPC();
+  const board = useQuery(
+    trpc.pulse.frontline.board.queryOptions({
+      organizationId,
+      accountId,
+      operatingDate,
+      from: operatingDate,
+      through: operatingDate,
+      page: "whole-day-allocations",
+    }),
+  );
+  return board.data ? (
+    <RecoveryReceipts
+      board={board.data}
+      accountId={accountId}
+      operatingDate={operatingDate}
+    />
+  ) : null;
+}
 
 export default function PlanningCapacity({
   organizationId,
@@ -66,12 +101,39 @@ export default function PlanningCapacity({
     isPlanningDate(rawWeek) ? rawWeek : operatingDate,
   );
   const setup = { organizationId, accountId, week };
+  const cache = useQueryClient();
+  const transfer = useMutation(trpc.pulse.frontline.change.mutationOptions());
+  const pendingRequest = useRef<{ fingerprint: string; id: string } | null>(
+    null,
+  );
+  const saveTransfer = async (input: Submission) => {
+    const fingerprint = JSON.stringify({
+      ...input,
+      organizationId,
+      accountId,
+      operatingDate,
+    });
+    if (pendingRequest.current?.fingerprint !== fingerprint)
+      pendingRequest.current = { fingerprint, id: crypto.randomUUID() };
+    await transfer.mutateAsync({
+      ...input,
+      organizationId,
+      accountId,
+      operatingDate,
+      requestId: pendingRequest.current.id,
+    });
+    pendingRequest.current = null;
+    await cache.invalidateQueries({ queryKey: trpc.pulse.pathKey() });
+  };
   const operations = useOperationsModel(organizationId, accountId, week);
   const query = useQuery(trpc.pulse.planning.capacity.queryOptions(setup));
   const queue =
-    query.data?.queues.find((row) => row.id === search.get("queue")) ??
-    query.data?.queues.find((row) => row.id === query.data?.preferredQueueId) ??
-    query.data?.queues[0];
+    query.data &&
+    selectCapacityQueue(
+      query.data.queues,
+      search.get("queue"),
+      query.data.preferredQueueId,
+    );
   const saved =
     query.data?.plans.filter((row) => row.queueId === queue?.id) ?? [];
   const fixtures =
@@ -130,8 +192,9 @@ export default function PlanningCapacity({
               className={selectClass}
               value={queue?.id ?? ""}
               onChange={(event) => update("queue", event.target.value)}
-              disabled={!queue}
+              disabled={!query.data?.queues.length}
             >
+              {!queue && <option value="">{t("unavailable")}</option>}
               {fixtureOrder(query.data?.queues ?? []).map((row) => {
                 const plan = query.data?.plans.find(
                   (candidate) => candidate.queueId === row.id,
@@ -150,9 +213,30 @@ export default function PlanningCapacity({
       </Panel>
       {query.isPending && <Notice>{t("loading")}</Notice>}
       {query.error && <Notice error>{query.error.message}</Notice>}
-      {query.data && !queue && <Notice>{t("emptyQueues")}</Notice>}
+      {query.data && !queue && (
+        <Notice error>
+          {t(search.has("queue") ? "requestedQueueUnavailable" : "emptyQueues")}
+        </Notice>
+      )}
       {queue && query.data && (
         <>
+          {!reviewPage && query.data.role === "OPS_MANAGER" && (
+            <>
+              <PlanningRecoveryReceipts
+                organizationId={organizationId}
+                accountId={accountId}
+                operatingDate={operatingDate}
+              />
+              <CoverageDecision
+                key={`${accountId}:${operatingDate}:${queue.id}`}
+                organizationId={organizationId}
+                accountId={accountId}
+                operatingDate={operatingDate}
+                recipientId={queue.id}
+                save={saveTransfer}
+              />
+            </>
+          )}
           {reviewPage ? (
             <ReviewCapacity
               key={`${week}:${latest?.id}`}
@@ -493,7 +577,10 @@ function EditCapacity({
       ...amounts,
       queueId: queue.id,
       expectedVersion: latest?.version ?? 0,
-      source: [String(fields.get("source")), String(fields.get("owner") ?? "").trim()]
+      source: [
+        String(fields.get("source")),
+        String(fields.get("owner") ?? "").trim(),
+      ]
         .filter(Boolean)
         .join(" · "),
     });

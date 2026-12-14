@@ -103,6 +103,7 @@
     "onLeave": "El permiso aprobado coincide con el intervalo",
     "noSourceBlock": "No hay un bloque disponible en la cola donante",
     "trackedWork": "Hay trabajo registrado en este intervalo",
+    "protectedTime": "El tiempo protegido de calidad o formación coincide con este intervalo",
     "observedTime": "El tiempo observado coincide con el intervalo",
     "donorMinimum": "No se cumpliría la cobertura mínima de la cola donante",
     "eligible": "Elegible"
@@ -215,6 +216,8 @@
   "raw": "Registros de origen",
   "rows": "Filas",
   "noAccess": "No tienes acceso a esta área.",
+  "accountUnavailable": "La cuenta solicitada no está disponible. Elige una cuenta para continuar.",
+  "invalidOperatingDate": "La fecha operativa solicitada no es válida. Elige una fecha válida para continuar.",
   "commercialRestricted": "La configuración comercial requiere el rol de director.",
   "targetSla": "Objetivo SLA (%)",
   "targetMargin": "Objetivo de margen (%)",

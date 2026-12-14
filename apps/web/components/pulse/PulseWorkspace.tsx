@@ -144,6 +144,7 @@ export default function PulseWorkspace() {
     account &&
     resolvePulsePage(account.role, params.get("page"), params.get("suite"));
   const operating = params.get("date");
+  const invalidDate = operating !== null && !validDay(operating);
   const defaultDate = org?.demoDataVersion
     ? "2026-11-09"
     : reportingDate(new Date(), org?.timezone || "Asia/Kolkata");
@@ -190,7 +191,7 @@ export default function PulseWorkspace() {
     page &&
     (suites.includes(page as PulseSuite) ? t(page) : t(`pages.${page}`));
   const workspace =
-    account && org && page
+    account && org && page && !invalidDate
       ? {
           organizationId: org.id,
           accountId: account.id,
@@ -208,13 +209,18 @@ export default function PulseWorkspace() {
           {title ?? t("brand")}
         </span>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          {account && (
+          {!!org?.accounts.length && (
             <Field label={t("client")}>
               <select
                 className={selectClass}
-                value={portfolio ? "all" : account.id}
+                value={portfolio ? "all" : (account?.id ?? "")}
                 onChange={(e) => setAccount(e.target.value)}
               >
+                {!account && (
+                  <option value="" disabled>
+                    {t("accountUnavailable")}
+                  </option>
+                )}
                 {org!.accounts.some((a) => a.role === "COO_EXECUTIVE") && (
                   <option value="all">{t("allAccounts")}</option>
                 )}
@@ -401,7 +407,23 @@ export default function PulseWorkspace() {
         </div>
       ) : (
         <div className="p-6">
-          <Notice>{t("pending")}</Notice>
+          <Notice error={invalidDate || (!!params.get("account") && !account)}>
+            {invalidDate
+              ? t("invalidOperatingDate")
+              : !!params.get("account") && !account
+                ? t("accountUnavailable")
+                : t("pending")}
+          </Notice>
+          {invalidDate && (
+            <Input
+              type="date"
+              aria-label={t("chooseDate")}
+              onChange={(event) => {
+                if (validDay(event.target.value))
+                  navigate({ date: event.target.value });
+              }}
+            />
+          )}
         </div>
       )}
     </div>

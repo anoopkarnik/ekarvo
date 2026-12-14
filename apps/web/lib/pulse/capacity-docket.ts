@@ -4,6 +4,16 @@ type PlanReference = {
   modeled: boolean;
 };
 
+export function selectCapacityQueue<Q extends { id: string }>(
+  queues: readonly Q[],
+  requestedId: string | null,
+  preferredId: string | null,
+): Q | undefined {
+  if (requestedId !== null)
+    return queues.find((queue) => queue.id === requestedId);
+  return queues.find((queue) => queue.id === preferredId) ?? queues[0];
+}
+
 export function capacityDocket<
   P extends PlanReference,
   Q extends { id: string },

@@ -103,6 +103,7 @@
     "onLeave": "Approved leave overlaps interval",
     "noSourceBlock": "No available donor source block",
     "trackedWork": "Tracked work overlaps this interval",
+    "protectedTime": "Protected QA or coaching overlaps this interval",
     "observedTime": "Observed time overlaps interval",
     "donorMinimum": "Donor minimum coverage would be breached",
     "eligible": "Eligible"
@@ -215,6 +216,8 @@
   "raw": "Raw records",
   "rows": "Rows",
   "noAccess": "You do not have access to this area.",
+  "accountUnavailable": "The requested account is unavailable. Choose an account to continue.",
+  "invalidOperatingDate": "The requested operating date is invalid. Choose a valid date to continue.",
   "commercialRestricted": "Commercial settings require a COO role.",
   "targetSla": "SLA target (%)",
   "targetMargin": "Margin target (%)",
