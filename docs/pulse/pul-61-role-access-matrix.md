@@ -28,3 +28,18 @@ Authority findings and unverified risks are recorded in the [gap register](pul-6
 ## Severity convention for Anoop’s review
 
 The December 5 plan identifies priorities and evidence expectations. This register proposes S1 for confirmed critical security or data-loss exposure, S2 for material operational, authorization or financial risk, S3 for recoverable functional impairment, and S4 for terminology or minor navigation friction. Priority remains a separate sequencing decision. An unverified capability is NOT RATED.
+
+## Governance dependency analysis: Finance Controller and Outcome Reviewer
+
+1. **Classification (missing persisted duties & assignments, not missing top-level roles):**
+   - `apps/web/lib/pulse/policy.ts:13-25` already defines `PULSE_DUTIES = ["FINANCE_CONTROLLER", "OUTCOME_REVIEWER"]` and `AccountGrant.duties?: readonly PulseDuty[]`, alongside `hasDuty`, `hasFinancials(role, duties)`, `hasFinancialAttestation(role, duties)`, and `canVerifyOutcome(role, duties, { isOwner, isApprover })` (`policy.ts:62-97`).
+   - By design (`policy.ts:9-12`), these are **account-scoped duties** layered onto `COO_EXECUTIVE` rather than new `PulseRole` enum values or separate sidebar personas.
+   - At audited revision `0be4414`, `packages/database/prisma/pulse.prisma` (`PulseAccountGrant` lines 48–62, `PulseInvitationGrant` lines 71–85) has **no** `duties` column; `getBpoAccess` (`apps/web/lib/pulse/access.ts:44-51`) and `writeGrants`/`issueInvite`/`acceptBpoInvitation` (`apps/web/lib/pulse/membership.ts:88-260`) neither store nor project `duties`; and `accountAccess` (`access.ts:122`) calls `hasFinancials(grant.role)` without `duties`.
+2. **Current fallback risk at `0be4414`:**
+   - Because `duties` is `undefined` at runtime in `0be4414`, `hasFinancialAttestation(role, undefined)` and `canVerifyOutcome(role, undefined, ...)` (`policy.ts:74-96`) fall back to permitting any `COO_EXECUTIVE` or `OPS_MANAGER` (constrained only on `pulse.transition` `VERIFIED` by `ownerId !== userId` and `APPROVED` audit actor exclusion in `apps/web/lib/pulse/workflows.ts:500-520`).
+   - Separately, `hasFinancials` (`policy.ts:65-68`) grants financial visibility to both `COO_EXECUTIVE` and `OPS_MANAGER`, and `PulseFinancialClose` / `PulseFinancialClaim` do not exist in `0be4414`.
+3. **Minimum compatible architectural extension (and alignment with `feat/pul-66 @ 6d71cbc`):**
+   - Persist `duties Json?` on `PulseAccountGrant` and `PulseInvitationGrant`, reserving SQL `NULL` vs `[]` carefully and parsing fail-closed (`persistedDuties` in `feat/pul-66`).
+   - Enforce `COO_EXECUTIVE`-only assignment with mutual exclusion (`FINANCE_CONTROLLER` and `OUTCOME_REVIEWER` cannot both be held on the same account grant; `validateGrants` in `membership.ts`), and project `duties` in `getBpoAccess` / `accountAccess` (`hasFinancials(grant.role, grant.duties)`).
+   - Separate operational verification (`OutcomeReviewQueue` / `OUTCOME_REVIEWER` on `PulseIntervention`) from controller close attestation (`PulseFinancialClose` / `FINANCE_CONTROLLER`) and benefit claim recognition (`PulseFinancialClaim`), matching the `pulse-finance.prisma` model staged on `feat/pul-66`.
+   - **Open decision for Anoop:** Confirm whether pre-migration grants (`duties = NULL`) may retain legacy fallback or must be backfilled fail-closed, and whether `OPS_MANAGER` should retain read-only commercial/margin visibility without close-attestation or outcome-verification authority.

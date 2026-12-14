@@ -1,6 +1,6 @@
 # PUL-61 evidence register
 
-Audited source revision `0be4414b3f0c043b13a48dd840519959f6601c6f` on `origin/hemanth/pulse-dev`. Playwright exercised this checkout on `localhost:3161` on 14 December 2026 IST. PostgreSQL database `pulse_pul61_audit` was a disposable local copy of the existing synthetic fixture. It contained Meridian Healthcare and a newer unrelated operating-model table from the fixture source. The audited code used its own generated Prisma client and Baseline Pulse procedures. No operational mutations were submitted. Sign-ins created only disposable authentication sessions.
+Audited source revision `0be4414b3f0c043b13a48dd840519959f6601c6f` on `origin/hemanth/pulse-dev`. Playwright exercised this checkout on `localhost:3161` on 14 December 2026 IST. PostgreSQL database `pulse_pul61_audit` was a disposable local copy of the existing synthetic fixture. It contained Meridian Healthcare and a newer unrelated operating-model table from the fixture source. The audited code used its own generated Prisma client and baseline Pulse procedures. Product inspection was read-only. Sign-ins created disposable authentication sessions.
 
 Each browser evidence ID is `B-<ROLE>-<SCREEN>` with punctuation in the screen converted to underscores and letters in uppercase. The browser pass used supported Better Auth sign-in, separate Chromium contexts and direct route navigation. It checked each resulting browser heading, matching operational sidebar link, page errors and local API responses of 400 or greater through the observation window. Admin navigation uses its own tab controls. Screenshots are cropped to the content area of synthetic screens. Authenticated trace archives remain local because request snapshots can contain session metadata.
 
@@ -17,7 +17,7 @@ Each browser evidence ID is `B-<ROLE>-<SCREEN>` with punctuation in the screen c
 
 ## Browser observations
 
-The sample contains 54 observations. 5 fallback observed, 48 rendered, 1 shell only.
+The sample contains 57 observations. 5 fallback observed, 51 rendered, 1 shell only.
 
 | Evidence ID | Persona | Screen / check | Requested → final | First heading and sample landmark | Sidebar link | Result / status | IST | Screenshot |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -41,12 +41,12 @@ The sample contains 54 observations. 5 fallback observed, 48 rendered, 1 shell o
 | B-IT_ADMIN-DENIED_OPERATIONS_DESK | IT_ADMIN | denied-operations-desk | `/pulse?page=operations-desk` → `/pulse/admin` | BPO administration · People & client access | NOT APPLICABLE | FALLBACK OBSERVED / 200 | 22:39:47 | NOT CAPTURED |
 | B-IT_ADMIN-ADMIN_MEMBERS | IT_ADMIN | admin-members | `/pulse/admin?tab=members` | BPO administration · People & client access | NOT APPLICABLE | RENDERED / 200 | 22:40:23 | NOT CAPTURED |
 | B-OPERATOR-MY_DAY | OPERATOR | my-day | `/pulse?page=my-day` | My day · Your shift is on track. | Visible | RENDERED / 200 | 22:39:20 | [PNG](pul-61-evidence/operator-my-day.png) |
-| B-OPERATOR-ASSIGNED_WORK | OPERATOR | assigned-work | `/pulse?page=assigned-work` | My work & coaching | Visible | SHELL ONLY / 200 | 22:39:21 | NOT CAPTURED |
 | B-OPERATOR-MY_QUALITY | OPERATOR | my-quality | `/pulse?page=my-quality` | My quality · Review history | Visible | RENDERED / 200 | 22:39:24 | NOT CAPTURED |
 | B-OPERATOR-MY_DEVELOPMENT | OPERATOR | my-development | `/pulse?page=my-development` | My development · My learning objectives (0 open · 0 total) | Visible | RENDERED / 200 | 22:39:27 | NOT CAPTURED |
 | B-OPERATOR-DENIED_CAPACITY_PLANNING | OPERATOR | denied-capacity-planning | `/pulse?page=capacity-planning` | My day · Your shift is on track. | Hidden | FALLBACK OBSERVED / 200 | 22:39:30 | NOT CAPTURED |
 | B-OPERATOR-DENIED_PULSE_ADMIN | OPERATOR | denied-pulse-admin | `/pulse/admin` → `/pulse` | My day · Your shift is on track. | Hidden | FALLBACK OBSERVED / 200 | 22:39:32 | NOT CAPTURED |
 | B-OPERATOR-MY_REQUESTS | OPERATOR | my-requests | `/pulse?page=my-requests` | My requests · Request time off or absence | Visible | RENDERED / 200 | 22:40:33 | NOT CAPTURED |
+| B-OPERATOR-ASSIGNED_WORK | OPERATOR | assigned-work | `/pulse?page=assigned-work` | My work & coaching · Accepted output (metric label) | Visible | RENDERED / 200 | 22:41:59 | NOT CAPTURED |
 | B-OPS_MANAGER-OPERATIONS_DESK | OPS_MANAGER | operations-desk | `/pulse?page=operations-desk` | Operations desk · 90 units need coverage on connected intraday shift. | Visible | RENDERED / 200 | 22:38:41 | [PNG](pul-61-evidence/ops_manager-operations-desk.png) |
 | B-OPS_MANAGER-FORECAST | OPS_MANAGER | forecast | `/pulse?page=forecast` | Demand & FTE outlook · Demand & FTE outlook | Visible | RENDERED / 200 | 22:38:59 | NOT CAPTURED |
 | B-OPS_MANAGER-CAPACITY_PLANNING | OPS_MANAGER | capacity-planning | `/pulse?page=capacity-planning` | Capacity planning · Weekly capacity planning | Visible | RENDERED / 200 | 22:39:01 | [PNG](pul-61-evidence/ops_manager-capacity-planning.png) |
@@ -68,6 +68,9 @@ The sample contains 54 observations. 5 fallback observed, 48 rendered, 1 shell o
 | B-PUBLIC-SIGN_IN | PUBLIC | /sign-in | `/sign-in` | See it through · Sign in | NOT APPLICABLE | RENDERED / 200 | 22:38:39 | NOT CAPTURED |
 | B-PUBLIC-PULSE | PUBLIC | /pulse | `/pulse` → `/landing` | Make ambition operational. · Work breaks at the handoff. | NOT APPLICABLE | FALLBACK OBSERVED / 200 | 22:38:42 | NOT CAPTURED |
 | B-PUBLIC-ADMIN_BPOS | PUBLIC | /admin/bpos | `/admin/bpos` → `/landing` | Make ambition operational. · Work breaks at the handoff. | NOT APPLICABLE | FALLBACK OBSERVED / 200 | 22:38:56 | NOT CAPTURED |
+| B-PUBLIC-LANDING_DEMO | PUBLIC | /landing/demo | `/landing/demo` | Test a decision and inspect its evidence. · Close a capacity gap.See the trade-offs. | NOT APPLICABLE | RENDERED / 200 | 22:41:53 | NOT CAPTURED |
+| B-PUBLIC-SIGN_UP | PUBLIC | /sign-up | `/sign-up` | Create an account | NOT APPLICABLE | SHELL ONLY / 200 | 22:41:54 | NOT CAPTURED |
+| B-PUBLIC-LANDING_PRODUCTS_OPERATIONS_OS_WORKFLOW_EXAMPLE | PUBLIC | /landing/products/operations-os#workflow-example | `/landing/products/operations-os#workflow-example` | Can we take on 200 more items? · What if someone is unexpectedly out? | NOT APPLICABLE | RENDERED / 200 | 22:41:56 | NOT CAPTURED |
 | B-TEAM_LEAD-TEAM_DAY_BOARD | TEAM_LEAD | team-day-board | `/pulse?page=team-day-board` | Team day board · Team allocation | Visible | RENDERED / 200 | 22:38:58 | [PNG](pul-61-evidence/team_lead-team-day-board.png) |
 | B-TEAM_LEAD-WORK_COACHING | TEAM_LEAD | work-coaching | `/pulse?page=work-coaching` | Work execution & coaching · Create queue work | Visible | RENDERED / 200 | 22:39:00 | NOT CAPTURED |
 | B-TEAM_LEAD-QA_DESK | TEAM_LEAD | qa-desk | `/pulse?page=qa-desk` | QA desk · Review completed work output (Independent QA) | Visible | RENDERED / 200 | 22:39:08 | [PNG](pul-61-evidence/team_lead-qa-desk.png) |
@@ -92,6 +95,23 @@ The sample contains 54 observations. 5 fallback observed, 48 rendered, 1 shell o
 
 **J-OPS-CAPACITY**. Jordan opened Operations Desk and clicked **Review capacity plan**. Capacity planning rendered its **Weekly capacity planning** landmark. The resulting query carried `page` only because the tested entry used the default account and operating date. The test establishes the rendered handoff from the default scope. Entry with an explicit non-default account, non-default operating date, and a selected queue still needs separate verification. The authenticated Playwright trace is held locally at `/tmp/pul61-jordan-readonly-trace.zip`.
 
+**B-PUBLIC-LANDING_PRODUCTS_OPERATIONS_OS_WORKFLOW_EXAMPLE**. The public **Explore a decision** link reached the in-page example. Selecting overtime produced a 60-unit uncovered result from synthetic inputs. The observed interaction uses local client state.
+
 **B-COO_EXECUTIVE-DECISION_HISTORY**. The Decision history sidebar link is present. The view at this revision rendered **Action center** as its first heading. The accompanying screenshot and route observation supply direct evidence for the PUL-57 terminology finding.
 
 **B-OPERATOR-DENIED_CAPACITY_PLANNING**. The requested URL remained visible while navigation rendered **My day**. Authority evidence comes from the server-side probe rows in addition to this UI fallback.
+
+## Cross-session persistence and negative-boundary probes
+
+Executed on 14 December 2026 IST against the isolated local server (`http://localhost:3161`) backed by PostgreSQL database `pulse_pul61_audit` (`0be4414`, Meridian Healthcare anchor date `2026-11-09` and Sterling Health comparison account) using separate authenticated Playwright browser contexts for Jordan (`manager1@pulse-demo.test`), Dev (`teamlead01@pulse-demo.test`), Asha (`asha@pulse-demo.test`), and David (`coo@pulse-demo.test`).
+
+| Evidence ID | Personas / contexts | Flow verified | Key observations | Result |
+| --- | --- | --- | --- | --- |
+| C-01 | Jordan (`OPS_MANAGER`), Dev (`TEAM_LEAD`), Asha (`OPERATOR`), David (`COO_EXECUTIVE`) | Unapproved preview & draft isolation | Jordan previewed recovery on `recovery-options` and `capacity-planning` without approving (`savedAllocBefore=0`); Dev (`team-day-board`) and Asha (`my-day`) saw `0` recovery receipts. Asha saved intake draft `PUL61-INT-863746d4`; Dev's pending intake list did not show the draft (`priorDraftHiddenFromDev=true`). | PASS |
+| C-02 | Jordan → Dev → Asha (separate sessions) | Dated service recovery approval, refresh & receipt reopen | Jordan approved `approveTransfer` on `2026-11-09` (`Asha Rao · Denial follow-up → Appeals review`), refreshed `capacity-planning`, clicked **Open receipt** (`?page=capacity-planning&...&receipt=...SHIFT:BASE-1`), and refreshed again with `Expected uncovered units:` still visible. Separate Dev (`team-day-board`) and Asha (`my-day`) sessions both displayed the persisted receipt. | PASS |
+| C-03 | Asha (`my-day`), David (`decision-history`), Jordan (`capacity-planning`) | Conflicting date, account & invalid input isolation | Asha on `date=2026-11-10` saw `0` `2026-11-09` receipts. David on `sterling` saw `0` Meridian receipts. Jordan received explicit alerts on `account=unavailable-account` (`The requested account is unavailable.`) and `date=invalid` (`The requested operating date is invalid.`). | PASS |
+| C-04 | Asha → Dev (separate sessions) | Submitted intake & senior approval persistence | Asha submitted `PUL61-INT-SUB-3b7523` (`recordIntake`). Dev observed it in **Pending intake receipts** after reload, expanded and clicked **Approve receipt** (`approveIntake`), and Asha observed `Approved` status after reload. | PASS |
+| C-05 | Jordan → Dev (separate sessions) | Weekly capacity assumption save & review visibility | Jordan saved capacity assumption `PUL61-CAP-7dd2c4` on `capacity-planning` (`q1`) and observed it after reload; Dev observed `PUL61-CAP-7dd2c4` in `forecast-review` (`team-lead01@pulse-demo.test` separate context). | PASS |
+| C-06 | David (`COO_EXECUTIVE`) | Decision Lab simulation persistence & Decision History gap | David approved a simulated action on `decision-lab`; `Planning simulation` persisted in `decision-history` across reload. Page heading at `0be4414` remained `Action center` (PUL-57). Neither `Outcome review queue` nor `Financial close` existed at `0be4414` (`hasOutcomeQueueText=false`, `hasFinancialCloseText=false`). | PASS (baseline) / FAIL (PUL-57 heading) / MISSING (`PUL-66` assurance) |
+| C-07 | David (`COO_EXECUTIVE`) / `FINANCE_CONTROLLER` / `OUTCOME_REVIEWER` | Post-window outcome `VERIFIED` transition & financial attestation | Source confirms `workflows.ts:500-566` enforces `ownerId !== userId`, `APPROVED` audit actor exclusion, closed observation window (`action.end <= now`), and observed records. Runtime `VERIFIED` transition after window close and `FINANCE_CONTROLLER`/`OUTCOME_REVIEWER` grant writes were not executed in `0be4414` (missing persisted duties & standalone review/close models). | NOT VERIFIED (runtime) / MISSING IMPLEMENTATION |
+| C-08 | BPO IT / `OPS_MANAGER` / `TEAM_LEAD` | Leave/shift overlap write conflicts, REST import/export negative browser probes, non-default `Operations desk → Capacity planning` handoff | Source guards exist (`ensureNoOverlap`, `imports/route.ts`, `export/route.ts`), and `J-OPS-CAPACITY` covered default scope only; runtime overlap writes, REST 403 browser probes, and parameterized non-default queue handoff remain open. | NOT VERIFIED |

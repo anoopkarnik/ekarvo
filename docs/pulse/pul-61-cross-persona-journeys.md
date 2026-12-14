@@ -59,8 +59,19 @@ The generic intervention uses organization/account, team scope, scenario ID, int
 
 | Dependency | Fetched evidence and audited integration |
 | --- | --- |
-| PUL-57 | `ee34d47` branch tip outside HEAD ancestry. Current route retains heading mismatch. |
-| PUL-63 | `c9076d0` included in HEAD via merge `0be4414`. Dated service recovery source path present. |
-| PUL-66 | `6d71cbc` branch tip outside HEAD ancestry. Follow-up outcome-review workflow excluded from this baseline. |
-| PUL-68 | No matching fetched branch reference found. Baseline cutoff and explicit configuration gaps remain visible in source. |
-| Operating Model Configuration | `f82ebe3` branch tip outside HEAD ancestry. Audit baseline retains existing timing and SLA defaults. |
+| PUL-57 | `origin/fix/pul-57-decision-history-opens-a-page-titled-act @ ee34d47` (branched from `origin/main @ 71c3ce6`) outside HEAD ancestry. Audited `0be4414` still renders `Action center` as the `decision-history` `<h1>`. |
+| PUL-58 | `origin/fix/pul-58-3d-stage-can-render-blank-if-the-three-j @ 677a3d4` (Website `SpatialStage3D.tsx`, branched from `0be4414`) outside HEAD ancestry and outside Pulse workspace scope. |
+| PUL-63 | `c9076d0` included in HEAD via merge `0be4414`. Dated service recovery source path present and cross-session verified on `pulse_pul61_audit` (`C-01`–`C-03`). |
+| PUL-66 | `origin/feat/pul-66-outcome-reviewer-journey-observation-que @ 6d71cbc` outside HEAD ancestry. Adds `duties Json?`, `PulseFinancialClose`, `PulseFinancialClaim`, `OutcomeReviewQueue`, `FinancialClosePanel`, `FinancialComparisonPanel`. |
+| PUL-68 | No matching fetched branch reference found. Baseline `09:00–17:00` 480-minute recovery grid and `17:00`/queue-SLA deadline defaults remain in `0be4414`. |
+| Operating Model Configuration | `origin/feat/pulse-operating-model-configuration @ f82ebe3` outside HEAD ancestry. Adds `PulseOperatingPolicyVersion`, `OperatingModelConfiguration.tsx`, and effective-dated capacity/deadline engines (`operating-*.ts`) not yet merged into `0be4414`. |
+| Integration base (`main` vs `hemanth/pulse-dev`) | `origin/main @ 71c3ce6` predates `5ca9fb4` (landing test fix) and `0be4414` (PUL-63 merge); `0be4414` on `origin/hemanth/pulse-dev` is the active integration snapshot for this audit. |
+
+## Vertical journey maturity assessment
+
+| Vertical journey | Audited maturity (`0be4414`) | Verified runtime evidence | Exact blockers & missing contracts |
+| --- | --- | --- | --- |
+| 1. Operational configuration → inflow → planning | **L2/L3 (Partial — BLOCKED)** | `admin-structure` renders (`B-IT_ADMIN-ADMIN_STRUCTURE`); Asha intake draft/submit → Dev approval persisted (`C-04`); Jordan capacity assumption → Dev forecast review persisted (`C-05`). | Missing effective-dated operational policies, queue calendars, and cutoff-aware capacity/deadline contracts in `0be4414` (`F-003`, `F-004`; staged separately in `Operating Model Configuration @ f82ebe3` / `PUL-68`). |
+| 2. Jordan → Dev → Asha service recovery | **L4 (Verified within `09:00–17:00` model)** | Unapproved preview stayed uncommitted (`C-01`); Jordan transfer approval persisted across refresh, reopened via `?receipt=`, and appeared in separate Dev (`team-day-board`) and Asha (`my-day`) sessions with strict date/account isolation (`C-02`, `C-03`). | Constrained to fixed `09:00–17:00` 480-minute single-day grid (`recovery-board.ts:70-78`, `commands.ts:950-959`) and non-default Operations Desk handoff link parity (`F-003`, `F-007`). |
+| 3. Decision execution → observation → outcome verification | **L2/L3 (Partial — BLOCKED)** | COO Decision Lab simulation approval persisted in `decision-history` (`C-06`); `workflows.ts:472-567` implements `transitionAction` with owner/approver exclusion & window check. | Destination renders `Action center` (`F-001`, fixed in `PUL-57`); standalone `OutcomeReviewQueue`, return-for-evidence state, and persisted `OUTCOME_REVIEWER` duty assignment are absent in `0be4414` (`F-002`, `F-005`; staged in `PUL-66 @ 6d71cbc`). Post-window `VERIFIED` execution remains `NOT VERIFIED` (`F-006`). |
+| 4. Operational intervention → financial benefit assurance | **L1 (BLOCKED)** | `contract-margin` and `portfolio-economics` render modeled studies (`savePricingStudy` traced in `planning-commercial.ts:389-470`). | No `FINANCE_CONTROLLER` duty persistence (`F-002`), no immutable `PulseFinancialClose` attestation, and no separate `PulseFinancialClaim` benefit recognition contract in `0be4414` (`F-005`; staged in `PUL-66 @ 6d71cbc`). |
