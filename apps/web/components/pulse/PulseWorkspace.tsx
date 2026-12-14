@@ -5,7 +5,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@workspace/ui/components/shadcn/sheet";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   pulseSuites as suites,
@@ -55,6 +55,7 @@ import { QualityIntelligence } from "./QualityIntelligence";
 import { DecisionLabStudio } from "./DecisionLabStudio";
 import { RecoveryOptions } from "./RecoveryOptions";
 import { PageHeader } from "./PageHeader";
+import { OperatingModelConfiguration } from "./OperatingModelConfiguration";
 import { PortfolioCommandCenter } from "./PortfolioCommandCenter";
 import { FrontlineViews } from "./FrontlineViews";
 import {
@@ -113,6 +114,7 @@ export default function PulseWorkspace() {
     router = useRouter(),
     params = useSearchParams(),
     locale = useLocale();
+  const [changingOperatingAccount, startOperatingAccountChange] = useTransition();
   const {
     data,
     organization: org,
@@ -213,7 +215,14 @@ export default function PulseWorkspace() {
               <select
                 className={selectClass}
                 value={portfolio ? "all" : account.id}
-                onChange={(e) => setAccount(e.target.value)}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (page === "operating-model") {
+                    startOperatingAccountChange(() => setAccount(id));
+                  } else {
+                    setAccount(id);
+                  }
+                }}
               >
                 {org!.accounts.some((a) => a.role === "COO_EXECUTIVE") && (
                   <option value="all">{t("allAccounts")}</option>
@@ -277,6 +286,25 @@ export default function PulseWorkspace() {
                 />
               }
             />
+          ) : workspace.page === "operating-model" ? (
+            <>
+              <PageHeader page={workspace.page} fallback={title} accountName={account.name} operatingDate={operatingDate} />
+              {changingOperatingAccount ? (
+                <Notice>{t("operatingModel.loading")}</Notice>
+              ) : portfolio ? (
+                <Notice>{t("operatingModel.chooseAccount")}</Notice>
+              ) : (
+                <OperatingModelConfiguration
+                  key={`${org.id}:${account.id}`}
+                  organizationId={org.id}
+                  accountId={account.id}
+                  queueId={params.get("queue") ?? undefined}
+                  view={params.get("view") === "inflow" ? "inflow" : "policy"}
+                  onQueueChange={(queue) => navigate({ queue })}
+                  onViewChange={(view) => navigate({ view })}
+                />
+              )}
+            </>
           ) : workspace.page === "recovery-options" ? (
             <RecoveryOptions {...workspace} />
           ) : planning.has(workspace.page) ? (

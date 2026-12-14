@@ -5,6 +5,9 @@ import { json, serial, type Tx } from "../access";
 import { parseCsv } from "../csv";
 import { data } from "../metrics";
 import { id } from "../schemas";
+import type { DeadlinePolicy } from "../operating-deadlines";
+import { resolveDefaultPolicy, resolveWorkCommitment } from "../operating-policy";
+import { readPolicyVersions } from "../operating-policy-store";
 import { writeFrontlineEvidence } from "./evidence";
 import { readRecoveryBoard } from "../recovery-board";
 import { previewCoverage } from "../recovery-preview";
@@ -247,7 +250,14 @@ async function workEvidence(
   return record.id;
 }
 
-async function createWork(ctx: Context, input: Input) {
+type WorkInput = Pick<Input, "teamId" | "workTypeId" | "identifiers" | "caseMode" |
+  "units" | "subject" | "operatingDate" | "dueDate" | "priority" | "note">;
+
+async function createWork(
+  ctx: Context,
+  input: WorkInput,
+  batch?: { policy?: DeadlinePolicy; priority: number },
+) {
   const teamId = required(input.teamId, "Team");
   const queue = await validQueue(
     ctx,
@@ -284,6 +294,17 @@ async function createWork(ctx: Context, input: Input) {
   });
   if (existing)
     conflict("This work reference is already recorded for the selected queue.");
+  const versions = await readPolicyVersions(ctx.tx, ctx.account, queue, ctx.eventAt);
+  const inherited = resolveDefaultPolicy(queue, versions, ctx.eventAt);
+  const legacyExplicitDate = input.dueDate
+    ? shiftWindow(input.dueDate, "09:00", "17:00", ctx.access.bpo.timezone).end
+    : undefined;
+  const exception = batch?.policy ?? (legacyExplicitDate && inherited.version
+    ? { kind: "absolute" as const, dueAt: legacyExplicitDate.toISOString() }
+    : undefined);
+  const commitment = legacyExplicitDate && !inherited.version
+    ? null
+    : resolveWorkCommitment(inherited, ctx.eventAt, exception);
   const item = await persist(ctx, {
     kind: "WORK",
     status: "QUEUED",
@@ -291,15 +312,16 @@ async function createWork(ctx: Context, input: Input) {
     teamId,
     workTypeId: queue.id,
     subject,
-    dueAt: input.dueDate
-      ? shiftWindow(input.dueDate, "09:00", "17:00", ctx.access.bpo.timezone)
-          .end
-      : new Date(+ctx.eventAt + queue.slaHours * 3_600_000),
+    dueAt: commitment
+      ? commitment.deadline.kind === "known" ? new Date(commitment.deadline.dueAt) : undefined
+      : legacyExplicitDate,
     details: {
       arrivedAt: ctx.eventAt.toISOString(),
       priority: input.priority ?? "NORMAL",
       complexity: queue.complexity,
       note: input.note ?? "",
+      ...(commitment ? { operatingCommitment: commitment } : {}),
+      ...(batch ? { operatingPriority: batch.priority } : {}),
       ...(input.units
         ? {
             units: input.units,
@@ -312,6 +334,24 @@ async function createWork(ctx: Context, input: Input) {
   });
   await workEvidence(ctx, item);
   return item.id;
+}
+
+export function createOperatingBatch(
+  context: Awaited<ReturnType<typeof frontlineScope>> & Pick<Context, "tx" | "actor" | "eventAt">,
+  input: { teamId: string; queueId: string; subject: string; operatingDate: string;
+    units: number; priority: number; reason: string; policy?: DeadlinePolicy },
+) {
+  if (!isOperationalLead(context.access.grant.role)) forbidden();
+  return createWork(context, {
+    teamId: input.teamId,
+    workTypeId: input.queueId,
+    subject: input.subject,
+    operatingDate: input.operatingDate,
+    units: input.units,
+    caseMode: "BATCH",
+    priority: input.priority >= 80 ? "CRITICAL" : input.priority >= 60 ? "HIGH" : "NORMAL",
+    note: input.reason,
+  }, { policy: input.policy, priority: input.priority });
 }
 
 async function createShift(ctx: Context, input: Input) {

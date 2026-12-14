@@ -76,6 +76,8 @@ export async function visiblePlanningQueues(
       processId: true,
       standardMinutes: true,
       requiredSkill: true,
+      archetype: true,
+      slaHours: true,
     },
     orderBy: { name: "asc" },
   });
