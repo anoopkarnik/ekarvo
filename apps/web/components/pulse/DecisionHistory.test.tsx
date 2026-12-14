@@ -35,6 +35,9 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("@/trpc/client", () => ({
   useTRPC: () => ({
     pulse: {
+      bootstrap: {
+        queryOptions: () => ({ queryKey: ["bootstrap"] }),
+      },
       workspace: {
         decisionLog: {
           queryOptions: (input: unknown) => ({ queryKey: ["decisionLog", input] }),
@@ -44,7 +47,16 @@ vi.mock("@/trpc/client", () => ({
         queryOptions: (input: unknown) => ({ queryKey: ["dashboard", input] }),
       },
     },
+    organization: {
+      current: {
+        queryOptions: () => ({ queryKey: ["organizationCurrent"] }),
+      },
+    },
   }),
+}));
+
+vi.mock("./OutcomeReviewQueue", () => ({
+  OutcomeReviewQueue: () => <div data-testid="outcome-review-queue" />,
 }));
 
 vi.mock("./decisions", () => ({

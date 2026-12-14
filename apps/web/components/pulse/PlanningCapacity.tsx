@@ -286,7 +286,7 @@ export default function PlanningCapacity({
               ]}
               rows={docket.map(({ queue: candidate, plan }) => {
                 const figures = plan
-                  ? estimateInputs(plan)
+                  ? estimateInputs(plan, candidate.launchUnits)
                   : estimateReference(candidate.defaults);
                 const format = (value: number | null) =>
                   value === null ? t("unavailable") : number.format(value);
@@ -397,7 +397,7 @@ function QueueReview({ plan, queue }: { plan?: Plan; queue: Queue }) {
   const locale = useLocale();
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const estimate = plan
-    ? estimateInputs(plan)
+    ? estimateInputs(plan, queue.launchUnits)
     : estimateReference(queue.defaults);
   const rate = queue.defaults.unitsPerHour;
   const fte =
@@ -445,6 +445,16 @@ function QueueReview({ plan, queue }: { plan?: Plan; queue: Queue }) {
       {!plan && (
         <p className="mb-3 text-xs text-slate-600">{t("noQueuePlan")}</p>
       )}
+      {plan && plan.launchUnitsAtSave !== queue.launchUnits && (
+        <div className="mb-3">
+          <Notice>
+            {t("forecastPlanningBasis")}{" "}
+            {t("signedIntakeAtSave", {
+              units: number.format(queue.launchUnits),
+            })}
+          </Notice>
+        </div>
+      )}
       <Table
         headers={[t("requirement"), t("quantity")]}
         rows={[
@@ -477,12 +487,17 @@ function QueueReview({ plan, queue }: { plan?: Plan; queue: Queue }) {
 function PlanFigures({ plan, queue }: { plan?: Plan; queue: Queue }) {
   const t = useTranslations("pulsePlanning");
   const estimate = plan
-    ? estimateInputs(plan)
+    ? estimateInputs(plan, queue.launchUnits)
     : estimateReference(queue.defaults);
   return (
     <Panel title={t("demandAgainstSupply")}>
       {!plan && (
         <p className="mb-3 text-sm text-slate-600">{t("baselineUnreviewed")}</p>
+      )}
+      {plan && plan.launchUnitsAtSave !== queue.launchUnits && (
+        <div className="mb-3">
+          <Notice>{t("forecastPlanningBasis")}</Notice>
+        </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label={t("demandUnits")} value={estimate.demand} />
@@ -510,15 +525,18 @@ function estimateReference(defaults: Queue["defaults"]) {
   });
 }
 
-const estimateInputs = (amounts: PlanningAmounts) =>
+const estimateInputs = (
+  amounts: PlanningAmounts & { launchUnitsAtSave?: number },
+  approvedUnits = 0,
+) =>
   forecastWeek({
     baselineArrivals: null,
     baselineHours: null,
     backlog: null,
     unitsPerHour: 0,
-    approvedUnits: 0,
+    approvedUnits,
     source: "INSUFFICIENT",
-    plan: { ...amounts, launchUnitsAtSave: 0 },
+    plan: { ...amounts, launchUnitsAtSave: amounts.launchUnitsAtSave ?? 0 },
   });
 
 function EditCapacity({
@@ -564,9 +582,19 @@ function EditCapacity({
   ) as PlanningAmounts;
   const entryValid =
     complete &&
+    amounts.arrivals >= queue.launchUnits &&
     amounts.unitsPerHour > 0 &&
     amounts.leaveHours + amounts.supportHours <= amounts.grossHours;
-  const preview = entryValid ? estimateInputs(amounts) : null;
+  const preview = entryValid
+    ? estimateInputs(
+        { ...amounts, launchUnitsAtSave: queue.launchUnits },
+        queue.launchUnits,
+      )
+    : null;
+  const intakeBelowApproved =
+    complete && amounts.arrivals < queue.launchUnits;
+  const intakeDrifted =
+    latest !== undefined && latest.launchUnitsAtSave !== queue.launchUnits;
   const blocked = latest?.reviews.some((row) => row.status === "CHALLENGED");
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -633,9 +661,10 @@ function EditCapacity({
             <Input name="owner" maxLength={160} />
           </Field>
         </div>
-        <p className="text-xs text-slate-600">
+        {intakeDrifted && <Notice>{t("forecastPlanningBasis")}</Notice>}
+        <Notice error={intakeBelowApproved}>
           {t("signedIntakeAtSave", { units: number.format(queue.launchUnits) })}
-        </p>
+        </Notice>
         {preview && (
           <div className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
             {t("capacityPreview", {
