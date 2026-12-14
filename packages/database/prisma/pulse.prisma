@@ -107,6 +107,7 @@ model ClientAccount {
  workTypes PulseWorkType[]
  queueTeams PulseQueueTeam[]
  frontlineEntries PulseFrontlineEntry[]
+ operatingPolicyVersions PulseOperatingPolicyVersion[]
  capacityPlans PulseCapacityPlan[]
  capacityReviews PulseCapacityReview[]
  launches PulseLaunch[]

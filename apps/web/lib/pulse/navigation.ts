@@ -14,6 +14,7 @@ export const pulseRolePages = {
     "decision-history",
     "data-foundation",
     "workspace-settings",
+    "operating-model",
     "enterprise-dataset",
   ],
   OPS_MANAGER: [
@@ -23,6 +24,7 @@ export const pulseRolePages = {
     "work-coaching",
     "whole-day-allocations",
     "work-queues",
+    "operating-model",
     "leave-availability",
     "team-performance",
     "quality-coaching",

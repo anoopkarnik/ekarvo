@@ -61,6 +61,7 @@ const navigationIcons: Record<PulsePage | PulseAdminSection, LucideIcon> = {
   "decision-history": SlidersVertical,
   "data-foundation": Database,
   "workspace-settings": Settings,
+  "operating-model": SlidersVertical,
   "enterprise-dataset": PanelsTopLeft,
   "operations-desk": LayoutGrid,
   "capacity-planning": CalendarRange,

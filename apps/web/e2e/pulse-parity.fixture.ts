@@ -15,6 +15,7 @@ export const pulseParityPanels = {
     "Decision history": "Audit trail",
     "Data foundation": "Observed effort",
     "Workspace settings": "Demo dataset and reset",
+    "Operating model": "Effective queue policy",
     "Enterprise dataset": "Enterprise Practitioner Roster",
   },
   OPS_MANAGER: {
@@ -24,6 +25,7 @@ export const pulseParityPanels = {
     "Work & coaching": "Coaching and learning",
     "Whole-day allocations": "Allocation matrix",
     "Work queues": "Queue load & WIP by RCM Phase",
+    "Operating model": "Effective queue policy",
     "Leave & availability": "Approved leave calendar",
     "Team performance": "Recorded throughput & allocated time",
     "Quality & coaching": "Quality reviews",

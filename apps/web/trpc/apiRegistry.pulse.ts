@@ -1,6 +1,17 @@
 import type { ApiGroup } from "./apiRegistry.types";
 export const PULSE_API_GROUPS: ApiGroup[] = [
   {
+    group: "pulse.operatingModel",
+    label: "Pulse · Operating Model",
+    calls: [
+      { name: "read", type: "query", access: "authenticated" },
+      { name: "savePolicy", type: "mutation", access: "authenticated" },
+      { name: "registerBatch", type: "mutation", access: "authenticated" },
+      { name: "previewCapacity", type: "query", access: "authenticated" },
+      { name: "validateCapacity", type: "query", access: "authenticated" },
+    ],
+  },
+  {
     group: "pulse",
     label: "Pulse operations",
     calls: [

@@ -4,7 +4,7 @@ import type React from "react";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 import { PageLink } from "./PageLink";
-import { Field, Panel, Stat, StatGrid, Table, selectClass } from "./ui";
+import { Field, Panel, Stat, StatGrid, Table, selectClass, usePulseText } from "./ui";
 import {
   useFrontlineText,
   type FrontlineBoard,
@@ -36,6 +36,7 @@ function useNumber() {
 /** "Needs your attention" line at the top of the operations desk. */
 export function OpsAttention({ board, operatingDate }: Props) {
   const t = useFrontlineText();
+  const pulse = usePulseText();
   const gap = engagementGap(board, operatingDate);
   const leave = board.entries.filter((entry) => entry.kind === "LEAVE");
   return (
@@ -63,9 +64,14 @@ export function OpsAttention({ board, operatingDate }: Props) {
           })}
         </p>
       </div>
-      <PageLink page="capacity-planning" primary>
-        {t("command.review")}
-      </PageLink>
+      <div className="flex flex-wrap gap-2">
+        <PageLink page="operating-model" params={{ view: "inflow" }}>
+          {pulse("operatingModel.registerBatch")}
+        </PageLink>
+        <PageLink page="capacity-planning" primary>
+          {t("command.review")}
+        </PageLink>
+      </div>
     </section>
   );
 }

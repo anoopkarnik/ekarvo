@@ -34,6 +34,7 @@ it("uses the prototype role homes and keeps the full sidebar order", () => {
     "decision-history",
     "data-foundation",
     "workspace-settings",
+    "operating-model",
     "enterprise-dataset",
   ]);
   expect(pulseRolePages.OPS_MANAGER).toEqual([
@@ -43,6 +44,7 @@ it("uses the prototype role homes and keeps the full sidebar order", () => {
     "work-coaching",
     "whole-day-allocations",
     "work-queues",
+    "operating-model",
     "leave-availability",
     "team-performance",
     "quality-coaching",
@@ -112,4 +114,11 @@ it("resolves supported deep links and safe default sections", () => {
   expect(selectedSuite("unknown")).toBe("command");
   expect(selectedAdminSection("imports")).toBe("imports");
   expect(selectedAdminSection(null)).toBe("members");
+});
+
+it("opens operating model configuration only for account leadership and operations managers", () => {
+  expect(resolvePulsePage("COO_EXECUTIVE", "operating-model", null)).toBe("operating-model");
+  expect(resolvePulsePage("OPS_MANAGER", "operating-model", null)).toBe("operating-model");
+  expect(resolvePulsePage("TEAM_LEAD", "operating-model", null)).toBe("team-day-board");
+  expect(resolvePulsePage("OPERATOR", "operating-model", null)).toBe("my-day");
 });

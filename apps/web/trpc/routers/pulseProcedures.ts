@@ -5,6 +5,7 @@ import { enqueue } from "@workspace/jobs/index";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../init";
 import { pulseFrontlineRouter } from "./pulseFrontline";
 import { pulsePlanningRouter } from "./pulsePlanning";
+import { pulseOperatingModelRouter } from "./pulseOperatingModel";
 import { pulseWorkspaceRouter } from "./pulseWorkspace";
 import {
   accountAccess,
@@ -55,6 +56,7 @@ const orgInput = z.object({ organizationId: id });
 export const pulseRouter = createTRPCRouter({
   frontline: pulseFrontlineRouter,
   planning: pulsePlanningRouter,
+  operatingModel: pulseOperatingModelRouter,
   workspace: pulseWorkspaceRouter,
   bootstrap: protectedProcedure.query(async ({ ctx }) => {
     const memberships = await db.member.findMany({
