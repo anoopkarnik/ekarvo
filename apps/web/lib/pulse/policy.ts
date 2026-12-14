@@ -16,12 +16,20 @@ export const PULSE_DUTIES = [
 ] as const;
 export type PulseDuty = (typeof PULSE_DUTIES)[number];
 
+// SQL NULL is reserved for pre-migration grants. Invalid persisted data fails closed.
+export function persistedDuties(value: unknown): PulseDuty[] | undefined {
+  if (value == null) return undefined;
+  if (!Array.isArray(value) || value.length > 1 || value.some((d) => !PULSE_DUTIES.includes(d)))
+    return [];
+  return value as PulseDuty[];
+}
+
 export type AccountGrant = {
   accountId: string;
   role: PulseRole;
   teamIds: string[];
   workerId?: string | null;
-  duties?: readonly PulseDuty[];
+  duties?: PulseDuty[];
 };
 export function visiblePulseAccount(
   account: { archived: boolean; demoTier?: string | null },

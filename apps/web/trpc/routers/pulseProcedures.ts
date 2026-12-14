@@ -17,7 +17,7 @@ import {
 } from "@/lib/pulse/access";
 import { issueInvite, writeGrants } from "@/lib/pulse/membership";
 import { dashboard } from "@/lib/pulse/queries";
-import { visiblePulseAccount } from "@/lib/pulse/policy";
+import { PULSE_DUTIES, persistedDuties, visiblePulseAccount } from "@/lib/pulse/policy";
 import {
   credentialsSchema,
   createStaffUser,
@@ -46,6 +46,9 @@ import {
   reviewOutcome,
   resubmitOutcome,
 } from "@/lib/pulse/outcome-review";
+import { attestFinancialClose, financialCloses, financialCloseVersion } from "@/lib/pulse/financial-attestation";
+import { financialCloseEvidenceSchema } from "@/lib/pulse/financial-close";
+import { financialClaims, freezeFinancialBaseline, recordFinancialObservation, reverseFinancialClaim, verifyFinancialClaim } from "@/lib/pulse/financial-claims";
 const grantsSchema = z
   .array(
     z.object({
@@ -53,6 +56,7 @@ const grantsSchema = z
       role: roleSchema,
       teamIds: z.array(id).max(100).default([]),
       workerId: id.nullish(),
+      duties: z.array(z.enum(PULSE_DUTIES)).max(1).optional(),
     }),
   )
   .max(100);
@@ -61,6 +65,30 @@ export const pulseRouter = createTRPCRouter({
   frontline: pulseFrontlineRouter,
   planning: pulsePlanningRouter,
   workspace: pulseWorkspaceRouter,
+  financialCloses: protectedProcedure
+    .input(z.object({ organizationId: id, accountId: id }))
+    .query(({ ctx, input }) => financialCloses(ctx.session.user.id, input)),
+  financialCloseVersion: protectedProcedure
+    .input(z.object({ organizationId: id, accountId: id, fromDate: financialCloseEvidenceSchema.shape.window.shape.from, throughDate: financialCloseEvidenceSchema.shape.window.shape.through }))
+    .query(({ ctx, input }) => financialCloseVersion(ctx.session.user.id, input)),
+  financialClaims: protectedProcedure
+    .input(z.object({ organizationId: id, id }))
+    .query(({ ctx, input }) => financialClaims(ctx.session.user.id, input)),
+  freezeFinancialBaseline: protectedProcedure
+    .input(z.object({ organizationId: id, id, closeId: id, version: z.number().int().min(0) }))
+    .mutation(({ ctx, input }) => freezeFinancialBaseline(ctx.session.user.id, input)),
+  recordFinancialObservation: protectedProcedure
+    .input(z.object({ organizationId: id, id, closeId: id, version: z.number().int().min(0) }))
+    .mutation(({ ctx, input }) => recordFinancialObservation(ctx.session.user.id, input)),
+  verifyFinancialClaim: protectedProcedure
+    .input(z.object({ organizationId: id, id, version: z.number().int().min(0), rationale: z.string().trim().min(1).max(2000) }))
+    .mutation(({ ctx, input }) => verifyFinancialClaim(ctx.session.user.id, input)),
+  reverseFinancialClaim: protectedProcedure
+    .input(z.object({ organizationId: id, id, targetId: id, version: z.number().int().min(0), rationale: z.string().trim().min(1).max(2000) }))
+    .mutation(({ ctx, input }) => reverseFinancialClaim(ctx.session.user.id, input)),
+  attestFinancialClose: protectedProcedure
+    .input(z.object({ organizationId: id, accountId: id, version: z.number().int().min(0), evidence: financialCloseEvidenceSchema.omit({ controller: true, reportingTimezone: true }) }))
+    .mutation(({ ctx, input }) => attestFinancialClose(ctx.session.user.id, input)),
   bootstrap: protectedProcedure.query(async ({ ctx }) => {
     const memberships = await db.member.findMany({
       where: {
@@ -119,6 +147,7 @@ export const pulseRouter = createTRPCRouter({
           .map((g) => ({
             ...g.account,
             role: g.role,
+            duties: persistedDuties(g.duties),
             teamIds: g.teams.map((t) => t.teamId),
             workerName: g.worker?.name,
           })),

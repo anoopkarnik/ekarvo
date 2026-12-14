@@ -51,6 +51,7 @@ model PulseAccountGrant {
  organizationId String
  accountId String
  role PulseRole
+ duties Json?
  workerId String?
  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
  account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
@@ -74,6 +75,7 @@ model PulseInvitationGrant {
  organizationId String
  accountId String
  role PulseRole
+ duties Json?
  workerId String?
  teamIds String[]
  invitation OrganizationInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
@@ -115,6 +117,8 @@ model ClientAccount {
  records PulseRecord[]
  scenarios PulseScenario[]
  interventions PulseIntervention[]
+ financialCloses PulseFinancialClose[]
+ financialClaims PulseFinancialClaim[]
  imports PulseImportBatch[]
  mappings PulseMapping[]
  @@unique([organizationId, code])
@@ -323,6 +327,8 @@ model PulseIntervention {
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  reservations PulseReservation[]
+ financialClaims PulseFinancialClaim[]
+ @@unique([organizationId, accountId, id])
  @@index([organizationId, accountId, status])
  @@schema("pulse_schema")
 }

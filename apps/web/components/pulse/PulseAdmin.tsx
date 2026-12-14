@@ -12,7 +12,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@/trpc/routers/_app";
 import { templateColumns } from "@/lib/pulse/csv";
 import type { ImportKind } from "@/lib/pulse/schemas";
-import type { AccountGrant, PulseRole } from "@/lib/pulse/policy";
+import { persistedDuties, type AccountGrant, type PulseRole, type PulseDuty } from "@/lib/pulse/policy";
 import {
   Button,
   Field,
@@ -28,10 +28,14 @@ export default function PulseAdmin() {
   const t = usePulseText(),
     router = useRouter();
   const { data, organization: org, error, loading } = usePulseWorkspace();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (org && !org.isItAdmin && !org.suspended && org.accounts.length)
       router.replace("/pulse");
   }, [org, router]);
+  // A cached client query can resolve before hydration of server-rendered loading UI.
+  if (!mounted) return <Notice>{t("loading")}</Notice>;
   if (error) return <Notice error>{error.message}</Notice>;
   if (loading || !data) return <Notice>{t("loading")}</Notice>;
   if (!org?.isItAdmin || org.suspended)
@@ -261,6 +265,12 @@ function Members({
       },
     }),
   );
+  const members = d.members as Array<{
+    id: string;
+    user: { name: string; email: string };
+    bpoAdmin: unknown;
+    pulseGrants: Array<{ accountId: string; role: PulseRole; workerId: string | null; duties: unknown; teams: Array<{ teamId: string }> }>;
+  }>;
   return (
     <div className="space-y-5">
       <Panel title={t("members")}>
@@ -351,7 +361,7 @@ function Members({
                     setGrants(
                       grants.map((v, j) =>
                         i === j
-                          ? { ...v, accountId: e.target.value, teamIds: [], workerId: null }
+                          ? { ...v, accountId: e.target.value, teamIds: [], workerId: null, duties: [] }
                           : v,
                       ),
                     )
@@ -379,6 +389,7 @@ function Members({
                               role: e.target.value as PulseRole,
                               teamIds: [],
                               workerId: null,
+                              duties: [],
                             }
                           : v,
                       ),
@@ -442,6 +453,22 @@ function Members({
               ) : (
                 <div />
               )}
+              {g.role === "COO_EXECUTIVE" && (
+                <Field label={t("specializedDuty")}>
+                  <select
+                    className={selectClass}
+                    value={g.duties === undefined ? "legacy" : (g.duties[0] ?? "none")}
+                    onChange={(e) => setGrants(grants.map((v, j) =>
+                      i === j ? { ...v, duties: e.target.value === "none" ? [] : [e.target.value as PulseDuty] } : v,
+                    ))}
+                  >
+                    {g.duties === undefined && <option value="legacy" disabled>{t("legacyDuty")}</option>}
+                    <option value="none">{t("noSpecializedDuty")}</option>
+                    <option value="OUTCOME_REVIEWER">{t("outcomeReviewerDuty")}</option>
+                    <option value="FINANCE_CONTROLLER">{t("financeControllerDuty")}</option>
+                  </select>
+                </Field>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -463,7 +490,7 @@ function Members({
                 if (next)
                   setGrants([
                     ...grants,
-                    { accountId: next.id, role: "OPS_MANAGER", teamIds: [] },
+                    { accountId: next.id, role: "OPS_MANAGER", teamIds: [], duties: [] },
                   ]);
               }}
             >
@@ -499,7 +526,7 @@ function Members({
         <div className="mt-5">
           <Table
             headers={[t("name"), t("email"), t("role"), t("edit")]}
-            rows={d.members.map((m) => [
+            rows={members.map((m) => [
               m.user.name,
               m.user.email,
               [
@@ -522,6 +549,7 @@ function Members({
                       role: g.role,
                       teamIds: g.teams.map((tm) => tm.teamId),
                       workerId: g.workerId,
+                      duties: persistedDuties(g.duties),
                     })),
                   );
                 }}
@@ -539,7 +567,7 @@ function Members({
             i.email,
             i.bpoAdminInvite
               ? t("itAdmin")
-              : i.pulseGrants.map((g) => t(g.role)).join(", "),
+              : (i.pulseGrants as { role: PulseRole }[]).map((g) => t(g.role)).join(", "),
             !i.bpoAdminInvite && (
               <Button
                 variant="outline"

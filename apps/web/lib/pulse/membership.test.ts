@@ -3,13 +3,13 @@ const db = vi.hoisted(() => ({
   $transaction: vi.fn(),
   user: { findUniqueOrThrow: vi.fn(), findUnique: vi.fn() },
   organizationInvitation: { findUnique: vi.fn(), update: vi.fn() },
-  member: { upsert: vi.fn() },
+  member: { upsert: vi.fn(), findUnique: vi.fn() },
   bpoAdminGrant: { upsert: vi.fn(), findUnique: vi.fn() },
   session: { update: vi.fn() },
   pulseAuditEvent: { create: vi.fn() },
   clientAccount: { findFirst: vi.fn() },
   pulseTeam: { count: vi.fn() },
-  pulseAccountGrant: { deleteMany: vi.fn(), create: vi.fn() },
+  pulseAccountGrant: { deleteMany: vi.fn(), create: vi.fn(), findMany: vi.fn() },
 }));
 vi.mock("@workspace/database/client", () => ({ default: db }));
 vi.mock("@workspace/auth/better-auth/organization", () => ({
@@ -38,8 +38,57 @@ beforeEach(() => {
   db.user.findUnique.mockResolvedValue({ role: "admin", banned: false });
   db.organizationInvitation.findUnique.mockResolvedValue(invitation());
   db.member.upsert.mockResolvedValue({ id: "member" });
+  db.pulseAccountGrant.findMany.mockResolvedValue([]);
 });
 describe("BPO invitation acceptance", () => {
+  it("does not grant a new member legacy reviewer authority by default", async () => {
+    db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
+    db.pulseTeam.count.mockResolvedValue(0);
+    await writeGrants(db as never, "member", "bpo", [
+      { accountId: "client", role: "COO_EXECUTIVE", teamIds: [] },
+    ]);
+    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ duties: [] }),
+    }));
+  });
+  it("rejects conflicting reviewer and controller duties", async () => {
+    db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
+    db.pulseTeam.count.mockResolvedValue(0);
+    await expect(validateGrants(db as never, "bpo", [{
+      accountId: "client", role: "COO_EXECUTIVE", teamIds: [],
+      duties: ["OUTCOME_REVIEWER", "FINANCE_CONTROLLER"],
+    }])).rejects.toThrow(/duties/i);
+  });
+  it("preserves an existing legacy grant without assigning a duty", async () => {
+    db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
+    db.pulseTeam.count.mockResolvedValue(0);
+    db.pulseAccountGrant.findMany.mockResolvedValue([{ accountId: "client", role: "COO_EXECUTIVE", duties: null }]);
+    await writeGrants(db as never, "member", "bpo", [{ accountId: "client", role: "COO_EXECUTIVE", teamIds: [] }]);
+    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({ data: expect.not.objectContaining({ duties: expect.anything() }) });
+  });
+  it("does not turn an explicit grant back into legacy access when duties are omitted", async () => {
+    db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
+    db.pulseTeam.count.mockResolvedValue(0);
+    db.pulseAccountGrant.findMany.mockResolvedValue([{ accountId: "client", role: "COO_EXECUTIVE", duties: [] }]);
+    await writeGrants(db as never, "member", "bpo", [{ accountId: "client", role: "COO_EXECUTIVE", teamIds: [] }]);
+    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({ data: expect.objectContaining({ duties: [] }) });
+  });
+  it("propagates an explicitly assigned duty when an invitation is accepted", async () => {
+    const inv = { ...invitation(), bpoAdminInvite: false, pulseGrants: [{
+      accountId: "client", role: "COO_EXECUTIVE", teamIds: [], duties: ["OUTCOME_REVIEWER"],
+    }] };
+    db.organizationInvitation.findUnique.mockResolvedValue(inv);
+    db.member.findUnique.mockResolvedValue({
+      id: "admin-member", bpoAdmin: { organizationId: "bpo" }, pulseGrants: [],
+      organization: { bpo: { suspended: false } },
+    });
+    db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
+    db.pulseTeam.count.mockResolvedValue(0);
+    await acceptBpoInvitation("u", "session", "invite");
+    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ duties: ["OUTCOME_REVIEWER"] }),
+    });
+  });
   it("rejects operational grants for an IT Admin", async () => {
     db.bpoAdminGrant.findUnique.mockResolvedValue({
       memberId: "member",

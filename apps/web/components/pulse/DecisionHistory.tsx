@@ -5,6 +5,10 @@ import { useLocale } from "next-intl";
 import { useTRPC } from "@/trpc/client";
 import { ActionLedger } from "./decisions";
 import { OutcomeReviewQueue } from "./OutcomeReviewQueue";
+import { FinancialClosePanel } from "./FinancialClosePanel";
+import { FinancialComparisonPanel } from "./FinancialComparisonPanel";
+import { usePulseWorkspace } from "./usePulseWorkspace";
+import { hasFinancials } from "@/lib/pulse/policy";
 import { Notice, Panel, Table } from "./ui";
 import { useFrontlineText } from "./FrontlineActions";
 
@@ -28,6 +32,11 @@ export function DecisionHistory(scope: Scope) {
   const t = useFrontlineText(),
     trpc = useTRPC(),
     locale = useLocale();
+  const { organization } = usePulseWorkspace();
+  const account =
+    organization?.id === scope.organizationId
+      ? organization.accounts.find((item) => item.id === scope.accountId)
+      : undefined;
   const input = {
     organizationId: scope.organizationId,
     accountId: scope.accountId,
@@ -126,6 +135,30 @@ export function DecisionHistory(scope: Scope) {
         accountId={scope.accountId}
         userId={scope.userId}
       />
+      {account && hasFinancials(account.role, account.duties) && (
+        <FinancialClosePanel
+          organizationId={scope.organizationId}
+          accountId={scope.accountId}
+          canAttest={
+            account.role === "COO_EXECUTIVE" &&
+            account.duties?.includes("FINANCE_CONTROLLER") === true
+          }
+        />
+      )}
+      {account && hasFinancials(account.role, account.duties) && (
+        <FinancialComparisonPanel
+          organizationId={scope.organizationId}
+          accountId={scope.accountId}
+          canControl={
+            account.role === "COO_EXECUTIVE" &&
+            account.duties?.includes("FINANCE_CONTROLLER") === true
+          }
+          canReview={
+            account.role === "COO_EXECUTIVE" &&
+            account.duties?.includes("OUTCOME_REVIEWER") === true
+          }
+        />
+      )}
       {leadership && (
         <Panel
           title={t("decisions.outcomeTitle")}

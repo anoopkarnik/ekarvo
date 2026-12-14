@@ -6,9 +6,14 @@ import {
   hasFinancialAttestation,
   redactFinancials,
   overtimeLimit,
+  persistedDuties,
 } from "./policy";
 
 describe("Pulse authorization boundaries", () => {
+  it("fails closed for conflicting or duplicated persisted duties", () => {
+    expect(persistedDuties(["FINANCE_CONTROLLER", "OUTCOME_REVIEWER"])).toEqual([]);
+    expect(persistedDuties(["OUTCOME_REVIEWER", "OUTCOME_REVIEWER"])).toEqual([]);
+  });
   const grants = [
     { accountId: "a", role: "TEAM_LEAD" as const, teamIds: ["t"] },
   ];

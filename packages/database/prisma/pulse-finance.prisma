@@ -1,0 +1,39 @@
+// Immutable, controller-attested copies of source-backed close evidence.
+// A recorded close is an attestation, not an accounting-system posting.
+model PulseFinancialClose {
+ id String @id @default(cuid())
+ organizationId String
+ accountId String
+ account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+ fromDate String
+ throughDate String
+ version Int
+ controllerId String
+ sourceRef String
+ currency String
+ evidence Json
+ evidenceHash String
+ createdAt DateTime @default(now())
+ @@unique([organizationId, accountId, fromDate, throughDate, version])
+ @@index([organizationId, accountId, fromDate, throughDate])
+ @@schema("pulse_schema")
+}
+
+// Financial claims are separate from operational verification and never
+// represent a cash saving merely because an outcome was verified.
+model PulseFinancialClaim {
+ id String @id @default(cuid())
+ organizationId String
+ accountId String
+ account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
+ interventionId String
+ intervention PulseIntervention @relation(fields: [organizationId, accountId, interventionId], references: [organizationId, accountId, id])
+ version Int
+ stage String
+ actorId String
+ detail Json
+ createdAt DateTime @default(now())
+ @@unique([organizationId, accountId, interventionId, version])
+ @@index([organizationId, accountId, interventionId, createdAt])
+ @@schema("pulse_schema")
+}
