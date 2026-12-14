@@ -26,9 +26,9 @@ export function persistedDuties(value: unknown): PulseDuty[] | undefined {
 
 export type DutyGrantRecord = {
   duty: string;
-  effectiveFrom: Date;
-  effectiveUntil?: Date | null;
-  revokedAt?: Date | null;
+  effectiveFrom: Date | string;
+  effectiveUntil?: Date | string | null;
+  revokedAt?: Date | string | null;
 };
 
 /**
@@ -46,8 +46,8 @@ export function resolveGrantDuties(
           .filter(
             (row) =>
               !row.revokedAt &&
-              row.effectiveFrom <= at &&
-              (!row.effectiveUntil || row.effectiveUntil > at),
+              new Date(row.effectiveFrom) <= at &&
+              (!row.effectiveUntil || new Date(row.effectiveUntil) > at),
           )
           .map((row) => row.duty),
       ),

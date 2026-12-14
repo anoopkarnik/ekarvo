@@ -29,6 +29,20 @@ import {
   selectClass,
   usePulseText,
 } from "./ui";
+type AdminMemberGrant = {
+  accountId: string;
+  role: PulseRole;
+  teams: { teamId: string }[];
+  workerId: string | null;
+  duties?: unknown;
+  dutyGrants?: readonly DutyGrantRecord[] | null;
+};
+type AdminMemberRow = {
+  id: string;
+  bpoAdmin: boolean;
+  user: { name: string; email: string };
+  pulseGrants: AdminMemberGrant[];
+};
 type Administration = inferRouterOutputs<AppRouter>["pulse"]["administration"];
 export default function PulseAdmin() {
   const t = usePulseText(),
@@ -271,19 +285,7 @@ function Members({
       },
     }),
   );
-  const members = d.members as Array<{
-    id: string;
-    user: { name: string; email: string };
-    bpoAdmin: unknown;
-    pulseGrants: Array<{
-      accountId: string;
-      role: PulseRole;
-      workerId: string | null;
-      duties: unknown;
-      dutyGrants?: DutyGrantRecord[];
-      teams: Array<{ teamId: string }>;
-    }>;
-  }>;
+  const members = d.members as unknown as AdminMemberRow[];
   return (
     <div className="space-y-5">
       <Panel title={t("members")}>
