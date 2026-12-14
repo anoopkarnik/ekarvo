@@ -1248,7 +1248,7 @@
   },
   "decisions": {
     "eyebrow": "Decidir · recibos e historial de decisiones",
-    "title": "Centro de acciones",
+    "title": "Historial de decisiones",
     "subtitle": "Recibos de decisiones inmutables, comparaciones entre previsión y real e historial de auditoría.",
     "period": "Periodo de informe",
     "periodValue": "{period} · Asia/Kolkata",

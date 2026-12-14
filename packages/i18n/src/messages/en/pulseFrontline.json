@@ -1248,7 +1248,7 @@
   },
   "decisions": {
     "eyebrow": "Decide · decision receipts & history",
-    "title": "Action center",
+    "title": "Decision history",
     "subtitle": "Immutable decision receipts, forecast-vs-actual comparisons and audit history.",
     "period": "Reporting period",
     "periodValue": "{period} · Asia/Kolkata",
