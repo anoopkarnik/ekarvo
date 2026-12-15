@@ -51,13 +51,16 @@ async function signOut(api: APIRequestContext) {
   });
 }
 async function uiLogin(page: Page, email: string) {
-  await page.goto("/sign-in");
+  await page.goto("/sign-in", { waitUntil: "networkidle" });
   await submitLoginForm(page, email);
 }
 async function submitLoginForm(page: Page, email: string) {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL((url) => url.pathname.startsWith("/pulse"), {
+    timeout: 45_000,
+  });
 }
 async function demo() {
   const orgs = await db.organization.findMany({
@@ -431,6 +434,21 @@ test("switching demo accounts in the same tab replaces the previous sidebar", as
   }
 });
 
+const expectedHeadingByTab: Record<string, string> = {
+  Portfolio: "Command center",
+  "Forecast & FTE": "Demand & FTE outlook",
+  "Quality & coverage": "Quality intelligence",
+  "Work redesign": "Human–AI redesign",
+  "Work & coaching": "Work execution & coaching",
+  "Work queues": "Work management",
+  "Leave & availability": "Team requests",
+  "Team performance": "Performance explorer",
+  "Capability radar": "Skills & development",
+  "Skills & readiness": "Skills & development",
+  "Recovery options": "Coverage options",
+  "Assigned work": "My work & coaching",
+};
+
 for (const [email, role] of [
   ["coo@pulse-demo.test", "COO_EXECUTIVE"],
   ["manager1@pulse-demo.test", "OPS_MANAGER"],
@@ -453,29 +471,67 @@ for (const [email, role] of [
         const link = nav.getByRole("link", { name: tab, exact: true });
         await link.click();
         await expect(link).toHaveAttribute("aria-current", "page");
-        await expect(
-          page
-            .getByRole("heading", {
-              name: tab === "Portfolio" ? "Command center" : tab,
-              exact: true,
-            })
-            .first(),
-        ).toBeVisible();
+        if (tab === "Workspace settings") {
+          await expect(
+            page
+              .getByRole("heading", {
+                level: 2,
+                name: "Dataset preset & demo reset",
+                exact: true,
+              })
+              .first(),
+          ).toBeVisible();
+        } else {
+          await expect(
+            page
+              .getByRole("heading", {
+                level: 1,
+                name: expectedHeadingByTab[tab] ?? tab,
+                exact: true,
+              })
+              .first(),
+          ).toBeVisible();
+        }
         await expect(
           page.getByText(
             /cannot read properties|unable to load pulse|cannot find module|unexpected server error/i,
           ),
         ).toHaveCount(0);
+        if (tab === "Portfolio" && role === "COO_EXECUTIVE") {
+          await expect(
+            page.getByRole("combobox", { name: "Portfolio scope" }),
+          ).toBeVisible();
+          await expect(
+            page.getByRole("button", { name: "Export CSV" }),
+          ).toBeEnabled();
+        }
+        if (tab === "Forecast & FTE") {
+          await expect(
+            page.getByRole("combobox", { name: "Forecast version" }),
+          ).toBeVisible();
+          await expect(
+            page.getByRole("button", { name: "Download forecast CSV" }),
+          ).toBeVisible();
+        }
         if (tab === "Operating model" && role === "COO_EXECUTIVE") {
           await page.getByRole("combobox", { name: "Client account" })
             .selectOption({ label: "Meridian Healthcare" });
         }
         const panels: Record<string, string> = pulseParityPanels[role];
-        await expect(
-          page.getByRole("heading", { name: panels[tab], exact: true }).first(),
-          `${role} · ${tab} loaded feature content`,
-        ).toBeVisible();
+        if (tab === "Assigned work" && role === "OPERATOR") {
+          await expect(page.getByText("Remaining / rework")).toBeVisible();
+          await expect(page.getByText("Open coaching")).toBeVisible();
+        } else {
+          await expect(
+            page.getByRole("heading", { name: panels[tab], exact: true }).first(),
+            `${role} · ${tab} loaded feature content`,
+          ).toBeVisible();
+        }
       }
+      await page.reload();
+      await expect(
+        nav.getByRole("link", { name: pulseMenus[role].at(-1)!, exact: true }),
+      ).toHaveAttribute("aria-current", "page");
       expect(errors).toEqual([]);
     } finally {
       await signOut(page.request);
