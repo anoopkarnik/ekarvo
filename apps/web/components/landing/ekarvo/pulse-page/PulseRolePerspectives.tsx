@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type CSSProperties } from "react";
-import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { LayoutGroup, AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -158,34 +158,36 @@ export function PulseRolePerspectives() {
                 />
               ))}
             </div>
-            <motion.div
-              key={perspective.role}
-              className="pulse-role-workspace"
-              initial={reduce ? false : { x: 18, opacity: 0.6 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={
-                reduce
-                  ? { duration: 0 }
-                  : { duration: 0.32, ease: [0.2, 0.8, 0.3, 1] }
-              }
-            >
-              <header>
-                {perspective.workspace}
-                <span>{perspective.role}</span>
-              </header>
-              <div className="pulse-role-measure">
-                <span>{perspective.label}</span>
-                <strong>{perspective.metric}</strong>
-              </div>
-              <dl>
-                {perspective.rows.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </motion.div>
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={perspective.role}
+                className="pulse-role-workspace"
+                initial={reduce ? false : { y: 8, opacity: 0.6 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={
+                  reduce
+                    ? { duration: 0 }
+                    : { duration: 0.32, ease: [0.2, 0.8, 0.3, 1] }
+                }
+              >
+                <header>
+                  {perspective.workspace}
+                  <span>{perspective.role}</span>
+                </header>
+                <div className="pulse-role-measure">
+                  <span>{perspective.label}</span>
+                  <strong>{perspective.metric}</strong>
+                </div>
+                <dl>
+                  {perspective.rows.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </motion.div>
+            </AnimatePresence>
           </div>
         </LayoutGroup>
       </div>

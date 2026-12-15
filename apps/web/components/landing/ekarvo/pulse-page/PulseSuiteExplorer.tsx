@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   CalendarDays,
@@ -372,37 +372,39 @@ export function PulseSuiteExplorer() {
             id={`${instance}-panel`}
             aria-labelledby={`${instance}-${active.id}`}
           >
-            <motion.div
-              key={active.id}
-              initial={reduce ? false : { opacity: 0.55, x: 12 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={
-                reduce
-                  ? { duration: 0 }
-                  : { duration: 0.27, ease: [0.2, 0.8, 0.3, 1] }
-              }
-            >
-              <div className="pulse-suite-intro">
-                <h3>{active.heading}</h3>
-                <p>{active.description}</p>
-              </div>
-              <div aria-live="polite">
-                <SuiteVisual id={active.id} alternate={alternate} />
-              </div>
-              <button
-                type="button"
-                className="pulse-workspace-action"
-                aria-pressed={alternate}
-                onClick={() => setAlternate(!alternate)}
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={active.id}
+                initial={reduce ? false : { opacity: 0.55, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={
+                  reduce
+                    ? { duration: 0 }
+                    : { duration: 0.27, ease: [0.2, 0.8, 0.3, 1] }
+                }
               >
-                {alternate ? active.result : active.action}
-                {alternate ? (
-                  <Check size={16} aria-hidden="true" />
-                ) : (
-                  <ArrowRight size={16} aria-hidden="true" />
-                )}
-              </button>
-            </motion.div>
+                <div className="pulse-suite-intro">
+                  <h3>{active.heading}</h3>
+                  <p>{active.description}</p>
+                </div>
+                <div aria-live="polite">
+                  <SuiteVisual id={active.id} alternate={alternate} />
+                </div>
+                <button
+                  type="button"
+                  className="pulse-workspace-action"
+                  aria-pressed={alternate}
+                  onClick={() => setAlternate(!alternate)}
+                >
+                  {alternate ? active.result : active.action}
+                  {alternate ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <ArrowRight size={16} aria-hidden="true" />
+                  )}
+                </button>
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>
