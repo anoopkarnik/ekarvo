@@ -1,85 +1,4 @@
-// One indexed lattice, five projections. Every particle retains its coordinates
-// (u along a strand, v across strands) while the story changes around it.
-const vertex = `#version 300 es
-precision highp float;
-uniform vec2 size, pointer;
-uniform float phase, clockTime, intro, decision, columns, pixel;
-out vec4 tint;
-const float tau=6.2831853;
-float noise1(float x){return fract(sin(x)*43758.5453);}
-mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-
-vec3 shape(float stage,float u,float v,float w){
- float t=u*tau, a=v*tau;
- if(stage<.5){
-   float twist=2.*t+.23*clockTime;
-   float r=.545+.092*sin(2.*t-.6)+.25*cos(a+twist)+.035*sin(3.*a-twist);
-   vec3 p=vec3(r*cos(t),r*sin(t),.31*sin(a+twist)+.13*cos(3.*t));
-   p.yz=turn(.64)*p.yz;
-   p.xy=turn(.54)*p.xy;
-   return p;
- }
- if(stage<1.5){
-   // Three queues. Separate the last sixth of the work above capacity.
-   float band=floor(v*3.);
-   float row=fract(v*3.);
-   float peak=exp(-pow(abs(u-.62)*6.,2.));
-   return vec3(1.82*(u-.5),.26*(band-1.)+.14*row+.37*peak-.12+.12*sin(t*1.6+row*2.+w)+step(.83333,u)*.19,(row-.5)*.74);
- }
- if(stage<2.5){
-   float gate=step(.5,v)*2.-1.;
-   float radius=.49+.15*cos(a*2.);
-   return vec3(radius*cos(t)*(.63+.37*decision)+gate*(.235+.29*(1.-decision)),radius*sin(t),.21*sin(a*2.)+gate*.12);
- }
- if(stage<3.5){
-   float stream=step(.5,v)*2.-1.;
-   float theta=t*1.55-w*2.+.66*sin(a*2.);
-   vec3 p=vec3((u-.5)*1.92,stream*.36*sin(theta)+.075*cos(a*2.),stream*.38*cos(theta));
-   p.xy=turn(.4)*p.xy;
-   return p;
- }
- float radius=.33+.38*floor(v*5.)/5.+.028*sin(5.*a);
- return vec3(radius*cos(t),radius*sin(t),.27*sin(a*5.));
-}
-
-void main(){
- float id=float(gl_VertexID), seed=noise1(id+.3);
- float v=floor(id/columns)/160.;
- float u=fract((mod(id,columns)+.42*noise1(v*921.))/columns);
- float w=.38*clockTime;
- float base=floor(phase);
- float progress=smoothstep(.1,.9,fract(phase));
- float spread=sin(progress*3.14159);
- float blend=smoothstep(.08,.92,progress+.38*sin(v*tau)*spread);
- vec3 p=mix(shape(base,u,v,w),shape(base+1.,u,v,w),blend);
- float held=(1.-decision)*smoothstep(2.,2.95,phase);
- p=mix(p,shape(2.,u,v,w),held);
- vec3 scatter=vec3(noise1(id+14.),noise1(id+20.),seed)-.5;
- float stray=pow(seed,24.);
- p+=scatter*(.30*spread+2.1*(1.-intro)+stray*.94);
- p.xy+=stray*.06*vec2(sin(w+seed+u*35.),cos(w+v*63.));
- p.xz=turn(pointer.x*.25+.1*sin(w))*p.xz;
- p.yz=turn(-pointer.y*.22)*p.yz;
- vec2 pos=p.xy/(1.-p.z*.30)*mix(.89,.78,smoothstep(0.,1.,phase));
- gl_Position=vec4(pos*min(size.x,size.y)/size,0.,1.);
- float light=.75+.38*sin(11.*v+5.*u+w)+.44*p.z;
- float glint=pow(max(0.,cos(tau*(u*2.-w*.48+v*.22))),18.);
- float amber=mix(smoothstep(.70,.85,v),step(.83333,u),smoothstep(0.,1.,phase));
- amber=mix(amber,1.-decision,smoothstep(1.,2.,phase));
- vec3 hue=mix(mix(vec3(.06,.56,.48),vec3(.63,1.,.71),smoothstep(.1,1.25,light)),vec3(1.,.52,.17),amber);
- float spark=step(.987,seed);
- float strength=(.32+.29*glint+.63*step(.95,fract(v*17.)))*light;
- tint=vec4(hue,max(.035,strength)*(1.-stray*.78)+spark*.26);
- gl_PointSize=pixel*(1.8+.78*seed+.55*p.z+spark*1.7);
-}`;
-const fragment = `#version 300 es
-precision mediump float;
-in vec4 tint;
-out vec4 color;
-void main(){
- float d=length(gl_PointCoord-.5);
- color=vec4(tint.rgb,tint.a*(1.-smoothstep(.16,.5,d)));
-}`;
+import { vertex, fragment } from "./weave";
 
 function makeProgram(gl: WebGL2RenderingContext) {
   const program = gl.createProgram();
@@ -120,6 +39,8 @@ export function mountField(
   let gl: WebGL2RenderingContext | null = null,
     program: WebGLProgram | null = null;
   let staticMode = reduced.matches;
+  let model = false,
+    transfer = 0;
   let painted = false,
     paused = false,
     approved = true,
@@ -149,15 +70,18 @@ export function mountField(
       const top =
         sections[0]!.getBoundingClientRect().top -
         parseFloat(getComputedStyle(root.firstElementChild!).top);
-      const distance = Math.max(0, sections[0]!.offsetTop - top);
-      const end = offsets.findIndex((value) => value > distance);
+      const distance = Math.max(0, -top);
+      const next = offsets.findIndex((value) => value > distance);
+      const height = canvas.clientHeight;
       phase =
-        end < 1
+        next < 1
           ? sections.length - 1
-          : end -
-            1 +
-            (distance - offsets[end - 1]!) /
-              (offsets[end]! - offsets[end - 1]!);
+          : next - Math.min(1, (offsets[next]! - distance) / height);
+      const transition = Math.abs(phase - Math.round(phase));
+      root.style.setProperty(
+        "--annotation",
+        String(Math.max(0, 1 - transition * 4.5)),
+      );
       if (selected !== Math.round(phase)) {
         selected = Math.round(phase);
         onChapter(selected);
@@ -175,8 +99,9 @@ export function mountField(
     x += (tx - x) * ease;
     y += (ty - y) * ease;
     choice += (Number(approved) - choice) * ease;
-    const small = canvas.clientWidth < 560;
-    const columns = small ? 320 : 640;
+    transfer += (Number(model) - transfer) * ease;
+    const small = canvas.clientWidth <= 800;
+    const columns = small ? 80 : 144;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(location("size"), canvas.width, canvas.height);
     gl.uniform2f(location("pointer"), x, y);
@@ -188,14 +113,17 @@ export function mountField(
     );
     gl.uniform1f(location("decision"), choice);
     gl.uniform1f(location("columns"), columns);
-    gl.uniform1f(
-      location("pixel"),
-      Math.max(
-        0.78,
-        Math.min(canvas.width, canvas.height) / (small ? 530 : 785),
-      ),
-    );
-    gl.drawArrays(gl.POINTS, 0, columns * 160);
+    gl.uniform1f(location("pixel"), canvas.width / canvas.clientWidth);
+    gl.uniform1f(location("transfer"), transfer);
+    gl.uniform1i(location("mobile"), Number(small));
+    gl.uniform1i(location("particles"), 0);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (columns + 1) * 2, 144);
+    gl.uniform1i(location("particles"), 1);
+    gl.drawArraysInstanced(gl.POINTS, 0, columns, 144);
+    // A single shuttle picks out the thread being followed.
+    gl.uniform1i(location("shuttle"), 1);
+    gl.drawArrays(gl.POINTS, 0, 1);
+    gl.uniform1i(location("shuttle"), 0);
     if (!painted) {
       painted = true;
       onReady(true);
@@ -265,7 +193,7 @@ export function mountField(
     visible = !!entry?.isIntersecting;
     if (visible) scroll();
   });
-  viewport.observe(canvas);
+  viewport.observe(root);
   root.addEventListener("pointermove", move);
   document.addEventListener("visibilitychange", scroll);
   window.addEventListener("scroll", scroll, { passive: true });
@@ -275,9 +203,10 @@ export function mountField(
   resize();
   initialize();
   return {
-    configure(stop: boolean, approve: boolean) {
+    configure(stop: boolean, approve: boolean, preview: boolean) {
       paused = stop;
       approved = approve;
+      model = preview;
       request();
     },
     dispose() {

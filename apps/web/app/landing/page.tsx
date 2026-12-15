@@ -2,10 +2,10 @@ import LandingPage from "@/blocks/landing/LandingPage";
 import { createSeoMetadata } from "@/lib/seo";
 
 export const metadata = createSeoMetadata({
-  title: "Enterprise operations, moving as one.",
+  title: "Expertise, woven in.",
   siteName: "EKARVO",
   description:
-    "Explore Ekarvo Pulse for operational decisions and Ekarvo Drive for executing approved procedures and verifying results.",
+    "See how Ekarvo Pulse finds gaps in an operating plan and Ekarvo Drive follows approved procedures through to verified results.",
   pathname: "/landing",
 });
 

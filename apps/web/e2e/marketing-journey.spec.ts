@@ -120,7 +120,7 @@ test("reduced motion exposes the complete story and route actions", async ({ pag
   }
 });
 
-test("the service owner's decision governs the mobile result", async ({ page }) => {
+test("the security owner's decision governs mobile access for SR-4082", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/landing");
@@ -129,10 +129,21 @@ test("the service owner's decision governs the mobile result", async ({ page }) 
   await hold.click();
   await expect(hold).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: "See what happens" }).click();
-  await expect(page.locator("#drive h2")).toContainText("stops here");
+  await expect(page.locator("#drive h2")).toContainText("stays on hold");
   await page.getByRole("link", { name: "05 Evidence" }).click();
-  await expect(page.locator("#evidence h2")).toContainText("17:00");
+  await expect(page.locator("#evidence h2")).toContainText("No access granted");
   await page.getByRole("link", { name: "Revisit the decision" }).click();
-  await page.getByRole("button", { name: "Approve extension" }).click();
-  await expect(page.locator("#evidence h2")).toContainText("19:00");
+  await page.getByRole("button", { name: "Approve access" }).click();
+  await expect(page.locator("#evidence h2")).toContainText("Access verified");
+});
+
+test("modeling and undoing a Pulse transfer updates the remaining gap", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/landing");
+  const pulse = page.locator("#pulse");
+  const gap = pulse.locator("output");
+  await pulse.getByRole("button", { name: "Model a transfer" }).click();
+  await expect(gap).toContainText("80");
+  await pulse.getByRole("button", { name: "Undo transfer" }).click();
+  await expect(gap).toContainText("200");
 });
