@@ -150,6 +150,41 @@ export function RecoveryOptions({
                 </div>
               ))}
             </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+              <p>
+                {t("impactBreakdown", {
+                  before:
+                    result.impact.recipientRiskBefore === null
+                      ? t("insufficient")
+                      : format.format(result.impact.recipientRiskBefore),
+                  recovered: format.format(result.impact.recipientRecoveredUnits),
+                  residual:
+                    result.impact.residualRecipientQueueRisk === null
+                      ? t("insufficient")
+                      : format.format(result.impact.residualRecipientQueueRisk),
+                  consumed: format.format(result.impact.donorConsumedUnits),
+                  headroom:
+                    result.impact.donorHeadroomAfter === null
+                      ? t("insufficient")
+                      : format.format(result.impact.donorHeadroomAfter),
+                  donorExposure:
+                    result.impact.donorNewSlaExposure === null
+                      ? t("insufficient")
+                      : format.format(result.impact.donorNewSlaExposure),
+                })}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {t("projectedOnlyNote")}
+              </p>
+            </div>
+            {(result.uncovered.recipient.after ?? 0) === 0 &&
+              result.impact.laterCohortShortfall > 0 && (
+                <Notice error>
+                  {t("residualCohortWarning", {
+                    units: format.format(result.impact.laterCohortShortfall),
+                  })}
+                </Notice>
+              )}
             <Notice>
               {result.selected
                 ? t("candidate", { person: names.get(result.selected)!.name })

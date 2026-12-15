@@ -356,6 +356,41 @@ export function CoverageDecision({
                 </div>
               ))}
             </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+              <p>
+                {t("teamDay.impactBreakdown", {
+                  before:
+                    result.impact.recipientRiskBefore === null
+                      ? recovery("insufficient")
+                      : number.format(result.impact.recipientRiskBefore),
+                  recovered: number.format(result.impact.recipientRecoveredUnits),
+                  residual:
+                    result.impact.residualRecipientQueueRisk === null
+                      ? recovery("insufficient")
+                      : number.format(result.impact.residualRecipientQueueRisk),
+                  consumed: number.format(result.impact.donorConsumedUnits),
+                  headroom:
+                    result.impact.donorHeadroomAfter === null
+                      ? recovery("insufficient")
+                      : number.format(result.impact.donorHeadroomAfter),
+                  donorExposure:
+                    result.impact.donorNewSlaExposure === null
+                      ? recovery("insufficient")
+                      : number.format(result.impact.donorNewSlaExposure),
+                })}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {t("teamDay.projectedOnlyNote")}
+              </p>
+            </div>
+            {(result.uncovered.recipient.after ?? 0) === 0 &&
+              result.impact.laterCohortShortfall > 0 && (
+                <Notice error>
+                  {t("teamDay.residualCohortWarning", {
+                    units: number.format(result.impact.laterCohortShortfall),
+                  })}
+                </Notice>
+              )}
             {result.selected && (
               <Notice
                 error={

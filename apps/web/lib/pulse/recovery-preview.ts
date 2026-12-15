@@ -282,6 +282,55 @@ export function previewCoverage(
       ? Math.max(0, recipientUncovered.before - recipientUncovered.after)
       : (recipientDeltaMinutes / 60) * recipientRate;
 
+  const recipientCohorts = (() => {
+    const cohorts = [...(board.recipient.cohorts ?? [])].sort(
+      (a, b) => a.dueMinute - b.dueMinute,
+    );
+    if (!cohorts.length) return [];
+    let cumDemand = 0;
+    return cohorts.map((cohort) => {
+      cumDemand += cohort.remainingUnits;
+      const minutesBefore = countMinutes(recipientCoverage, cohort.dueMinute);
+      const addedMinutes = selected ? movedBefore(cohort.dueMinute) : 0;
+      const capBefore = (minutesBefore / 60) * board.recipient.rate;
+      const addedCap = (addedMinutes / 60) * recipientRate;
+      const beforeShortfall = Math.max(0, cumDemand - capBefore);
+      const afterShortfall = Math.max(0, cumDemand - (capBefore + addedCap));
+      return {
+        dueAt: cohort.dueAt,
+        dueMinute: cohort.dueMinute,
+        demandUnits: cohort.remainingUnits,
+        cumulativeDemandUnits: cumDemand,
+        beforeShortfall,
+        afterShortfall,
+      };
+    });
+  })();
+  const laterCohortShortfall =
+    recipientCohorts.length > 1
+      ? recipientCohorts
+          .slice(1)
+          .reduce((max, row) => Math.max(max, row.afterShortfall), 0)
+      : 0;
+  const residualRecipientQueueRisk =
+    recipientCohorts.length > 0
+      ? recipientCohorts.reduce(
+          (max, row) => Math.max(max, row.afterShortfall),
+          0,
+        )
+      : recipientUncovered.after;
+  const recipientRiskBefore =
+    recipientCohorts.length > 0
+      ? recipientCohorts.reduce(
+          (max, row) => Math.max(max, row.beforeShortfall),
+          0,
+        )
+      : recipientUncovered.before;
+  const donorNewSlaExposure =
+    donorUncovered.before !== null && donorUncovered.after !== null
+      ? Math.max(0, donorUncovered.after - donorUncovered.before)
+      : null;
+
   return {
     candidates,
     selected: selected?.workerId ?? null,
@@ -289,18 +338,24 @@ export function previewCoverage(
       donor: donorUncovered,
       recipient: recipientUncovered,
     },
+    recipientCohorts,
     impact: {
       movedMinutes: selected ? to - from : 0,
       movedQualifiedRecipientMinutes: recipientDeltaMinutes,
+      recipientRiskBefore,
       recipientRecoveredUnits,
+      residualRecipientQueueRisk,
+      laterCohortShortfall,
       donorConsumedUnits,
       donorHeadroomBefore: donorSpareBefore,
       donorHeadroomAfter:
         donorSpareBefore === null
           ? null
           : Math.max(0, donorSpareBefore - donorConsumedUnits),
+      donorNewSlaExposure,
       donorRate,
       recipientRate,
+      projectionOnly: true as const,
     },
   };
 }

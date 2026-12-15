@@ -44,6 +44,14 @@ export async function readRecoveryBoard(
   );
   if (access.grant.role !== "OPS_MANAGER" && access.grant.role !== "TEAM_LEAD")
     forbidden();
+  const isMeridianFixture =
+    access.bpo.demoDataVersion === pulsePrototype.meta.datasetVersion &&
+    accountId === prototypeAccountId(organizationId, "meridian");
+  const horizonEnd = new Date(
+    Date.parse(`${operatingDate}T00:00:00.000Z`) + 14 * 86_400_000,
+  )
+    .toISOString()
+    .slice(0, 10);
   const board = await getFrontlineBoard(
     actor,
     {
@@ -53,30 +61,28 @@ export async function readRecoveryBoard(
           ? "team-day-board"
           : "whole-day-allocations",
       from: operatingDate,
-      through: operatingDate,
+      through: isMeridianFixture ? operatingDate : horizonEnd,
     },
     client,
     true,
   );
   const sceneId = access.bpo.demoScene;
-  const scene =
-    access.bpo.demoDataVersion === pulsePrototype.meta.datasetVersion &&
-    accountId === prototypeAccountId(organizationId, "meridian")
-      ? pulsePrototype.scenes[
-          sceneId && Object.hasOwn(pulsePrototype.scenes, sceneId)
-            ? (sceneId as keyof typeof pulsePrototype.scenes)
-            : "reset-baseline"
-        ]
-      : null;
+  const scene = isMeridianFixture
+    ? pulsePrototype.scenes[
+        sceneId && Object.hasOwn(pulsePrototype.scenes, sceneId)
+          ? (sceneId as keyof typeof pulsePrototype.scenes)
+          : "reset-baseline"
+      ]
+    : null;
   const fixture = scene?.board.date === operatingDate ? scene : null;
   const workerKey = (key: string) =>
     prototypeWorkerId(organizationId, "meridian", key);
   const queueKey = (key: string) =>
     prototypeQueueId(organizationId, "meridian", key);
 
-  const entries = board.entries.filter(
-    (row) => row.operatingDate === operatingDate,
-  );
+  const entries = fixture
+    ? board.entries.filter((row) => row.operatingDate === operatingDate)
+    : board.entries;
   const scheduled = entries.filter(
     (row) => row.kind === "SHIFT" && row.status === "PUBLISHED",
   );
