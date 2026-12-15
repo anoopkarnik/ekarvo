@@ -258,7 +258,7 @@ describe("Products overview route", () => {
     expect(screen.getByRole("img", { name: "1,120 of 1,200 requests planned" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /^Verify the work/ }));
     expect(screen.getByText("Security review required")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "APIs", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "APIs" }));
     expect(screen.getByText("Policy service · SR-4082")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
     expect(screen.getByText("Before you approve")).toBeVisible();
