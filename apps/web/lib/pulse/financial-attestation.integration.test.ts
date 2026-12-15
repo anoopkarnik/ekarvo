@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type dbType from "@workspace/database/client";
+import { requireDisposablePulseDatabase } from "./disposable-db";
 
 // This test is destructive only to its own synthetic rows, in one local DB.
 const suite =
@@ -8,6 +9,7 @@ const suite =
 let db: typeof dbType;
 let attest: typeof import("./financial-attestation").attestFinancialClose;
 let grantId = "",
+  tempDutyGrantId = "",
   originalDuties: unknown,
   organizationId = "",
   accountId = "",
@@ -16,15 +18,7 @@ const source = `pul66-local-finance-${Date.now()}`;
 
 suite("financial attestation on disposable local database", () => {
   beforeAll(async () => {
-    const url = new URL(process.env.DATABASE_URL || "");
-    if (
-      url.hostname !== "127.0.0.1" ||
-      url.port !== "65439" ||
-      url.pathname !== "/pulse66_migration_test"
-    )
-      throw new Error(
-        "Refusing a database other than the dedicated local PUL-66 migration test database.",
-      );
+    requireDisposablePulseDatabase();
     db = (await import("@workspace/database/client")).default;
     attest = (await import("./financial-attestation")).attestFinancialClose;
     const grant = await db.pulseAccountGrant.findFirstOrThrow({
@@ -40,6 +34,25 @@ suite("financial attestation on disposable local database", () => {
     organizationId = grant.organizationId;
     accountId = grant.accountId;
     userId = grant.member.userId;
+    await db.pulseAccountDutyGrant.updateMany({
+      where: { grantId, revokedAt: null },
+      data: {
+        revokedAt: new Date(),
+        revokedBy: "test-setup",
+        reason: "Temporary reset for financial-attestation integration test",
+      },
+    });
+    const tempDuty = await db.pulseAccountDutyGrant.create({
+      data: {
+        grantId,
+        organizationId,
+        accountId,
+        duty: "FINANCE_CONTROLLER",
+        grantedBy: "test-setup",
+        reason: "Financial attestation test controller",
+      },
+    });
+    tempDutyGrantId = tempDuty.id;
     await db.pulseAccountGrant.update({
       where: { id: grantId },
       data: { duties: ["FINANCE_CONTROLLER"] },
@@ -60,6 +73,11 @@ suite("financial attestation on disposable local database", () => {
       });
       await db.pulseFinancialClose.deleteMany({
         where: { organizationId, accountId, sourceRef: source },
+      });
+    }
+    if (tempDutyGrantId) {
+      await db.pulseAccountDutyGrant.deleteMany({
+        where: { id: tempDutyGrantId },
       });
     }
     if (grantId) {

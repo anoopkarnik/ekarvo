@@ -16,7 +16,13 @@ import {
   requireIt,
   serial,
 } from "@/lib/pulse/access";
-import { issueInvite, writeGrants } from "@/lib/pulse/membership";
+import {
+  dutyReconciliationReport,
+  grantAccountDuty,
+  issueInvite,
+  revokeAccountDuty,
+  writeGrants,
+} from "@/lib/pulse/membership";
 import { dashboard } from "@/lib/pulse/queries";
 import {
   PULSE_DUTIES,
@@ -511,6 +517,7 @@ export const pulseRouter = createTRPCRouter({
         sites,
         workers,
         workTypes,
+        dutyReconciliation,
       ] = await Promise.all([
         db.clientAccount.findMany({
           where: input,
@@ -576,6 +583,7 @@ export const pulseRouter = createTRPCRouter({
           },
         }),
         db.pulseWorkType.findMany({ where: input }),
+        dutyReconciliationReport(db, input.organizationId),
       ]);
       return {
         accounts: accounts.map((account) => ({
@@ -597,6 +605,7 @@ export const pulseRouter = createTRPCRouter({
         sites,
         workers,
         workTypes,
+        dutyReconciliation,
       };
     }),
   client: protectedProcedure
@@ -684,6 +693,46 @@ export const pulseRouter = createTRPCRouter({
           json(input.grants),
         );
         return { success: true };
+      }),
+    ),
+  grantDuty: protectedProcedure
+    .input(
+      orgInput.extend({
+        grantId: id,
+        duty: z.enum(PULSE_DUTIES),
+        effectiveFrom: z.iso.datetime({ offset: true }).optional(),
+        effectiveUntil: z.iso.datetime({ offset: true }).nullish(),
+        reason: z.string().trim().min(1).max(500),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      grantAccountDuty(ctx.session.user.id, {
+        organizationId: input.organizationId,
+        grantId: input.grantId,
+        duty: input.duty,
+        effectiveFrom: input.effectiveFrom
+          ? new Date(input.effectiveFrom)
+          : undefined,
+        effectiveUntil: input.effectiveUntil
+          ? new Date(input.effectiveUntil)
+          : input.effectiveUntil === null
+            ? null
+            : undefined,
+        reason: input.reason,
+      }),
+    ),
+  revokeDuty: protectedProcedure
+    .input(
+      orgInput.extend({
+        dutyGrantId: id,
+        reason: z.string().trim().min(1).max(500),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      revokeAccountDuty(ctx.session.user.id, {
+        organizationId: input.organizationId,
+        dutyGrantId: input.dutyGrantId,
+        reason: input.reason,
       }),
     ),
   revokeInvitation: protectedProcedure

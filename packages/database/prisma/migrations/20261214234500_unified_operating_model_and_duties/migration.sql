@@ -1,11 +1,26 @@
--- CreateEnum
-CREATE TYPE "pulse_schema"."PulseDuty" AS ENUM ('FINANCE_CONTROLLER', 'OUTCOME_REVIEWER');
+-- CreateEnum (idempotent for pre-unified operating-model environments)
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_type t
+        JOIN pg_namespace n ON n.oid = t.typnamespace
+        WHERE n.nspname = 'pulse_schema' AND t.typname = 'PulseDuty'
+    ) THEN
+        CREATE TYPE "pulse_schema"."PulseDuty" AS ENUM ('FINANCE_CONTROLLER', 'OUTCOME_REVIEWER');
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_type t
+        JOIN pg_namespace n ON n.oid = t.typnamespace
+        WHERE n.nspname = 'pulse_schema' AND t.typname = 'PulseOperatingPolicyScope'
+    ) THEN
+        CREATE TYPE "pulse_schema"."PulseOperatingPolicyScope" AS ENUM ('queue', 'archetype', 'account', 'enterprise');
+    END IF;
+END $$;
 
--- CreateEnum
-CREATE TYPE "pulse_schema"."PulseOperatingPolicyScope" AS ENUM ('queue', 'archetype', 'account', 'enterprise');
+ALTER TYPE "pulse_schema"."PulseOperatingPolicyScope" ADD VALUE IF NOT EXISTS 'enterprise';
 
 -- CreateTable
-CREATE TABLE "pulse_schema"."PulseAccountDutyGrant" (
+CREATE TABLE IF NOT EXISTS "pulse_schema"."PulseAccountDutyGrant" (
     "id" TEXT NOT NULL,
     "grantId" TEXT NOT NULL,
     "organizationId" TEXT NOT NULL,
@@ -23,7 +38,7 @@ CREATE TABLE "pulse_schema"."PulseAccountDutyGrant" (
 );
 
 -- CreateTable
-CREATE TABLE "pulse_schema"."PulseOperatingPolicyVersion" (
+CREATE TABLE IF NOT EXISTS "pulse_schema"."PulseOperatingPolicyVersion" (
     "id" TEXT NOT NULL,
     "organizationId" TEXT NOT NULL,
     "accountId" TEXT,
@@ -39,26 +54,43 @@ CREATE TABLE "pulse_schema"."PulseOperatingPolicyVersion" (
     CONSTRAINT "PulseOperatingPolicyVersion_pkey" PRIMARY KEY ("id")
 );
 
--- CreateIndex
-CREATE INDEX "PulseAccountDutyGrant_grantId_duty_effectiveFrom_idx" ON "pulse_schema"."PulseAccountDutyGrant"("grantId", "duty", "effectiveFrom");
+ALTER TABLE "pulse_schema"."PulseOperatingPolicyVersion" ALTER COLUMN "accountId" DROP NOT NULL;
+ALTER TABLE "pulse_schema"."PulseOperatingPolicyVersion" ADD COLUMN IF NOT EXISTS "policyKind" TEXT NOT NULL DEFAULT 'deadline';
 
 -- CreateIndex
-CREATE INDEX "PulseAccountDutyGrant_organizationId_accountId_duty_idx" ON "pulse_schema"."PulseAccountDutyGrant"("organizationId", "accountId", "duty");
+CREATE INDEX IF NOT EXISTS "PulseAccountDutyGrant_grantId_duty_effectiveFrom_idx" ON "pulse_schema"."PulseAccountDutyGrant"("grantId", "duty", "effectiveFrom");
 
 -- CreateIndex
-CREATE INDEX "PulseOperatingPolicyVersion_organizationId_accountId_policy_idx" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "accountId", "policyKind", "effectiveAt");
+CREATE INDEX IF NOT EXISTS "PulseAccountDutyGrant_organizationId_accountId_duty_idx" ON "pulse_schema"."PulseAccountDutyGrant"("organizationId", "accountId", "duty");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "PulseOperatingPolicyVersion_organizationId_scope_scopeKey_key" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "scope", "scopeKey", "policyKind", "effectiveAt");
+CREATE INDEX IF NOT EXISTS "PulseOperatingPolicyVersion_organizationId_accountId_policy_idx" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "accountId", "policyKind", "effectiveAt");
+
+DROP INDEX IF EXISTS "pulse_schema"."PulseOperatingPolicyVersion_organizationId_accountId_scope__key";
+DROP INDEX IF EXISTS "pulse_schema"."PulseOperatingPolicyVersion_organizationId_scope_scopeKey_key";
+
+-- CreateIndex
+CREATE UNIQUE INDEX IF NOT EXISTS "PulseOperatingPolicyVersion_organizationId_scope_scopeKey_p_key" ON "pulse_schema"."PulseOperatingPolicyVersion"("organizationId", "scope", "scopeKey", "policyKind", "effectiveAt");
 
 -- AddForeignKey
-ALTER TABLE "pulse_schema"."PulseAccountDutyGrant" ADD CONSTRAINT "PulseAccountDutyGrant_grantId_fkey" FOREIGN KEY ("grantId") REFERENCES "pulse_schema"."PulseAccountGrant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pulse_schema"."PulseOperatingPolicyVersion" ADD CONSTRAINT "PulseOperatingPolicyVersion_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "pulse_schema"."BpoProfile"("organizationId") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pulse_schema"."PulseOperatingPolicyVersion" ADD CONSTRAINT "PulseOperatingPolicyVersion_organizationId_accountId_fkey" FOREIGN KEY ("organizationId", "accountId") REFERENCES "pulse_schema"."ClientAccount"("organizationId", "id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'PulseAccountDutyGrant_grantId_fkey'
+    ) THEN
+        ALTER TABLE "pulse_schema"."PulseAccountDutyGrant" ADD CONSTRAINT "PulseAccountDutyGrant_grantId_fkey" FOREIGN KEY ("grantId") REFERENCES "pulse_schema"."PulseAccountGrant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'PulseOperatingPolicyVersion_organizationId_fkey'
+    ) THEN
+        ALTER TABLE "pulse_schema"."PulseOperatingPolicyVersion" ADD CONSTRAINT "PulseOperatingPolicyVersion_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "pulse_schema"."BpoProfile"("organizationId") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'PulseOperatingPolicyVersion_organizationId_accountId_fkey'
+    ) THEN
+        ALTER TABLE "pulse_schema"."PulseOperatingPolicyVersion" ADD CONSTRAINT "PulseOperatingPolicyVersion_organizationId_accountId_fkey" FOREIGN KEY ("organizationId", "accountId") REFERENCES "pulse_schema"."ClientAccount"("organizationId", "id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
 
 -- Backfill explicit non-null, single-duty JSON grants without elevating NULL legacy grants.
 INSERT INTO "pulse_schema"."PulseAccountDutyGrant" (
@@ -91,4 +123,5 @@ CROSS JOIN LATERAL jsonb_array_elements_text(
     END
 ) AS d("duty")
 WHERE g."role" = 'COO_EXECUTIVE'
-  AND d."duty" IN ('FINANCE_CONTROLLER', 'OUTCOME_REVIEWER');
+  AND d."duty" IN ('FINANCE_CONTROLLER', 'OUTCOME_REVIEWER')
+ON CONFLICT ("id") DO NOTHING;

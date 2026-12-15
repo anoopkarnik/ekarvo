@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type dbType from "@workspace/database/client";
+import { requireDisposablePulseDatabase } from "./disposable-db";
 
 // Notifications are intentionally isolated; the database and workflow are real.
 vi.mock("./notifications", () => ({ notifyActionOwner: vi.fn() }));
@@ -15,7 +16,10 @@ let orgId = "",
   scenarioId = "";
 let ownerId = "",
   reviewerId = "",
-  approverId = "";
+  approverId = "",
+  reviewerGrantId = "",
+  tempDutyGrantId = "";
+let oldReviewerDuties: unknown = null;
 const source = `pul66-integration-${Date.now()}`;
 const start = new Date("2020-01-08T00:00:00Z");
 const end = new Date("2020-01-15T00:00:00Z");
@@ -31,15 +35,7 @@ const baseline = {
 
 suite("outcome review on a disposable local database", () => {
   beforeAll(async () => {
-    const url = new URL(process.env.DATABASE_URL || "");
-    if (
-      url.hostname !== "127.0.0.1" ||
-      url.port !== "65439" ||
-      url.pathname !== "/pulse66_test"
-    )
-      throw new Error(
-        "Refusing a database other than the dedicated local PUL-66 test database.",
-      );
+    requireDisposablePulseDatabase();
     db = (await import("@workspace/database/client")).default;
     review = await import("./outcome-review");
     const owner = await db.pulseAccountGrant.findFirstOrThrow({
@@ -62,6 +58,31 @@ suite("outcome review on a disposable local database", () => {
       include: { member: true },
     });
     reviewerId = reviewer.member.userId;
+    reviewerGrantId = reviewer.id;
+    oldReviewerDuties = reviewer.duties;
+    await db.pulseAccountDutyGrant.updateMany({
+      where: { grantId: reviewerGrantId, revokedAt: null },
+      data: {
+        revokedAt: new Date(),
+        revokedBy: "test-setup",
+        reason: "Temporary reset for outcome-review integration test",
+      },
+    });
+    const tempDuty = await db.pulseAccountDutyGrant.create({
+      data: {
+        grantId: reviewerGrantId,
+        organizationId: orgId,
+        accountId,
+        duty: "OUTCOME_REVIEWER",
+        grantedBy: "test-setup",
+        reason: "Outcome-review integration test reviewer",
+      },
+    });
+    tempDutyGrantId = tempDuty.id;
+    await db.pulseAccountGrant.update({
+      where: { id: reviewerGrantId },
+      data: { duties: ["OUTCOME_REVIEWER"] },
+    });
     const approver = await db.pulseAccountGrant.findFirstOrThrow({
       where: {
         organizationId: orgId,
@@ -165,6 +186,23 @@ suite("outcome review on a disposable local database", () => {
       await db.pulseRecord.deleteMany({
         where: { organizationId: orgId, accountId, source },
       });
+    if (tempDutyGrantId) {
+      await db.pulseAccountDutyGrant.deleteMany({
+        where: { id: tempDutyGrantId },
+      });
+    }
+    if (reviewerGrantId) {
+      const { Prisma } = await import("@workspace/database/prisma");
+      await db.pulseAccountGrant.update({
+        where: { id: reviewerGrantId },
+        data: {
+          duties:
+            oldReviewerDuties === null
+              ? Prisma.DbNull
+              : (oldReviewerDuties as string[]),
+        },
+      });
+    }
     await db.$disconnect();
   });
   it("persists return, resubmission, insufficient evidence and independent verification without changing the baseline", async () => {

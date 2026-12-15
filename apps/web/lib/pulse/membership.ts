@@ -10,7 +10,13 @@ import {
   assertPlatformAdmin,
   type Tx,
 } from "./access";
-import { persistedDuties, resolveGrantDuties, type AccountGrant } from "./policy";
+import {
+  PULSE_DUTIES,
+  persistedDuties,
+  resolveGrantDuties,
+  type AccountGrant,
+  type PulseDuty,
+} from "./policy";
 export async function validateGrants(
   tx: Tx,
   organizationId: string,
@@ -90,19 +96,93 @@ export async function writeGrants(
     });
   await validateGrants(tx, organizationId, grants, memberId);
   const existing = await tx.pulseAccountGrant.findMany({
-    where: { memberId, organizationId },
-    select: { accountId: true, role: true, duties: true },
-  });
-  await tx.pulseAccountGrant.deleteMany({
     where: { memberId, organizationId, account: { archived: false } },
+    include: {
+      dutyGrants: { where: { revokedAt: null }, orderBy: { effectiveFrom: "desc" } },
+    },
   });
   const now = new Date();
+  const nextAccountIds = new Set(grants.map((g) => g.accountId));
+
+  // Audit and remove grants no longer assigned to non-archived accounts.
+  for (const prev of existing) {
+    if (nextAccountIds.has(prev.accountId)) continue;
+    for (const activeDuty of prev.dutyGrants) {
+      await audit(tx, organizationId, actorId, "DUTY_REVOKED", activeDuty.id, {
+        grantId: prev.id,
+        accountId: prev.accountId,
+        duty: activeDuty.duty,
+        reason: "Account assignment removed",
+      });
+    }
+    await tx.pulseAccountGrant.delete({ where: { id: prev.id } });
+  }
+
   for (const g of grants) {
     const previous = existing.find((item) => item.accountId === g.accountId);
     const duties =
       g.duties ??
       (previous?.role === g.role ? resolveGrantDuties(previous, now) : []);
-    await tx.pulseAccountGrant.create({
+    if (previous) {
+      await tx.pulseTeamGrant.deleteMany({ where: { grantId: previous.id } });
+      await tx.pulseAccountGrant.update({
+        where: { id: previous.id },
+        data: {
+          role: g.role,
+          duties: [...duties],
+          workerId: g.workerId ?? null,
+          teams: { create: g.teamIds.map((teamId) => ({ teamId })) },
+        },
+      });
+      const targetDuties =
+        g.role === "COO_EXECUTIVE" ? new Set<PulseDuty>(duties) : new Set<PulseDuty>();
+      const prevDutyGrants = previous.dutyGrants ?? [];
+      for (const activeDuty of prevDutyGrants) {
+        if (!targetDuties.has(activeDuty.duty as PulseDuty)) {
+          await tx.pulseAccountDutyGrant.update({
+            where: { id: activeDuty.id },
+            data: {
+              revokedAt: now,
+              revokedBy: actorId,
+              reason: "Updated via account assignment",
+            },
+          });
+          await audit(tx, organizationId, actorId, "DUTY_REVOKED", activeDuty.id, {
+            grantId: previous.id,
+            accountId: g.accountId,
+            duty: activeDuty.duty,
+            reason: "Updated via account assignment",
+          });
+        }
+      }
+      const existingActiveSet = new Set(
+        prevDutyGrants.map((row) => row.duty as PulseDuty),
+      );
+      for (const duty of targetDuties) {
+        if (!existingActiveSet.has(duty)) {
+          const createdDuty = await tx.pulseAccountDutyGrant.create({
+            data: {
+              grantId: previous.id,
+              organizationId,
+              accountId: g.accountId,
+              duty,
+              effectiveFrom: now,
+              grantedBy: actorId,
+              reason: "Explicit account duty assignment",
+            },
+          });
+          await audit(tx, organizationId, actorId, "DUTY_GRANTED", createdDuty.id, {
+            grantId: previous.id,
+            accountId: g.accountId,
+            duty,
+            effectiveFrom: now.toISOString(),
+          });
+        }
+      }
+      continue;
+    }
+
+    const createdGrant = await tx.pulseAccountGrant.create({
       data: {
         memberId,
         organizationId,
@@ -126,8 +206,292 @@ export async function writeGrants(
             }
           : {}),
       },
+      include: { dutyGrants: true },
     });
+    for (const dutyRow of createdGrant?.dutyGrants ?? []) {
+      await audit(tx, organizationId, actorId, "DUTY_GRANTED", dutyRow.id, {
+        grantId: createdGrant.id,
+        accountId: g.accountId,
+        duty: dutyRow.duty,
+        effectiveFrom: now.toISOString(),
+      });
+    }
   }
+}
+
+export type DutyReconciliationStatus =
+  | "EXPLICIT_ACTIVE"
+  | "LEGACY_NULL_DENIED"
+  | "AMBIGUOUS_DENIED"
+  | "EXPIRED_OR_REVOKED_DENIED"
+  | "NONE_ASSIGNED";
+
+export async function dutyReconciliationReport(tx: Tx, organizationId: string) {
+  const now = new Date();
+  const [grants, closes, reviewAudits] = await Promise.all([
+    tx.pulseAccountGrant.findMany({
+      where: {
+        organizationId,
+        role: "COO_EXECUTIVE",
+        account: { archived: false },
+      },
+      include: {
+        member: {
+          include: { user: { select: { id: true, name: true, email: true } } },
+        },
+        account: { select: { id: true, name: true } },
+        dutyGrants: { orderBy: { createdAt: "desc" } },
+      },
+      orderBy: [{ accountId: "asc" }, { id: "asc" }],
+    }),
+    tx.pulseFinancialClose.findMany({
+      where: { organizationId },
+      select: { accountId: true, controllerId: true },
+    }),
+    tx.pulseAuditEvent.findMany({
+      where: {
+        organizationId,
+        action: {
+          in: [
+            "CLOSE_ATTESTED",
+            "FINANCIAL_CLAIM_VERIFIED",
+            "OUTCOME_VERIFIED",
+            "OUTCOME_RETURNED",
+            "OUTCOME_INSUFFICIENT",
+          ],
+        },
+      },
+      select: { accountId: true, actorId: true, action: true },
+    }),
+  ]);
+
+  return grants.map((g) => {
+    const activeRows = g.dutyGrants.filter(
+      (row) =>
+        !row.revokedAt &&
+        row.effectiveFrom <= now &&
+        (!row.effectiveUntil || row.effectiveUntil > now),
+    );
+    const activeDuty = resolveGrantDuties(g, now)[0] ?? null;
+    const rawArray = Array.isArray(g.duties) ? g.duties : null;
+    const invalidJson =
+      rawArray !== null &&
+      (rawArray.length > 1 ||
+        rawArray.some((d) => !PULSE_DUTIES.includes(d as PulseDuty)));
+    let status: DutyReconciliationStatus;
+    if (activeRows.length > 1 || invalidJson) {
+      status = "AMBIGUOUS_DENIED";
+    } else if (activeDuty) {
+      status = "EXPLICIT_ACTIVE";
+    } else if (g.dutyGrants.length > 0 && g.duties === null) {
+      status = "EXPIRED_OR_REVOKED_DENIED";
+    } else if (g.dutyGrants.length > 0) {
+      status = "EXPIRED_OR_REVOKED_DENIED";
+    } else if (g.duties === null) {
+      status = "LEGACY_NULL_DENIED";
+    } else {
+      status = "NONE_ASSIGNED";
+    }
+
+    const userId = g.member.user.id;
+    const closesCount = closes.filter(
+      (c) => c.accountId === g.accountId && c.controllerId === userId,
+    ).length;
+    const userAudits = reviewAudits.filter(
+      (a) => a.actorId === userId && a.accountId === g.accountId,
+    );
+    const financeAudits = userAudits.filter(
+      (a) =>
+        a.action === "CLOSE_ATTESTED" || a.action === "FINANCIAL_CLAIM_VERIFIED",
+    ).length;
+    const outcomeAudits = userAudits.filter((a) =>
+      a.action.startsWith("OUTCOME_"),
+    ).length;
+
+    let suggestedDuty: PulseDuty | null = null;
+    if (financeAudits > 0 || closesCount > 0) {
+      if (outcomeAudits === 0) suggestedDuty = "FINANCE_CONTROLLER";
+    } else if (outcomeAudits > 0) {
+      suggestedDuty = "OUTCOME_REVIEWER";
+    }
+    const activeGrant = activeRows.length === 1 ? activeRows[0]! : null;
+    return {
+      grantId: g.id,
+      memberId: g.memberId,
+      userId,
+      userName: g.member.user.name,
+      userEmail: g.member.user.email,
+      accountId: g.accountId,
+      accountName: g.account.name,
+      status,
+      failClosed: activeDuty === null,
+      activeDuty,
+      activeDutyGrant: activeGrant
+        ? {
+            id: activeGrant.id,
+            duty: activeGrant.duty,
+            effectiveFrom: activeGrant.effectiveFrom.toISOString(),
+            effectiveUntil: activeGrant.effectiveUntil?.toISOString() ?? null,
+            grantedBy: activeGrant.grantedBy,
+            reason: activeGrant.reason,
+          }
+        : null,
+      historicalEvidence: {
+        closesCount,
+        financeAudits,
+        outcomeAudits,
+        suggestedDuty,
+        ambiguousConflict:
+          (financeAudits > 0 || closesCount > 0) && outcomeAudits > 0,
+      },
+    };
+  });
+}
+
+export async function grantAccountDuty(
+  actorId: string,
+  input: {
+    organizationId: string;
+    grantId: string;
+    duty: PulseDuty;
+    effectiveFrom?: Date;
+    effectiveUntil?: Date | null;
+    reason: string;
+  },
+) {
+  return serial(async (tx) => {
+    await requireIt(actorId, input.organizationId, tx);
+    const grant = await tx.pulseAccountGrant.findFirst({
+      where: {
+        id: input.grantId,
+        organizationId: input.organizationId,
+        account: { archived: false },
+      },
+      include: {
+        dutyGrants: { where: { revokedAt: null } },
+      },
+    });
+    if (!grant || grant.role !== "COO_EXECUTIVE") {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Duty grants require an active leadership account grant.",
+      });
+    }
+    const effectiveFrom = input.effectiveFrom ?? new Date();
+    const effectiveUntil = input.effectiveUntil ?? null;
+    if (effectiveUntil && effectiveUntil <= effectiveFrom) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Duty expiration must be after effective start time.",
+      });
+    }
+    const now = new Date();
+    // Enforce separation of duties: revoke any existing non-revoked duty on this grant first.
+    for (const prev of grant.dutyGrants) {
+      await tx.pulseAccountDutyGrant.update({
+        where: { id: prev.id },
+        data: {
+          revokedAt: now,
+          revokedBy: actorId,
+          reason: `Superseded by ${input.duty}: ${input.reason}`,
+        },
+      });
+      await audit(tx, input.organizationId, actorId, "DUTY_REVOKED", prev.id, {
+        grantId: grant.id,
+        accountId: grant.accountId,
+        duty: prev.duty,
+        reason: `Superseded by ${input.duty}`,
+      });
+    }
+    const created = await tx.pulseAccountDutyGrant.create({
+      data: {
+        grantId: grant.id,
+        organizationId: input.organizationId,
+        accountId: grant.accountId,
+        duty: input.duty,
+        effectiveFrom,
+        effectiveUntil,
+        grantedBy: actorId,
+        reason: input.reason,
+      },
+    });
+    const activeNow =
+      effectiveFrom <= now && (!effectiveUntil || effectiveUntil > now);
+    await tx.pulseAccountGrant.update({
+      where: { id: grant.id },
+      data: { duties: activeNow ? [input.duty] : [] },
+    });
+    await audit(tx, input.organizationId, actorId, "DUTY_GRANTED", created.id, {
+      grantId: grant.id,
+      accountId: grant.accountId,
+      duty: input.duty,
+      effectiveFrom: effectiveFrom.toISOString(),
+      effectiveUntil: effectiveUntil?.toISOString() ?? null,
+      reason: input.reason,
+    });
+    return {
+      id: created.id,
+      duty: created.duty,
+      effectiveFrom: created.effectiveFrom.toISOString(),
+      effectiveUntil: created.effectiveUntil?.toISOString() ?? null,
+    };
+  });
+}
+
+export async function revokeAccountDuty(
+  actorId: string,
+  input: {
+    organizationId: string;
+    dutyGrantId: string;
+    reason: string;
+  },
+) {
+  return serial(async (tx) => {
+    await requireIt(actorId, input.organizationId, tx);
+    const existing = await tx.pulseAccountDutyGrant.findFirst({
+      where: {
+        id: input.dutyGrantId,
+        organizationId: input.organizationId,
+        revokedAt: null,
+      },
+    });
+    if (!existing) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Active duty grant not found.",
+      });
+    }
+    const now = new Date();
+    await tx.pulseAccountDutyGrant.update({
+      where: { id: existing.id },
+      data: {
+        revokedAt: now,
+        revokedBy: actorId,
+        reason: input.reason,
+      },
+    });
+    const remaining = await tx.pulseAccountDutyGrant.findMany({
+      where: {
+        grantId: existing.grantId,
+        revokedAt: null,
+        effectiveFrom: { lte: now },
+        OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+      },
+    });
+    const mirror =
+      remaining.length === 1 ? [remaining[0]!.duty] : ([] as PulseDuty[]);
+    await tx.pulseAccountGrant.update({
+      where: { id: existing.grantId },
+      data: { duties: mirror },
+    });
+    await audit(tx, input.organizationId, actorId, "DUTY_REVOKED", existing.id, {
+      grantId: existing.grantId,
+      accountId: existing.accountId,
+      duty: existing.duty,
+      reason: input.reason,
+    });
+    return { success: true };
+  });
 }
 export async function issueInvite(
   actorId: string,

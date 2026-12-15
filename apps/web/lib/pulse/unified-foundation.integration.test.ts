@@ -19,7 +19,13 @@ import {
   verifyFinancialClaim,
 } from "./financial-claims";
 import { outcomeReviewDetails, reviewOutcome } from "./outcome-review";
-import { writeGrants } from "./membership";
+import {
+  dutyReconciliationReport,
+  grantAccountDuty,
+  revokeAccountDuty,
+  writeGrants,
+} from "./membership";
+import { requireDisposablePulseDatabase } from "./disposable-db";
 import { serial } from "./access";
 
 vi.mock("./notifications", () => ({ notifyActionOwner: vi.fn() }));
@@ -47,13 +53,7 @@ describe.skipIf(!enabled)("Unified Foundation Golden Vertical Slice & Edge Cases
   const createdUsers: string[] = [];
 
   beforeAll(async () => {
-    const database = new URL(process.env.DATABASE_URL ?? "");
-    if (
-      !["localhost", "127.0.0.1"].includes(database.hostname) ||
-      !database.pathname.startsWith("/pulse_unified_")
-    ) {
-      throw new Error("Use a disposable local pulse_unified_ database.");
-    }
+    requireDisposablePulseDatabase();
 
     const suffix = randomUUID().slice(0, 8);
     const makeUser = async (tag: string) => {
@@ -912,5 +912,177 @@ describe.skipIf(!enabled)("Unified Foundation Golden Vertical Slice & Edge Cases
     expect(verifiedClaim.version).toBe(3);
 
     void windowStart;
+  }, 60_000);
+
+  it("reconciles legacy NULL and ambiguous grants fail-closed, recovers via IT Admin, and preserves revocation history", async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const itAdminUserId = `u-it-${suffix}`;
+    const legacyUserId = `u-leg-${suffix}`;
+    const ambiguousUserId = `u-amb-${suffix}`;
+    createdUsers.push(itAdminUserId, legacyUserId, ambiguousUserId);
+
+    await db.user.createMany({
+      data: [
+        {
+          id: itAdminUserId,
+          name: `IT Admin ${suffix}`,
+          email: `it-${suffix}@unified.test`,
+          emailVerified: true,
+          role: "user",
+        },
+        {
+          id: legacyUserId,
+          name: `Legacy Exec ${suffix}`,
+          email: `legacy-${suffix}@unified.test`,
+          emailVerified: true,
+          role: "user",
+        },
+        {
+          id: ambiguousUserId,
+          name: `Ambiguous Exec ${suffix}`,
+          email: `ambig-${suffix}@unified.test`,
+          emailVerified: true,
+          role: "user",
+        },
+      ],
+    });
+
+    const itMember = await db.member.create({
+      data: { organizationId: orgId, userId: itAdminUserId, role: "member" },
+    });
+    await db.bpoAdminGrant.create({
+      data: { organizationId: orgId, memberId: itMember.id },
+    });
+    const legacyMember = await db.member.create({
+      data: { organizationId: orgId, userId: legacyUserId, role: "member" },
+    });
+    const ambiguousMember = await db.member.create({
+      data: { organizationId: orgId, userId: ambiguousUserId, role: "member" },
+    });
+
+    // Simulate pre-migration DB rows: legacy NULL duties & ambiguous dual-duty array
+    const legacyGrant = await db.pulseAccountGrant.create({
+      data: {
+        organizationId: orgId,
+        accountId: emptyAccountId,
+        memberId: legacyMember.id,
+        role: "COO_EXECUTIVE",
+      },
+    });
+    const ambiguousGrant = await db.pulseAccountGrant.create({
+      data: {
+        organizationId: orgId,
+        accountId: emptyAccountId,
+        memberId: ambiguousMember.id,
+        role: "COO_EXECUTIVE",
+        duties: ["FINANCE_CONTROLLER", "OUTCOME_REVIEWER"],
+      },
+    });
+
+    // Historical close record pointing to legacyUserId creates evidence hint without escalating access
+    await db.pulseFinancialClose.create({
+      data: {
+        organizationId: orgId,
+        accountId: emptyAccountId,
+        fromDate: "2024-01-01",
+        throughDate: "2024-01-07",
+        version: 1,
+        controllerId: legacyUserId,
+        sourceRef: `legacy-evidence-${suffix}`,
+        currency: "USD",
+        evidence: {},
+        evidenceHash: `hash-${suffix}`,
+      },
+    });
+
+    const initialReport = await serial((tx) =>
+      dutyReconciliationReport(tx, orgId),
+    );
+    const legacyRow = initialReport.find((r) => r.grantId === legacyGrant.id);
+    const ambigRow = initialReport.find((r) => r.grantId === ambiguousGrant.id);
+    expect(legacyRow).toMatchObject({
+      status: "LEGACY_NULL_DENIED",
+      failClosed: true,
+      activeDuty: null,
+    });
+    expect(legacyRow?.historicalEvidence.closesCount).toBe(1);
+    expect(legacyRow?.historicalEvidence.suggestedDuty).toBe(
+      "FINANCE_CONTROLLER",
+    );
+    expect(ambigRow).toMatchObject({
+      status: "AMBIGUOUS_DENIED",
+      failClosed: true,
+      activeDuty: null,
+    });
+
+    // IT Admin recovers explicit duty grant for legacyUserId; verify fail-closed before grant & allowed after
+    await expect(
+      attestFinancialClose(legacyUserId, {
+        organizationId: orgId,
+        accountId: emptyAccountId,
+        version: 0,
+        evidence: {
+          currency: "USD",
+          minorUnitExponent: 2,
+          complete: true,
+          source: `pre-recovery-${suffix}`,
+          closedAt: "2025-02-01T00:00:00Z",
+          window: { from: "2025-01-01", through: "2025-01-07" },
+          scopes: [{ accountId: emptyAccountId, teamId: null }],
+          rows: [
+            {
+              id: `inv-${suffix}`,
+              sourceRef: `inv-${suffix}`,
+              kind: "INVOICE",
+              status: "POSTED",
+              accountId: emptyAccountId,
+              teamId: null,
+              date: "2025-01-01",
+              amountMinor: 1000,
+              currency: "USD",
+              creditTreatment: "SEPARATE",
+            },
+          ],
+        },
+      }),
+    ).rejects.toThrow(/attestation/i);
+
+    const recovered = await grantAccountDuty(itAdminUserId, {
+      organizationId: orgId,
+      grantId: legacyGrant.id,
+      duty: "FINANCE_CONTROLLER",
+      reason: "Verified legacy controller close history",
+    });
+
+    const afterRecovery = await serial((tx) =>
+      dutyReconciliationReport(tx, orgId),
+    );
+    expect(
+      afterRecovery.find((r) => r.grantId === legacyGrant.id),
+    ).toMatchObject({
+      status: "EXPLICIT_ACTIVE",
+      failClosed: false,
+      activeDuty: "FINANCE_CONTROLLER",
+    });
+
+    // Revoking preserves historical PulseAccountDutyGrant row and emits DUTY_REVOKED audit
+    await revokeAccountDuty(itAdminUserId, {
+      organizationId: orgId,
+      dutyGrantId: recovered.id,
+      reason: "End of close coverage",
+    });
+    const revokedRow = await db.pulseAccountDutyGrant.findUniqueOrThrow({
+      where: { id: recovered.id },
+    });
+    expect(revokedRow.revokedBy).toBe(itAdminUserId);
+    expect(revokedRow.revokedAt).not.toBeNull();
+    const audits = await db.pulseAuditEvent.findMany({
+      where: { organizationId: orgId, entityId: recovered.id },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(audits.map((a) => a.action)).toEqual([
+      "DUTY_GRANTED",
+      "DUTY_REVOKED",
+    ]);
   }, 60_000);
 });

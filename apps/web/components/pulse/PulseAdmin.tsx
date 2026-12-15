@@ -43,6 +43,30 @@ type AdminMemberRow = {
   user: { name: string; email: string };
   pulseGrants: AdminMemberGrant[];
 };
+type DutyReconciliationRow = {
+  grantId: string;
+  userName: string;
+  userEmail: string;
+  accountName: string;
+  status: string;
+  failClosed: boolean;
+  activeDuty: PulseDuty | null;
+  activeDutyGrant: {
+    id: string;
+    duty: PulseDuty;
+    effectiveFrom: string;
+    effectiveUntil: string | null;
+    grantedBy: string;
+    reason: string;
+  } | null;
+  historicalEvidence: {
+    closesCount: number;
+    financeAudits: number;
+    outcomeAudits: number;
+    suggestedDuty: PulseDuty | null;
+    ambiguousConflict: boolean;
+  };
+};
 type Administration = inferRouterOutputs<AppRouter>["pulse"]["administration"];
 export default function PulseAdmin() {
   const t = usePulseText(),
@@ -285,7 +309,15 @@ function Members({
       },
     }),
   );
+  const [dutyReason, setDutyReason] = useState("IT admin reconciliation recovery");
+  const grantDuty = useMutation(
+      trpc.pulse.grantDuty.mutationOptions({ onSuccess: refresh }),
+    ),
+    revokeDuty = useMutation(
+      trpc.pulse.revokeDuty.mutationOptions({ onSuccess: refresh }),
+    );
   const members = d.members as unknown as AdminMemberRow[];
+  const dutyReport = (d.dutyReconciliation ?? []) as unknown as DutyReconciliationRow[];
   return (
     <div className="space-y-5">
       <Panel title={t("members")}>
@@ -574,6 +606,96 @@ function Members({
             ])}
           />
         </div>
+      </Panel>
+      <Panel title={t("dutyReconciliationTitle")} description={t("dutyReconciliationNote")}>
+        <div className="mb-3 max-w-md">
+          <Field label={t("dutyReasonPlaceholder")}>
+            <Input
+              value={dutyReason}
+              onChange={(e) => setDutyReason(e.target.value)}
+              placeholder={t("dutyReasonPlaceholder")}
+            />
+          </Field>
+        </div>
+        {(grantDuty.error || revokeDuty.error) && (
+          <Notice error>
+            {grantDuty.error?.message || revokeDuty.error?.message}
+          </Notice>
+        )}
+        <Table
+          headers={[
+            t("name"),
+            t("clients"),
+            t("dutyStatusLabel"),
+            t("dutyEvidenceLabel"),
+            t("dutyActionLabel"),
+          ]}
+          rows={dutyReport.map((row) => [
+            `${row.userName} (${row.userEmail})`,
+            row.accountName,
+            t(`dutyStatus_${row.status}` as never) +
+              (row.activeDutyGrant
+                ? ` · ${row.activeDutyGrant.duty} (${row.activeDutyGrant.effectiveFrom.slice(0, 10)})`
+                : ""),
+            row.historicalEvidence.closesCount +
+              row.historicalEvidence.financeAudits +
+              row.historicalEvidence.outcomeAudits >
+            0
+              ? `${row.historicalEvidence.closesCount} closes · ${row.historicalEvidence.financeAudits} finance · ${row.historicalEvidence.outcomeAudits} reviews${row.historicalEvidence.ambiguousConflict ? " (conflict)" : row.historicalEvidence.suggestedDuty ? ` → ${row.historicalEvidence.suggestedDuty}` : ""}`
+              : t("dutyNoEvidence"),
+            <div key={row.grantId} className="flex flex-wrap gap-2">
+              {row.activeDutyGrant ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={revokeDuty.isPending || !dutyReason.trim()}
+                  onClick={() =>
+                    revokeDuty.mutate({
+                      organizationId,
+                      dutyGrantId: row.activeDutyGrant!.id,
+                      reason: dutyReason.trim(),
+                    })
+                  }
+                >
+                  {t("dutyRevokeAction")}
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={grantDuty.isPending || !dutyReason.trim()}
+                    onClick={() =>
+                      grantDuty.mutate({
+                        organizationId,
+                        grantId: row.grantId,
+                        duty: "OUTCOME_REVIEWER",
+                        reason: dutyReason.trim(),
+                      })
+                    }
+                  >
+                    {t("dutyGrantRecoverOutcome")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={grantDuty.isPending || !dutyReason.trim()}
+                    onClick={() =>
+                      grantDuty.mutate({
+                        organizationId,
+                        grantId: row.grantId,
+                        duty: "FINANCE_CONTROLLER",
+                        reason: dutyReason.trim(),
+                      })
+                    }
+                  >
+                    {t("dutyGrantRecoverFinance")}
+                  </Button>
+                </>
+              )}
+            </div>,
+          ])}
+        />
       </Panel>
       <Panel title={t("invite")}>
         <Table

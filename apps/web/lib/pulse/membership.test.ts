@@ -9,7 +9,15 @@ const db = vi.hoisted(() => ({
   pulseAuditEvent: { create: vi.fn() },
   clientAccount: { findFirst: vi.fn() },
   pulseTeam: { count: vi.fn() },
-  pulseAccountGrant: { deleteMany: vi.fn(), create: vi.fn(), findMany: vi.fn() },
+  pulseTeamGrant: { deleteMany: vi.fn() },
+  pulseAccountGrant: {
+    deleteMany: vi.fn(),
+    delete: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    findMany: vi.fn(),
+  },
+  pulseAccountDutyGrant: { create: vi.fn(), update: vi.fn() },
 }));
 vi.mock("@workspace/database/client", () => ({ default: db }));
 vi.mock("@workspace/auth/better-auth/organization", () => ({
@@ -39,6 +47,9 @@ beforeEach(() => {
   db.organizationInvitation.findUnique.mockResolvedValue(invitation());
   db.member.upsert.mockResolvedValue({ id: "member" });
   db.pulseAccountGrant.findMany.mockResolvedValue([]);
+  db.pulseAccountGrant.create.mockResolvedValue({ id: "grant-created", dutyGrants: [] });
+  db.pulseAccountGrant.update.mockResolvedValue({ id: "grant-updated" });
+  db.pulseAccountDutyGrant.create.mockResolvedValue({ id: "duty-created" });
 });
 describe("BPO invitation acceptance", () => {
   it("does not grant a new member legacy reviewer authority by default", async () => {
@@ -62,18 +73,26 @@ describe("BPO invitation acceptance", () => {
   it("preserves an existing legacy grant without elevating implicit duties", async () => {
     db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
     db.pulseTeam.count.mockResolvedValue(0);
-    db.pulseAccountGrant.findMany.mockResolvedValue([{ accountId: "client", role: "COO_EXECUTIVE", duties: null }]);
+    db.pulseAccountGrant.findMany.mockResolvedValue([
+      { id: "grant-1", accountId: "client", role: "COO_EXECUTIVE", duties: null, dutyGrants: [] },
+    ]);
     await writeGrants(db as never, "member", "bpo", [{ accountId: "client", role: "COO_EXECUTIVE", teamIds: [] }]);
-    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({
+    expect(db.pulseAccountGrant.update).toHaveBeenCalledWith({
+      where: { id: "grant-1" },
       data: expect.objectContaining({ duties: [] }),
     });
   });
   it("does not turn an explicit grant back into legacy access when duties are omitted", async () => {
     db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
     db.pulseTeam.count.mockResolvedValue(0);
-    db.pulseAccountGrant.findMany.mockResolvedValue([{ accountId: "client", role: "COO_EXECUTIVE", duties: [] }]);
+    db.pulseAccountGrant.findMany.mockResolvedValue([
+      { id: "grant-1", accountId: "client", role: "COO_EXECUTIVE", duties: [], dutyGrants: [] },
+    ]);
     await writeGrants(db as never, "member", "bpo", [{ accountId: "client", role: "COO_EXECUTIVE", teamIds: [] }]);
-    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({ data: expect.objectContaining({ duties: [] }) });
+    expect(db.pulseAccountGrant.update).toHaveBeenCalledWith({
+      where: { id: "grant-1" },
+      data: expect.objectContaining({ duties: [] }),
+    });
   });
   it("propagates an explicitly assigned duty when an invitation is accepted", async () => {
     const inv = { ...invitation(), bpoAdminInvite: false, pulseGrants: [{
@@ -86,8 +105,12 @@ describe("BPO invitation acceptance", () => {
     });
     db.clientAccount.findFirst.mockResolvedValue({ id: "client" });
     db.pulseTeam.count.mockResolvedValue(0);
+    db.pulseAccountGrant.create.mockResolvedValue({
+      id: "grant-1",
+      dutyGrants: [{ id: "duty-1", duty: "OUTCOME_REVIEWER" }],
+    });
     await acceptBpoInvitation("u", "session", "invite");
-    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith({
+    expect(db.pulseAccountGrant.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         duties: ["OUTCOME_REVIEWER"],
         dutyGrants: {
@@ -100,7 +123,7 @@ describe("BPO invitation acceptance", () => {
           ],
         },
       }),
-    });
+    }));
   });
   it("rejects operational grants for an IT Admin", async () => {
     db.bpoAdminGrant.findUnique.mockResolvedValue({

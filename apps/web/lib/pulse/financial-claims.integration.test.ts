@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type dbType from "@workspace/database/client";
+import { requireDisposablePulseDatabase } from "./disposable-db";
 import { reportingDate, reportingDayOffset } from "./workspace-features";
 
 const suite =
@@ -16,6 +17,8 @@ let org = "",
   teamId = "";
 let controllerGrantId = "",
   reviewerGrantId = "",
+  tempControllerDutyId = "",
+  tempReviewerDutyId = "",
   oldControllerDuties: unknown,
   oldReviewerDuties: unknown,
   oldReviewerRole = "";
@@ -25,15 +28,7 @@ const source = `pul66-claim-local-${Date.now()}`;
 
 suite("financial claim lifecycle on disposable local database", () => {
   beforeAll(async () => {
-    const url = new URL(process.env.DATABASE_URL || "");
-    if (
-      url.hostname !== "127.0.0.1" ||
-      url.port !== "65439" ||
-      url.pathname !== "/pulse66_migration_v2"
-    )
-      throw new Error(
-        "Refusing a database other than the dedicated local PUL-66 migration v2 test database.",
-      );
+    requireDisposablePulseDatabase();
     db = (await import("@workspace/database/client")).default;
     finance = await import("./financial-claims");
     attest = (await import("./financial-attestation")).attestFinancialClose;
@@ -75,10 +70,42 @@ suite("financial claim lifecycle on disposable local database", () => {
     ownerId = owner.member.userId;
     teamId = owner.teams[0]?.teamId ?? "";
     if (!teamId) throw new Error("Synthetic owner has no team.");
+    await db.pulseAccountDutyGrant.updateMany({
+      where: { grantId: { in: [controllerGrantId, reviewerGrantId] }, revokedAt: null },
+      data: {
+        revokedAt: new Date(),
+        revokedBy: "test-setup",
+        reason: "Temporary reset for financial-claims integration test",
+      },
+    });
+    tempControllerDutyId = (
+      await db.pulseAccountDutyGrant.create({
+        data: {
+          grantId: controllerGrantId,
+          organizationId: org,
+          accountId,
+          duty: "FINANCE_CONTROLLER",
+          grantedBy: "test-setup",
+          reason: "Financial claims test controller",
+        },
+      })
+    ).id;
     await db.pulseAccountGrant.update({
       where: { id: controllerGrantId },
       data: { duties: ["FINANCE_CONTROLLER"] },
     });
+    tempReviewerDutyId = (
+      await db.pulseAccountDutyGrant.create({
+        data: {
+          grantId: reviewerGrantId,
+          organizationId: org,
+          accountId,
+          duty: "OUTCOME_REVIEWER",
+          grantedBy: "test-setup",
+          reason: "Financial claims test reviewer",
+        },
+      })
+    ).id;
     await db.pulseAccountGrant.update({
       where: { id: reviewerGrantId },
       data: { role: "COO_EXECUTIVE", duties: ["OUTCOME_REVIEWER"] },
@@ -113,6 +140,11 @@ suite("financial claim lifecycle on disposable local database", () => {
       });
       await db.pulseFinancialClose.deleteMany({
         where: { organizationId: org, accountId, sourceRef: source },
+      });
+    }
+    if (tempControllerDutyId || tempReviewerDutyId) {
+      await db.pulseAccountDutyGrant.deleteMany({
+        where: { id: { in: [tempControllerDutyId, tempReviewerDutyId].filter(Boolean) } },
       });
     }
     const { Prisma } = await import("@workspace/database/prisma");

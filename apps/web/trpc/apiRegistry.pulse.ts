@@ -72,6 +72,8 @@ export const PULSE_API_GROUPS: ApiGroup[] = [
         "invite",
         "createUser",
         "member",
+        "grantDuty",
+        "revokeDuty",
         "revokeInvitation",
         "master",
         "mapping",
