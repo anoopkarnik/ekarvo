@@ -258,9 +258,13 @@ test("forced graphics failure leaves complete static story and source artwork", 
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto("/landing");
-  await expect(page.locator("#opening svg text").first()).toBeVisible();
-  for (const id of ["opening", "example", "pulse", "drive"]) {
-    await expect(page.locator(`#${id} :is(h1,h2,h3)`).first()).toBeVisible();
+  const field = page.locator("main [data-field]");
+  await expect(field).toHaveAttribute("data-renderer", "static");
+  await expect(field.locator("svg").first()).toBeInViewport();
+  await expect(page.getByRole("button", { name: /^(Pause|Resume) motion$/ })).toHaveCount(0);
+  await expect(page.locator("#opening h1")).toBeVisible();
+  for (const id of ["pulse", "authority", "drive", "evidence"]) {
+    await expect(page.locator(`#${id} h2`)).toBeVisible();
   }
   await page.goto("/landing/products/operations-os");
   await expect(

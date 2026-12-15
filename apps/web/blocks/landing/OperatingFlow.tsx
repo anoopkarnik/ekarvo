@@ -1,132 +1,269 @@
-import styles from "./home.module.css";
+"use client";
 
-// The incoming strands converge on Pulse. A common path carries the
-// decision to Drive, where the strands leave in an ordered bundle.
-function Strands({ stage }: { stage: "in" | "between" | "out" }) {
-  return Array.from({ length: 53 }, (_, i) => {
-    const t = (i - 26) / 26;
-    const bend = Math.round(95 * Math.sin(i / 13));
-    const d =
-      stage === "in"
-        ? `M-100 ${300 + t * 205} C60 ${130 + bend + 180 * t} 100 ${530 - bend} 235 ${345 + t * 42}`
-        : stage === "between"
-          ? `M235 ${345 + t * 42} C345 ${304 + t * 38} 380 ${250 + t * 35} 495 ${206 + t * 35}`
-          : `M495 ${206 + t * 35} C620 ${160 + t * 42} 695 ${122 + t * 61} 900 ${42 + t * 75}`;
-    return (
-      <path
-        key={i}
-        d={d}
-        stroke={i % 7 === 0 ? "#efffcb" : "currentColor"}
-        strokeWidth={i % 7 === 0 ? 1.6 : 0.85}
-        opacity={0.82 - Math.abs(t) * 0.55}
-        className={i % 13 === 0 ? styles.signal : undefined}
-      />
-    );
-  });
-}
+import { memo, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowDown, ArrowUpRight, Pause, Play } from "lucide-react";
+import { productPaths } from "@/components/landing/ekarvo/editorial/Editorial";
+import { mountField } from "./field";
+import s from "./home.module.css";
 
-function Gate({ x, y, pulse }: { x: number; y: number; pulse?: boolean }) {
-  const color = pulse ? "#c5ffac" : "#80ffe6";
+const chapters = ["Overview", "Pulse", "Approval", "Drive", "Evidence"];
+const ids = ["opening", "pulse", "authority", "drive", "evidence"];
+
+const Fallback = memo(function Fallback({
+  chapter,
+  held,
+}: {
+  chapter: number;
+  held: boolean;
+}) {
   return (
-    <g transform={`translate(${x} ${y})`} color={color}>
-      <g transform="skewY(26)">
-        {[-24, -16, -8, 0].map((offset) => (
-          <rect
-            key={offset}
-            x={-93 + offset}
-            y={-130 - offset}
-            width="186"
-            height="260"
-            rx="15"
-            fill="url(#glass)"
-            stroke={offset === 0 ? "url(#rim)" : color}
-            strokeWidth={offset === 0 ? 2 : 1}
-            opacity={offset === 0 ? 1 : 0.48}
+    <svg viewBox="-300 -300 600 600" aria-hidden="true" fill="none">
+      <defs>
+        <linearGradient id="field-rim" x2=".65" y2="1">
+          <stop stopColor="#ffdfa4" />
+          <stop offset=".38" stopColor="#b3ffdd" />
+          <stop offset=".75" stopColor="#28ae99" />
+          <stop offset="1" stopColor="#e2ffbd" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: 56 }, (_, i) => {
+        const a = (i / 56) * Math.PI * 2;
+        return (
+          <path
+            key={i}
+            stroke={held ? "#ffc477" : "url(#field-rim)"}
+            opacity={i % 4 ? 0.42 : 0.9}
+            strokeWidth={i % 4 ? 0.9 : 1.45}
+            strokeDasharray={i % 3 ? "1 3" : undefined}
+            d={Array.from({ length: 91 }, (_, j) => {
+              const t = (j * Math.PI) / 45;
+              const point = (x: number, y: number) =>
+                (j ? "L" : "M") + Math.round(x) + " " + Math.round(y);
+              const u = j / 90;
+              if (chapter === 1)
+                return point(
+                  500 * u - 250,
+                  70 * ((i % 3) - 1) +
+                    30 * Math.sin(a) -
+                    88 * Math.exp(-Math.pow((u - 0.62) * 6, 2)) +
+                    40 * Math.sin(t * 1.6 + a * 0.65),
+                );
+              if (chapter === 2 || held)
+                return point(
+                  (held ? 96 + 22 * Math.sin(a) : 150 + 44 * Math.sin(a)) *
+                    Math.cos(t) +
+                    (i % 2 ? 1 : -1) * (held ? 142 : 62),
+                  (150 + 44 * Math.cos(a)) * Math.sin(t),
+                );
+              if (chapter === 3)
+                return point(
+                  490 * u - 245,
+                  95 * Math.sin(t * 1.55 + a * 0.3 + (i % 2) * Math.PI) -
+                    160 * u +
+                    80,
+                );
+              if (chapter === 4) {
+                const radius = 72 + 33 * (i % 5) + 12 * Math.cos(a);
+                return point(radius * Math.cos(t), radius * Math.sin(t));
+              }
+              const r = 184 + 70 * Math.cos(a + 2 * t) + 24 * Math.sin(2 * t);
+              return (
+                (j ? "L" : "M") +
+                Math.round(r * Math.cos(t)) +
+                " " +
+                Math.round(
+                  0.84 * r * Math.sin(t) +
+                    58 * Math.sin(a + 2 * t) -
+                    42 * Math.cos(t),
+                )
+              );
+            }).join("")}
           />
-        ))}
-        <rect
-          x="-85"
-          y="-122"
-          width="170"
-          height="244"
-          rx="11"
-          stroke={color}
-          strokeOpacity=".32"
-        />
-        <rect x="-81" y="-118" width="162" height="236" fill="url(#dots)" />
-        <circle r="86" fill="url(#light)" />
-        <g
-          stroke="#effff0"
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {pulse ? (
-            <path d="M-46 0H-22L-9 -39L9 39L22 0H46" />
-          ) : (
-            <path d="M0 -44L40 0L0 44L-40 0ZM-14 -16L0 0L-14 16" />
-          )}
-        </g>
-      </g>
-    </g>
+        );
+      })}
+    </svg>
   );
-}
+});
 
 export default function OperatingFlow() {
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [interactive, setInteractive] = useState(false);
+  const [active, setActive] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [approved, setApproved] = useState(true);
+  const field = useRef<ReturnType<typeof mountField> | null>(null);
+  useEffect(() => {
+    setInteractive(true);
+    const instance = mountField(
+      root.current!,
+      canvas.current!,
+      setActive,
+      setReady,
+    );
+    field.current = instance;
+    return () => instance.dispose();
+  }, []);
+  useEffect(
+    () => field.current?.configure(paused, approved),
+    [paused, approved],
+  );
   return (
-    <svg
-      className={styles.flow}
-      aria-hidden="true"
-      viewBox="0 0 730 560"
-      fill="none"
-    >
-      <defs>
-        <linearGradient id="glass" x2=".85" y2="1">
-          <stop stopColor="#d3ffed" stopOpacity=".58" />
-          <stop offset=".24" stopColor="#408f78" stopOpacity=".65" />
-          <stop offset=".65" stopColor="#083731" stopOpacity=".91" />
-          <stop offset="1" stopColor="#6cd6ab" stopOpacity=".5" />
-        </linearGradient>
-        <linearGradient id="rim" x2=".6" y2="1">
-          <stop stopColor="white" />
-          <stop offset=".46" stopColor="#7ddab4" />
-          <stop offset="1" stopColor="#ecfff7" />
-        </linearGradient>
-        <radialGradient id="light">
-          <stop stopColor="#87ffca" stopOpacity=".45" />
-          <stop offset="1" stopColor="#47edaa" stopOpacity="0" />
-        </radialGradient>
-        <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
-          <circle cx="4" cy="4" r=".8" fill="white" opacity=".35" />
-        </pattern>
-      </defs>
-      <g stroke="#a8fbd2" strokeOpacity=".23" strokeDasharray="4 6">
-        <path d="M0 296L730 -94M0 638L730 248M235 0V560M495 0V560" />
-      </g>
-      <g color="#baffad">
-        <Strands stage="in" />
-      </g>
-      <g color="#76fdd3">
-        <Strands stage="out" />
-      </g>
-      <Gate x={495} y={206} />
-      <g color="#99ffd5">
-        <Strands stage="between" />
-      </g>
-      <Gate x={235} y={345} pulse />
-      <g stroke="#d9ffe6">
-        <path d="M235 198V108H203M495 360V454H530" />
-        <circle cx="235" cy="198" r="4" fill="#d9ffe6" />
-        <circle cx="495" cy="360" r="4" fill="#d9ffe6" />
-      </g>
-      <g fill="#ebfff4" fontSize="23" fontWeight="500">
-        <text x="190" y="115" textAnchor="end">
-          Pulse
-        </text>
-        <text x="543" y="461">
-          Drive
-        </text>
-      </g>
-    </svg>
+    <div ref={root} className={s.story}>
+      <div
+        className={s.stage}
+        data-field=""
+        data-renderer={ready ? "webgl" : "static"}
+      >
+        <div className={s.art} aria-hidden="true">
+          <Fallback
+            chapter={ready ? 0 : active}
+            held={!ready && !approved && active >= 2}
+          />
+          <canvas ref={canvas} />
+          {active === 4 && approved && <span className={s.verify}>19:00</span>}
+        </div>
+      </div>
+      <div className={s.chapters}>
+        <section id="opening">
+          <div>
+            <p className={s.tag}>Enterprise operations</p>
+            <h1>
+              Work moves <em>as one.</em>
+            </h1>
+            <p>
+              Across teams, tools and time zones, Pulse finds the gaps in your
+              plan. Drive carries out approved changes and verifies the result.
+            </p>
+            <a className={s.action} href="#pulse">
+              Follow the work <ArrowDown size={19} />
+            </a>
+          </div>
+        </section>
+        <section id="pulse">
+          <div>
+            <p className={s.tag}>Ekarvo Pulse · Example</p>
+            <h2>
+              Friday’s gap <em>is 200 cases.</em>
+            </h2>
+            <p>
+              Pulse brings three queues into one plan. Of the 1,200 cases due
+              Friday, qualified staff can cover 1,000. The rest need a decision.
+            </p>
+            <Link className={s.action} href={productPaths.pulse}>
+              Explore Ekarvo Pulse <ArrowUpRight size={18} />
+            </Link>
+          </div>
+        </section>
+        <section id="authority">
+          <div>
+            <p className={s.tag}>Service owner · Your decision</p>
+            <h2>
+              Two more hours. <em>Your call.</em>
+            </h2>
+            <p>
+              Support normally closes at 17:00. Only you can approve the team’s
+              request to stay open until 19:00.
+            </p>
+            {interactive ? (
+              <div
+                className={s.choice}
+                role="group"
+                aria-label="Simulate the service owner’s decision"
+              >
+                <button
+                  aria-pressed={approved}
+                  onClick={() => setApproved(true)}
+                >
+                  Approve extension
+                </button>
+                <button
+                  aria-pressed={!approved}
+                  onClick={() => setApproved(false)}
+                >
+                  Hold
+                </button>
+              </div>
+            ) : (
+              <p>In this example, the owner approves the extension.</p>
+            )}
+            <a className={s.next} href="#drive">
+              See what happens <ArrowDown size={16} />
+            </a>
+          </div>
+        </section>
+        <section id="drive">
+          <div>
+            <p className={s.tag}>
+              Ekarvo Drive · {approved ? "Approved" : "On hold"}
+            </p>
+            <h2>
+              {approved ? (
+                <>
+                  One decision. <em>Two systems.</em>
+                </>
+              ) : (
+                <>
+                  The change <em>stops here.</em>
+                </>
+              )}
+            </h2>
+            <p>
+              {approved
+                ? "Drive follows the team’s procedure to update the support schedule, then reads the public service page to check what customers actually see."
+                : "Without the service owner’s approval, Drive leaves the schedule untouched. The proposed extension stays with the owner for review."}
+            </p>
+            <Link className={s.action} href={productPaths.drive}>
+              Explore Ekarvo Drive <ArrowUpRight size={18} />
+            </Link>
+          </div>
+        </section>
+        <section id="evidence">
+          <div>
+            <p className={s.tag}>
+              Evidence · {approved ? "Hours verified" : "No change"}
+            </p>
+            <h2>
+              Support closes <em>at {approved ? "19:00" : "17:00"}.</em>
+            </h2>
+            <p>
+              {approved
+                ? "The published hours match the request. To find out if the team cleared the backlog, check actual deliveries in Pulse."
+                : "The original closing time stands. The gap remains visible in Pulse, where the lead can look for qualified staff on another team."}
+            </p>
+            <Link href="/landing/contact" className={s.action}>
+              Bring your workflow <ArrowUpRight size={18} />
+            </Link>
+            <a className={s.next} href="#authority">
+              Revisit the decision
+            </a>
+          </div>
+        </section>
+      </div>
+      <nav className={s.rail} aria-label="Workflow chapters">
+        {chapters.map((name, i) => (
+          <a
+            key={name}
+            href={"#" + ids[i]}
+            aria-label={"0" + (i + 1) + " " + name}
+            aria-current={interactive && active === i ? "step" : undefined}
+          >
+            <span>0{i + 1}</span>
+            <b>{name}</b>
+          </a>
+        ))}
+        {ready && (
+          <button
+            type="button"
+            aria-label={paused ? "Resume motion" : "Pause motion"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+          </button>
+        )}
+      </nav>
+    </div>
   );
 }

@@ -3,23 +3,45 @@ import AxeBuilder from "@axe-core/playwright";
 
 test.setTimeout(180_000);
 
-test("the workflow follows the keyboard selection and preserves focus", async ({ page }) => {
+// Newer headless Chromium builds disable software WebGL by default.
+// Only opt in for the local test that exercises the GPU-rendered experience.
+const graphicsTest = test.extend({
+  launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+});
+
+graphicsTest("the field can be paused by keyboard and follows the work through verification", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/landing");
-  await page.getByRole("link", { name: "See how it works" }).click();
-  await expect(page.locator("#example")).toBeInViewport();
-  await page.keyboard.press("Tab");
-  await expect(page.locator("#Pulse")).toBeFocused();
-  for (const stage of ["Approval", "Drive"]) {
-    await page.keyboard.press("ArrowRight");
-    await expect(page.locator("#" + stage)).toBeFocused();
-    await expect(page.locator("#" + stage)).toBeChecked();
+  const field = page.locator("main [data-field]");
+  await expect(field).toHaveAttribute("data-renderer", "webgl", { timeout: 20_000 });
+  await expect(field.locator("canvas")).toBeInViewport();
+
+  const pause = page.getByRole("button", { name: "Pause motion" });
+  const resume = page.getByRole("button", { name: "Resume motion" });
+  await pause.focus();
+  await page.keyboard.press("Enter");
+  await expect(resume).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(pause).toBeFocused();
+
+  const follow = page.getByRole("link", { name: "Follow the work" });
+  await expect(follow).toHaveAttribute("href", "#pulse");
+  await follow.press("Enter");
+  await expect(page.locator("#pulse h2")).toBeInViewport();
+  for (const chapter of ["authority", "drive", "evidence", "opening"]) {
+    const heading = page.locator(`#${chapter} :is(h1, h2)`).first();
+    await heading.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(heading).toBeInViewport();
+    await expect(field.locator("canvas")).toBeInViewport();
   }
-  await expect(page.getByText("Hours match", { exact: true })).toBeVisible();
-  // Measure the final text contrast after the selected panel settles.
-  await page.locator("#example").evaluate(async (section) => {
-    await Promise.all(section.getAnimations({ subtree: true }).map(animation => animation.finished));
-  });
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(field).toHaveAttribute("data-renderer", "static");
+  await expect(pause).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(field).toHaveAttribute("data-renderer", "webgl");
+  await pause.click();
+  await expect(resume).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -65,12 +87,15 @@ test("without JavaScript the workflow and both product paths remain available", 
   const page = await context.newPage();
   try {
     await page.goto("/landing", { waitUntil: "domcontentloaded" });
-    await expect(page.locator("h1")).toHaveText("Put enterprise expertise to work.");
-    await expect(page.getByText("200 cases", { exact: true })).toBeVisible();
-    await page.locator('label[for="Approval"]').click();
-    await expect(page.getByText("Service owner", { exact: true })).toBeVisible();
-    await page.locator('label[for="Drive"]').click();
-    await expect(page.getByText("Hours match", { exact: true })).toBeVisible();
+    const field = page.locator("main [data-field]");
+    await expect(field).toHaveAttribute("data-renderer", "static");
+    await expect(field.locator("svg").first()).toBeVisible();
+    await expect(page.locator("#opening h1")).toBeVisible();
+    await page.getByRole("link", { name: "Follow the work" }).click();
+    await expect(page.locator("#pulse h2")).toBeInViewport();
+    for (const chapter of ["authority", "drive", "evidence"]) {
+      await expect(page.locator(`#${chapter} h2`)).toBeVisible();
+    }
     await page.getByRole("link", { name: "Explore Ekarvo Pulse", exact: true }).click();
     await expect(page).toHaveURL(/\/landing\/products\/operations-os$/);
     await page.goto("/landing", { waitUntil: "domcontentloaded" });
@@ -83,9 +108,31 @@ test("without JavaScript the workflow and both product paths remain available", 
 test("reduced motion exposes the complete story and route actions", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/landing", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("#opening svg path").first()).toBeAttached();
-  expect(await page.locator("main").evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
+  const field = page.locator("main [data-field]");
+  await expect(field).toHaveAttribute("data-renderer", "static");
+  await expect(field.locator("svg").first()).toBeInViewport();
+  await expect(page.getByRole("button", { name: /^(Pause|Resume) motion$/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Follow the work" }).click();
+  await expect(page.locator("#pulse h2")).toBeInViewport();
+  expect(await page.locator("main").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   for (const name of ["Pulse", "Drive"]) {
-    await expect(page.getByRole("link", { name: "Explore Ekarvo " + name, exact:true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Explore Ekarvo " + name, exact: true })).toBeVisible();
   }
+});
+
+test("the service owner's decision governs the mobile result", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/landing");
+  await page.getByRole("link", { name: "03 Approval" }).click();
+  const hold = page.getByRole("button", { name: "Hold", exact: true });
+  await hold.click();
+  await expect(hold).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "See what happens" }).click();
+  await expect(page.locator("#drive h2")).toContainText("stops here");
+  await page.getByRole("link", { name: "05 Evidence" }).click();
+  await expect(page.locator("#evidence h2")).toContainText("17:00");
+  await page.getByRole("link", { name: "Revisit the decision" }).click();
+  await page.getByRole("button", { name: "Approve extension" }).click();
+  await expect(page.locator("#evidence h2")).toContainText("19:00");
 });
