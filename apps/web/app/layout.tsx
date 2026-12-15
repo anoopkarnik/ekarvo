@@ -48,8 +48,12 @@ export default async function RootLayout({
                 {children}
                 <Support />
                 <Toaster />
-                <Analytics />
-                <SpeedInsights />
+                {process.env.VERCEL === "1" && (
+                  <>
+                    <Analytics />
+                    <SpeedInsights />
+                  </>
+                )}
                 {gaId ? <GoogleAnalytics gaId={gaId} /> : null}
               </ThemeProvider>
             </FlagsProvider>
