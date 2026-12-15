@@ -34,6 +34,9 @@
         "coverage/**"
       ]
     },
+    "web#test:e2e": {
+      "env": ["EKARVO_TEST_PORT"]
+    },
     "test:coverage": {
       "dependsOn": [
         "^test:coverage"
@@ -50,6 +53,7 @@
   "globalEnv": [
     "NVIDIA_API_KEY",
     "NVIDIA_LAUNCHPAD_MODEL",
+    "AUTH_SECRET",
     "AUTH_GITHUB_CLIENT_ID",
     "AUTH_GITHUB_CLIENT_SECRET",
     "AUTH_GOOGLE_CLIENT_ID",
@@ -86,6 +90,9 @@
     "OPENROUTER_API_KEY",
     "OTEL_EXPORTER_OTLP_ENDPOINT",
     "PULSE_DEMO_SIGN_IN",
+    "EKARVO_STUDIO_STORE_PATH",
+    "STUDIO_DEMO_SECRET",
+    "NODE_ENV",
     "NEXT_PHASE",
     "NEXT_PUBLIC_AI_ENABLED",
     "NEXT_PUBLIC_DODO_PAYMENTS_URL",
