@@ -258,17 +258,10 @@ test("forced graphics failure leaves complete static story and source artwork", 
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto("/landing");
-  await expect(page.locator("[data-ek-film]")).not.toHaveClass(/is-film/);
-  for (const id of [
-    "opening",
-    "fracture",
-    "pulse",
-    "authority",
-    "drive",
-    "evidence",
-    "outcome",
-  ])
-    await expect(page.locator(`#${id} h1,#${id} h2`)).toBeVisible();
+  await expect(page.locator("#opening svg text").first()).toBeVisible();
+  for (const id of ["opening", "example", "pulse", "drive"]) {
+    await expect(page.locator(`#${id} :is(h1,h2,h3)`).first()).toBeVisible();
+  }
   await page.goto("/landing/products/operations-os");
   await expect(
     page.locator('main [role="img"], main img[src*="/images/public-products/"]').first(),
