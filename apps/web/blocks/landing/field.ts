@@ -1,4 +1,3 @@
-import { heights } from "./signals";
 import { vertex, fragment } from "./weave";
 
 function makeProgram(gl: WebGL2RenderingContext) {
@@ -40,11 +39,11 @@ export function mountField(
   let gl: WebGL2RenderingContext | null = null,
     program: WebGLProgram | null = null;
   let staticMode = reduced.matches;
-  let trend = heights(0);
-  const samples = new Float32Array(trend);
+  // Role, autonomous share, procedure step and evidence policy.
+  let target = [1, 0.25, 0, 1];
+  const story = new Float32Array(target);
   let painted = false,
     paused = false,
-    matched = true,
     visible = true,
     dirty = true;
   let frame = 0,
@@ -55,8 +54,7 @@ export function mountField(
   let x = 0,
     y = 0,
     tx = 0,
-    ty = 0,
-    choice = 1;
+    ty = 0;
   let offsets: number[] = [];
   const uniforms = new Map<string, WebGLUniformLocation | null>();
   function location(name: string) {
@@ -88,6 +86,10 @@ export function mountField(
         : 0;
       canvas.parentElement!.style.setProperty("--lift", -lift + "px");
       const transition = Math.abs(phase - Math.round(phase));
+      canvas.parentElement!.style.setProperty(
+        "--dawn",
+        String(Math.max(0, 1 - phase * 1.8)),
+      );
       root.style.setProperty(
         "--annotation",
         String(Math.max(0, 1 - transition * 4.5)),
@@ -108,9 +110,8 @@ export function mountField(
     const ease = paused ? 1 : 1 - Math.exp(-delta * 0.009);
     x += (tx - x) * ease;
     y += (ty - y) * ease;
-    choice += (Number(matched) - choice) * ease;
-    for (let i = 0; i < samples.length; i++)
-      samples[i] = samples[i]! + (trend[i]! - samples[i]!) * ease;
+    for (let i = 0; i < story.length; i++)
+      story[i] = story[i]! + (target[i]! - story[i]!) * ease;
     const small = canvas.clientWidth <= 800;
     const columns = small ? 96 : 160;
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -122,10 +123,10 @@ export function mountField(
       location("intro"),
       paused ? 1 : 1 - Math.pow(Math.max(0, 1 - elapsed / 1.55), 4),
     );
-    gl.uniform1f(location("decision"), choice);
+    gl.uniform4fv(location("story"), story);
     gl.uniform1f(location("columns"), columns);
     gl.uniform1f(location("pixel"), canvas.width / canvas.clientWidth);
-    gl.uniform1fv(location("trend[0]"), samples);
+
     gl.uniform1i(location("mobile"), Number(small));
     gl.uniform1i(location("particles"), 0);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (columns + 1) * 2, 144);
@@ -214,10 +215,15 @@ export function mountField(
   resize();
   initialize();
   return {
-    configure(stop: boolean, match: boolean, lens: number) {
+    configure(
+      stop: boolean,
+      method: number,
+      share: number,
+      step: number,
+      proof: boolean,
+    ) {
       paused = stop;
-      matched = match;
-      trend = heights(lens);
+      target = [method, share, step, Number(proof)];
       request();
     },
     dispose() {

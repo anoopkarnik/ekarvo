@@ -120,7 +120,7 @@ test("reduced motion exposes the complete story and route actions", async ({ pag
   }
 });
 
-test("mobile chapter navigation connects delivery, quality, cost and invoice review", async ({ page }) => {
+test("mobile chapter navigation preserves workload, execution and evidence choices", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/landing");
@@ -132,55 +132,87 @@ test("mobile chapter navigation connects delivery, quality, cost and invoice rev
     await expect(page.locator(`#${id} :is(h1, h2)`).first()).toBeInViewport();
   }
 
-  await visit("02 Fragmentation", "fragments");
+  await visit("02 Workforce", "fragments");
   await visit("03 Pulse", "pulse");
-  const pulse = page.locator("#pulse");
-  await expect(pulse.getByRole("status")).toContainText(/on time/i);
-  await pulse.getByRole("button", { name: "Quality", exact: true }).click();
-  await expect(pulse.getByRole("status")).toContainText(/rework/i);
-  await pulse.getByRole("button", { name: "Cost", exact: true }).click();
-  await expect(pulse.getByRole("status")).toContainText(/per case/i);
+  const slider = page.getByRole("slider", { name: "Autonomous cases" });
+  const total = page.locator("#pulse [role=status]");
+  await expect(slider).toHaveValue("300");
+  await expect(total).toContainText("$7,200");
 
   await visit("04 Drive", "drive");
   const drive = page.locator("#drive");
-  const matched = drive.getByRole("button", { name: "Matched invoice", exact: true });
-  const mismatch = drive.getByRole("button", { name: "Price mismatch", exact: true });
-  const result = drive.getByRole("status");
-  await expect(matched).toHaveAttribute("aria-pressed", "true");
-  await expect(result).toContainText(/verified/i);
-  await mismatch.click();
-  await expect(mismatch).toHaveAttribute("aria-pressed", "true");
-  await expect(matched).toHaveAttribute("aria-pressed", "false");
-  await expect(result).toContainText(/review/i);
+  const selected = drive.getByRole("button", { pressed: true });
+  const stage = drive.locator("[role=status]");
+  await expect(selected).toHaveAccessibleName("Capture");
+  await expect(stage).toContainText(/dispatcher/i);
+  for (const [name, outcome] of [
+    ["Execute", /approval/i],
+    ["Verify", /carrier/i],
+  ] as const) {
+    await drive.getByRole("button", { name, exact: true }).click();
+    await expect(selected).toHaveAccessibleName(name);
+    await expect(stage).toContainText(outcome);
+  }
 
   await visit("05 Together", "evidence");
+  const evidence = page.getByRole("button", { name: "Require evidence" });
+  const cost = page.locator("#evidence [role=status]");
+  await expect(evidence).toHaveAttribute("aria-pressed", "true");
+  await expect(cost).toContainText("$6.32");
+  await evidence.click();
+  await expect(evidence).toHaveAttribute("aria-pressed", "false");
+  await expect(cost).toContainText("$6.00");
+
+  await visit("03 Pulse", "pulse");
+  const { x, y } = await slider.evaluate(el => ({ x: el.clientWidth - 2, y: el.clientHeight / 2 }));
+  await slider.click({ position: { x, y } });
+  await expect(slider).toHaveValue("600");
+  await expect(total).toContainText("$6,000");
   await visit("04 Drive", "drive");
-  await expect(result).toContainText(/review/i);
-  await matched.click();
-  await expect(mismatch).toHaveAttribute("aria-pressed", "false");
-  await expect(matched).toHaveAttribute("aria-pressed", "true");
-  await expect(result).toContainText(/verified/i);
+  await expect(selected).toHaveAccessibleName("Verify");
+  await expect(stage).toContainText(/carrier/i);
+  await visit("05 Together", "evidence");
+  await expect(evidence).toHaveAttribute("aria-pressed", "false");
+  await expect(cost).toContainText("$5.00");
+  await evidence.click();
+  await expect(evidence).toHaveAttribute("aria-pressed", "true");
+  await expect(cost).toContainText("$5.26");
   await visit("06 Vision", "vision");
   await visit("01 Overview", "opening");
 });
 
-test("keyboard users can change the Pulse measure and restore delivery", async ({ page }) => {
+test("keyboard users can compare both allocation limits and restore the default", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/landing");
   await page.getByRole("link", { name: "03 Pulse", exact: true }).press("Enter");
-  const pulse = page.locator("#pulse");
-  await expect(pulse.locator("h2")).toBeInViewport();
-  const selected = pulse.getByRole("button", { pressed: true });
-  await expect(selected).toHaveAccessibleName("Delivery");
-  for (const [name, outcome] of [
-    ["Quality", /rework/i],
-    ["Cost", /per case/i],
-    ["Delivery", /on time/i],
-  ] as const) {
-    const control = pulse.getByRole("button", { name, exact: true });
-    await control.press("Space");
-    await expect(control).toBeFocused();
-    await expect(selected).toHaveAccessibleName(name);
-    await expect(pulse.getByRole("status")).toContainText(outcome);
-  }
+  await expect(page.locator("#pulse h2")).toBeInViewport();
+  const slider = page.getByRole("slider", { name: "Autonomous cases" });
+  const total = page.locator("#pulse [role=status]");
+  const cost = page.locator("#evidence [role=status]");
+  await expect(slider).toHaveValue("300");
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveValue("360");
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveValue("300");
+  await slider.press("End");
+  await expect(slider).toBeFocused();
+  await expect(slider).toHaveValue("600");
+  await expect(total).toContainText("$6,000");
+  await expect(cost).toContainText("$5.26");
+  await slider.press("Home");
+  await expect(slider).toHaveValue("0");
+  await expect(total).toContainText("$8,400");
+  await expect(cost).toContainText("$7.37");
+  for (let step = 0; step < 5; step++) await slider.press("ArrowRight");
+  await expect(slider).toHaveValue("300");
+  await expect(total).toContainText("$7,200");
+  await expect(cost).toContainText("$6.32");
+
+  await page.getByRole("link", { name: "05 Together", exact: true }).press("Enter");
+  const evidence = page.getByRole("button", { name: "Require evidence" });
+  await evidence.press("Space");
+  await expect(evidence).toBeFocused();
+  await expect(cost).toContainText("$6.00");
+  await evidence.press("Enter");
+  await expect(cost).toContainText("$6.32");
 });

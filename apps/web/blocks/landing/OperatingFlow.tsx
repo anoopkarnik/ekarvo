@@ -10,73 +10,90 @@ import {
   Activity,
   Diamond,
   Check,
-  CornerUpRight,
+  LockKeyhole,
 } from "lucide-react";
 import { productPaths } from "@/components/landing/ekarvo/editorial/Editorial";
 import { mountField } from "./field";
 import { WeavePrint } from "./WeavePrint";
-import { signals, amount, heights } from "./signals";
+import {
+  methods,
+  steps,
+  planFor,
+  money,
+  cases,
+  rates,
+  eligible,
+  pending,
+  specialist,
+} from "./signals";
 import s from "./home.module.css";
 
 const chapters = [
   ["opening", "Overview"],
-  ["fragments", "Fragmentation"],
+  ["fragments", "Workforce"],
   ["pulse", "Pulse"],
   ["drive", "Drive"],
   ["evidence", "Together"],
   ["vision", "Vision"],
 ] as const;
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+type State = { agents: number; step: number; proof: boolean; method: number };
 
-function Markers({
-  index,
-  matched,
-  lens,
-}: {
-  index: number;
-  matched: boolean;
-  lens: number;
-}) {
+function Markers({ index, state }: { index: number; state: State }) {
+  const { agents, step, proof, method } = state;
   if (index === 1)
     return (
       <div className={s.tags}>
-        <span>Work queues</span>
-        <span>Team knowledge</span>
-        <span>Business systems</span>
+        {methods.map(({ title }, i) => (
+          <span key={title} data-active={method === i}>
+            {title}
+          </span>
+        ))}
       </div>
     );
   if (index === 2)
     return (
-      <div className={s.chart}>
-        {heights(lens).map((v, i) => (
-          <div key={i} style={{ left: i * 25 + "%" }}>
-            <span style={{ bottom: v * 100 + "%" }}>{amount(lens, i)}</span>
-            <b>{days[i]}</b>
-          </div>
-        ))}
+      <div className={s.dial}>
+        <b>{Math.round((100 * agents) / cases)}%</b>
+        <span>Autonomous</span>
       </div>
     );
   if (index === 3)
     return (
-      <div className={s.path}>
-        <span>Invoice</span>
-        <span>Order</span>
-        <span>Receipt</span>
-        <span>{matched ? "Match" : "Exception"}</span>
-        <span data-review={matched ? undefined : ""}>
-          {matched ? <Check /> : <CornerUpRight />}
-          {matched ? "Verified" : "Review"}
-        </span>
+      <div className={s.procedure}>
+        {step === 1 ? <LockKeyhole /> : step === 2 ? <Check /> : null}
+        <span>{steps[step]!.title}</span>
       </div>
     );
   if (index === 4)
     return (
-      <div className={s.loop}>
-        <span>Pulse</span>
-        <span>Drive</span>
+      <div className={s.gridCaption}>
+        <span>{proof ? "1,140 verified" : "1,200 submitted"}</span>
+        <span>{proof ? "60 awaiting proof" : "All cases counted"}</span>
       </div>
     );
   return null;
+}
+
+function Modes({
+  label,
+  items,
+  value,
+  change,
+}: {
+  label: string;
+  items: { name: string }[];
+  value: number;
+  change: (choice: number) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className={s.options}>
+      {items.map(({ name }, i) => (
+        <button key={name} aria-pressed={value === i} onClick={() => change(i)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export default function OperatingFlow() {
@@ -86,8 +103,11 @@ export default function OperatingFlow() {
   const [active, setActive] = useState(0);
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [matched, setMatched] = useState(true);
-  const [lens, setLens] = useState(0);
+  const [method, setMethod] = useState(1);
+  const [agents, setAgents] = useState(300);
+  const [step, setStep] = useState(0);
+  const [proof, setProof] = useState(true);
+  const state = { method, agents, step, proof };
   const field = useRef<ReturnType<typeof mountField> | null>(null);
   useEffect(() => {
     setInteractive(true);
@@ -101,21 +121,21 @@ export default function OperatingFlow() {
     return () => instance.dispose();
   }, []);
   useEffect(
-    () => field.current?.configure(paused, matched, lens),
-    [paused, matched, lens],
+    () => field.current?.configure(paused, method, agents / cases, step, proof),
+    [paused, method, agents, step, proof],
   );
 
   function print(index: number) {
     return (
       !ready && (
         <div className={s.print} data-scene={index} aria-hidden="true">
-          <WeavePrint index={index} matched={matched} lens={lens} />
-          <Markers index={index} matched={matched} lens={lens} />
+          <WeavePrint index={index} {...state} />
+          <Markers index={index} state={state} />
         </div>
       )
     );
   }
-  const metric = signals[lens]!;
+  const plan = planFor(agents);
   return (
     <div className={s.story} ref={root} data-chapter={active}>
       <div
@@ -128,22 +148,23 @@ export default function OperatingFlow() {
         <canvas ref={canvas} />
         {ready && (
           <div className={s.annotations}>
-            <Markers index={active} matched={matched} lens={lens} />
+            <Markers index={active} state={state} />
           </div>
         )}
       </div>
       <div className={s.chapters}>
         <section id="opening" className={s.hero}>
           <div>
-            <p className={s.label}>Intelligent delivery infrastructure</p>
+            <p className={s.label}>The future of enterprise delivery</p>
             <h1>
-              An enterprise <br />
-              that acts <em>as one.</em>
+              People and agents.
+              <br />
+              <em>One commitment.</em>
             </h1>
             <p>
-              <strong>Ekarvo Pulse</strong> shows where delivery is at risk.{" "}
-              <strong>Ekarvo Drive</strong> turns expert procedures into
-              autonomous action your teams can govern and verify.
+              Ekarvo is building Pulse and Drive to help enterprises decide
+              where AI can act, where people take the lead and how to verify the
+              result.
             </p>
             <a className={s.follow} href="#fragments">
               <ArrowDown size={18} />
@@ -153,17 +174,22 @@ export default function OperatingFlow() {
         </section>
         <section id="fragments" className={s.breaks}>
           <div>
-            <p className={s.label}>Fragmented operations</p>
-            <h2>
-              One commitment.
-              <br />
-              Too many handoffs.
-            </h2>
+            <p className={s.label}>The future of work</p>
+            <h2>Who’s on the team?</h2>
             <p>
-              A deadline sits in a queue. A specialist knows the exception rule.
-              Another system holds the proof. Every shift has to put the pieces
-              back together.
+              A customer expects one answer. The expertise to give it lives in
+              calls, documents and systems across the enterprise. How should
+              people and agents share the work?
             </p>
+            {interactive && (
+              <Modes
+                label="Explore ways of working"
+                items={methods}
+                value={method}
+                change={setMethod}
+              />
+            )}
+            <p role="status">{methods[method]!.copy}</p>
           </div>
           {print(1)}
         </section>
@@ -171,41 +197,54 @@ export default function OperatingFlow() {
           <div>
             <p className={s.label}>
               <Activity size={18} /> Ekarvo Pulse{" "}
-              <span>Operational intelligence</span>
+              <span>Delivery intelligence</span>
             </p>
-            <h2>See the whole operation.</h2>
+            <h2>Who should do the work?</h2>
             <p>
-              Pulse connects demand, skills, quality and cost so leaders can
-              test a plan and teams can see where delivery is at risk.
+              Pulse is designed to forecast demand, match work to skills and
+              capacity, and test which mix of people and agents can meet
+              quality, cost and service commitments.
             </p>
             <div className={s.sample}>
-              <strong>One week in claims operations</strong>
+              <strong>
+                {interactive ? "Set autonomous share" : "Work allocation"} ·
+                1,200 cases
+              </strong>
               {interactive && (
-                <div
-                  className={s.options}
-                  role="group"
-                  aria-label="Compare sample performance measures"
-                >
-                  {signals.map(({ name }, i) => (
-                    <button
-                      key={name}
-                      aria-pressed={lens === i}
-                      onClick={() => setLens(i)}
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </div>
+                <input
+                  aria-label="Autonomous cases"
+                  style={{
+                    backgroundImage: `linear-gradient(to right, #ffd295 ${(100 * agents) / eligible}%, #5a746a ${(100 * agents) / eligible}%)`,
+                  }}
+                  aria-describedby="allocation"
+                  type="range"
+                  min={0}
+                  max={eligible}
+                  step={60}
+                  value={agents}
+                  onChange={(event) =>
+                    setAgents(event.currentTarget.valueAsNumber)
+                  }
+                />
               )}
-              <p role="status">
-                <b>
-                  {amount(lens, 0)} → {amount(lens, 4)} {metric.label}.
-                </b>{" "}
-                {metric.insight}
-                <span className="sr-only">
-                  {days.map((day, i) => day + " " + amount(lens, i)).join(", ")}
+              <p id="allocation" role="status">
+                <span className={s.mix}>
+                  <b>{specialist} human-led</b>
+                  <span>{plan.assisted} assisted</span>
+                  <strong>{agents} autonomous</strong>
                 </span>
+                {money(plan.cost)} estimated delivery cost
               </p>
+              <details>
+                <summary>Planning assumptions</summary>
+                <p>
+                  300 cases need a specialist. At most {eligible} qualify for
+                  autonomous work. Unit costs are {money(rates.human)} for
+                  human-led, {money(rates.assisted)} for AI-assisted and{" "}
+                  {money(rates.autonomous)} for autonomous work, including
+                  oversight. These are illustrative rates.
+                </p>
+              </details>
             </div>
             <Link className={s.link} href={productPaths.pulse}>
               Explore Ekarvo Pulse <ArrowUpRight size={17} />
@@ -216,50 +255,31 @@ export default function OperatingFlow() {
         <section id="drive" className={s.drive}>
           <div id="authority">
             <p className={s.label}>
-              <Diamond size={16} /> Ekarvo Drive{" "}
-              <span>Autonomous execution</span>
+              <Diamond size={16} /> Ekarvo Drive <span>Governed execution</span>
             </p>
-            <h2>Autonomy with authority.</h2>
+            <h2>Give expertise a way to act.</h2>
             <p>
-              Drive runs approved procedures across documents, apps and APIs. It
-              routes exceptions to people and verifies changes in the target
-              system.
+              We’re building Drive so teams can teach agents a procedure once,
+              set limits on their authority and check the result across calls,
+              desktop applications and APIs.
             </p>
             <div className={s.sample}>
-              <strong>Invoice validation</strong>
+              <strong>A change of destination</strong>
               {interactive && (
-                <div
-                  className={s.options}
-                  role="group"
-                  aria-label="Try an invoice scenario"
-                >
-                  <button
-                    aria-pressed={matched}
-                    onClick={() => setMatched(true)}
-                  >
-                    Matched invoice
-                  </button>
-                  <button
-                    aria-pressed={!matched}
-                    onClick={() => setMatched(false)}
-                  >
-                    Price mismatch
-                  </button>
-                </div>
+                <Modes
+                  label="Follow a delivery change"
+                  items={steps}
+                  value={step}
+                  change={setStep}
+                />
               )}
-              <p role="status">
-                {matched ? (
-                  <>
-                    <b>Record verified.</b> Invoice, order and receipt agree.
-                    Drive confirms the ledger entry.
-                  </>
-                ) : (
-                  <>
-                    <b>Sent for review.</b> The price exceeds the order. Drive
-                    waits for the buyer before posting.
-                  </>
-                )}
-              </p>
+              <p role="status">{steps[step]!.copy}</p>
+              {!interactive && (
+                <p>
+                  Agents seek approval before changing the route and check the
+                  carrier’s record to confirm it.
+                </p>
+              )}
             </div>
             <Link className={s.link} href={productPaths.drive}>
               Explore Ekarvo Drive <ArrowUpRight size={17} />
@@ -270,15 +290,33 @@ export default function OperatingFlow() {
         <section id="evidence" className={s.together}>
           <div>
             <p className={s.label}>Pulse + Drive</p>
-            <h2>Let each outcome inform the next decision.</h2>
+            <h2>What counts as done?</h2>
             <p>
-              Start with either product. Combine them to find where rework
-              drains capacity in Pulse and run earlier checks with Drive.
+              Use Pulse to plan or Drive to execute. Together, they can bring
+              evidence of what actually happened back into the next decision
+              about staffing, automation and cost.
             </p>
-            <p>
-              Teams can compare verified outcomes with the plan, refine the
-              procedure and approve it for the next shift.
-            </p>
+            <div className={s.sample}>
+              <strong>Your plan at day’s end</strong>
+              <p role="status">
+                <b>${(proof ? plan.verified : plan.submitted).toFixed(2)}</b>{" "}
+                per {proof ? "verified" : "submitted"} case
+                <br />
+                {money(plan.cost)} divided by{" "}
+                {proof ? "1,140 verified results" : "1,200 submissions"}.{" "}
+                {pending} still need proof.
+              </p>
+              {interactive && (
+                <button
+                  className={s.switch}
+                  aria-pressed={proof}
+                  onClick={() => setProof(!proof)}
+                >
+                  <span />
+                  Require evidence
+                </button>
+              )}
+            </div>
             <Link className={s.link} href="/landing/products">
               See how they work together <ArrowUpRight size={17} />
             </Link>
@@ -289,13 +327,14 @@ export default function OperatingFlow() {
           <div>
             <p className={s.label}>The autonomous execution company</p>
             <h2>
-              What one team learns,
+              Let expertise travel.
               <br />
-              every team can use.
+              Keep authority local.
             </h2>
             <p>
-              We’re building Ekarvo so expertise can travel across global
-              delivery networks while each team keeps authority over its work.
+              Our vision is an independent system for enterprise delivery.
+              Expertise travels across borders, languages and AI providers. Each
+              team sets its own limits and builds on what others have proven.
             </p>
             <Link href="/landing/contact" className={s.choice}>
               Request a private demo <ArrowUpRight size={17} />
