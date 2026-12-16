@@ -38,20 +38,43 @@ export const methods = [
     copy: "One agent reads a claim and its photos. Another checks the policy in a browser. A specialist takes over if the evidence conflicts.",
   },
 ];
-export const steps = [
+export const pulseViews = [
   {
-    name: "Capture",
-    title: "Expert demonstration",
-    copy: "A dispatcher demonstrates a reroute. The team turns the recording and its written policy into a reusable procedure.",
+    name: "Sense",
+    caption: "One operating picture",
+    labels: ["Demand", "Capacity", "Quality"],
+    copy: "A surge in one market draws specialists away from another. Follow the pressure across time zones to spot the next deadline at risk.",
   },
   {
-    name: "Execute",
-    title: "Approval required",
-    copy: "A voice agent takes a call. A second agent checks the order on screen and waits for approval before changing the route.",
+    name: "Simulate",
+    caption: "Alternative futures",
+    labels: ["Redeploy", "Train", "Automate"],
+    copy: "Reassign a team, develop a skill or delegate to agents. Compare the effect on service, quality and cost before changing a single shift.",
+  },
+  {
+    name: "Adapt",
+    caption: "Outcome feedback",
+    labels: ["Plan", "Actual", "Variance"],
+    copy: "Follow a decision into delivery. Compare the forecast with verified results, then use the gap to change staffing, coaching or automation.",
+  },
+];
+export const driveViews = [
+  {
+    name: "Learn",
+    caption: "A reusable skill",
+    labels: ["Demonstration", "Policy", "Judgment"],
+    copy: "Capture the judgment behind a decision. Pair a demonstration with policy to create a skill another team can reuse.",
+  },
+  {
+    name: "Orchestrate",
+    caption: "Coordinated agents",
+    labels: ["Voice", "Computer", "API"],
+    copy: "One agent speaks with a customer in their language. Others read a form, navigate a browser and update records through an API.",
   },
   {
     name: "Verify",
-    title: "Destination confirmed",
-    copy: "After approval, the carrier’s record must show the new destination. A successful API call alone leaves the case open.",
+    caption: "Proof of completion",
+    labels: ["Authority", "Action", "Evidence"],
+    copy: "Escalate exceptions to the right person. Check the result against the original request and retain proof from the destination system.",
   },
 ];

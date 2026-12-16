@@ -2,10 +2,10 @@ import LandingPage from "@/blocks/landing/LandingPage";
 import { createSeoMetadata } from "@/lib/seo";
 
 export const metadata = createSeoMetadata({
-  title: "People and agents. One commitment.",
+  title: "People and agents. One enterprise.",
   siteName: "EKARVO",
   description:
-    "Explore how Ekarvo is building Pulse and Drive to plan work across people and AI agents, govern execution and measure the cost of verified outcomes.",
+    "Explore Ekarvo Pulse for operational intelligence and Ekarvo Drive for governed autonomous execution. Connect decisions, expertise and verified outcomes.",
   pathname: "/landing",
 });
 

@@ -1,9 +1,9 @@
 import { memo } from "react";
-import { cases, specialist, pending } from "./signals";
+import { pending } from "./signals";
 
 type Props = {
   index: number;
-  agents: number;
+  lens: number;
   proof: boolean;
   method: number;
   step: number;
@@ -14,7 +14,7 @@ const mint = "#70fcd6",
 // SVG equivalents of the six views for reduced motion, no JS and WebGL loss.
 export const WeavePrint = memo(function WeavePrint({
   index,
-  agents,
+  lens,
   proof,
   method,
   step,
@@ -48,43 +48,82 @@ export const WeavePrint = memo(function WeavePrint({
       </svg>
     );
   }
-  if (index === 2) {
-    const start = specialist / cases;
+  if (index === 2 || index === 3) {
+    const pulse = index === 2;
+    const view = pulse ? lens : step;
+    const count = view === 1 ? 45 : 60;
     return (
-      <svg viewBox="-100 -100 200 200">
-        {[start, 1 - start - agents / cases, agents / cases].map(
-          (fraction, i) =>
-            fraction > 0 && (
-              <circle
+      <svg viewBox="-128 -128 256 256" fill="none" strokeWidth=".85">
+        {Array.from({ length: count }, (_, i) => {
+          const a = i / count;
+          const stroke = (pulse ? a > 0.81 : a < 0.57) ? gold : mint;
+          const style = {
+            stroke,
+            opacity: i % 5 === 0 ? 0.94 : 0.58,
+            strokeDasharray: i % 4 === 0 ? "1 2" : undefined,
+          };
+          if (view === 1) {
+            const y = (Math.floor(i / 15) - 1) * 65;
+            const h = ((i % 15) - 7) * 3.2;
+            return (
+              <path
                 key={i}
-                r="78"
-                fill="none"
-                transform="rotate(-90)"
-                pathLength="1"
-                stroke={[mint, "#b5d5c9", gold][i]}
-                strokeWidth="17"
-                strokeDasharray={`${fraction - 0.009} 1`}
-                strokeDashoffset={-[0, start, 1 - agents / cases][i]!}
+                {...style}
+                d={
+                  pulse
+                    ? `M-122 12 C-50 ${-32 + h} -54 ${-14 + h} -22 ${h * 0.4} S44 ${y + h - 15} 120 ${y + h}`
+                    : `M-124 0 C-65 ${h} -36 ${y * 1.52 + h} 0 ${y + h} S90 0 124 0`
+                }
               />
-            ),
-        )}
-      </svg>
-    );
-  }
-  if (index === 3 && step === 2) {
-    return (
-      <svg viewBox="-100 -100 200 200">
-        {Array.from({ length: 24 }, (_, i) => (
-          <circle
-            key={i}
-            r={56 + i * 1.42}
-            stroke={i > 19 ? gold : mint}
-            strokeWidth=".7"
-            strokeDasharray={i % 3 ? "" : "1 2"}
-            fill="none"
-            opacity={0.7 - i * 0.015}
-          />
-        ))}
+            );
+          }
+          if (view === 2)
+            return (
+              <ellipse
+                key={i}
+                {...style}
+                rx={96 - i * 0.21}
+                ry={65 + i * 0.15}
+                transform={`rotate(${360 * a})`}
+              />
+            );
+          if (pulse) {
+            const y = 184 * (a - 0.5);
+            const rx = Math.sqrt(92 * 92 - y * y);
+            return (
+              <ellipse
+                key={i}
+                {...style}
+                cx="0"
+                cy={y}
+                rx={rx}
+                ry={rx * 0.27}
+                transform="rotate(-20)"
+              />
+            );
+          }
+          const side = i < 30 ? 1 : -1;
+          const offset = (i % 30) - 15;
+          return (
+            <path
+              key={i}
+              {...style}
+              transform="rotate(-43)"
+              d={`M-119 ${offset} c25 ${58 * side} 56 ${58 * side} 80 0 s54 ${-58 * side} 80 0 s54 ${58 * side} 80 0`}
+            />
+          );
+        })}
+        {pulse &&
+          view === 0 &&
+          [20, -38].map((rotation) => (
+            <ellipse
+              key={rotation}
+              rx="127"
+              ry="32"
+              stroke={gold}
+              transform={`rotate(${rotation})`}
+            />
+          ))}
       </svg>
     );
   }
@@ -115,11 +154,6 @@ export const WeavePrint = memo(function WeavePrint({
           d = `M${x} ${742 + f * 6} q137 ${-210 + f * 9} 260 ${f * 4}`;
           color = [mint, "#fff7d1", gold][lane]!;
           if (lane !== method) opacity *= 0.28;
-        } else if (index === 3) {
-          d =
-            step === 0
-              ? `M0 500 C250 ${485 + f * 7} 250 ${300 + v * 630} 350 500 S450 ${960 - v * 600} 500 500 S625 ${128 + v * 480} 694 500 S818 ${398 + v * 295} 1000 500`
-              : `M0 ${240 * lane + 260 + f * 6} C310 ${240 * lane + 260 + f * 6} 268 500 500 500 S750 ${391 + v * 236} 1000 500`;
         } else
           d = `M0 ${631 + v * 231} C350 ${537 + v * 490} 633 ${1120 - v * 580} 1000 ${675 + v * 267}`;
         return (

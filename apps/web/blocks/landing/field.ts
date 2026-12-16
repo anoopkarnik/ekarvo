@@ -39,8 +39,8 @@ export function mountField(
   let gl: WebGL2RenderingContext | null = null,
     program: WebGLProgram | null = null;
   let staticMode = reduced.matches;
-  // Role, autonomous share, procedure step and evidence policy.
-  let target = [1, 0.25, 0, 1];
+  // Role, Pulse view, procedure step and evidence policy.
+  let target = [1, 0, 0, 1];
   const story = new Float32Array(target);
   let painted = false,
     paused = false,
@@ -218,12 +218,12 @@ export function mountField(
     configure(
       stop: boolean,
       method: number,
-      share: number,
+      lens: number,
       step: number,
       proof: boolean,
     ) {
       paused = stop;
-      target = [method, share, step, Number(proof)];
+      target = [method, lens, step, Number(proof)];
       request();
     },
     dispose() {

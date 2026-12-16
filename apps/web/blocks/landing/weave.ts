@@ -1,5 +1,5 @@
 // The same parametric surface carries each strand through all six scenes.
-// Emerald and gold identify the human and autonomous sides of the plan.
+// Emerald carries operational signals. Gold traces the path of a procedure.
 export const vertex = `#version 300 es
 precision highp float;
 uniform vec2 size, pointer;
@@ -56,31 +56,64 @@ vec3 trace(float u,float v,float b,float t){
  p=mix(p,paths,beat(0.));
  if(!mobile&&phase<1.)p.y-=.31*pow(abs(sin(phase*tau*.5)),2.);
 
- // Pulse. A quarter of the cases need specialists. The boundary between
- // assisted and autonomous work follows the eligible share in the model.
- float angle=tau*u;
- float r=.76+.25*(v-.5)+.04*sin(angle*6.+t*.3+v*6.);
- float radius=mobile?min(size.x*.31,size.y*.165):min(size.x*.227,size.y*.361);
- vec2 orbit=vec2(sin(angle),-cos(angle))*r*radius/size;
- vec3 plan=vec3((mobile?vec2(.5,.17):vec2(.735,.46))+orbit,.5+.46*sin(a+v*7.-t*.44));
+
+ // Pulse. The enterprise resolves into one luminous, corrugated sphere.
+ // Each orbit is a different thread of work. Unfold the surface to
+ // compare diverging plans, then close it around what actually happened.
+ float angle=u*tau;
+ float radius=mobile?min(size.x*.36,size.y*.118):min(size.x*.207,size.y*.31);
+ vec2 scale=radius/size;
+ float az=angle+t*.19;
+ float lat=(v*1.2-.5)*3.04;
+ float scan=sin(lat*5.-t*1.45+2.*sin(az*2.));
+ float r= .935+.042*scan+.02*cos(lat*9.+az*4.+t);
+ vec3 shell=r*vec3(cos(lat)*cos(az),sin(lat),cos(lat)*sin(az));
+ shell.yz=mat2(.96,.28,-.28,.96)*shell.yz;
+ if(b>=10.){
+    float h=1.16+(v-.92)*.46;
+    shell=h*vec3(cos(az),.30*sin(az)+(v-.92)*.39,.95*sin(az));
+    if(b>=11.)shell.xy=mat2(.68,-.733,.733,.68)*shell.xy;
+ }
+ shell.xy=mat2(.9397,-.342,.342,.9397)*shell.xy;
+ vec2 wide=mobile?vec2(.8,.239):vec2(.426,.56);
+ float branch=smoothstep(.15,.9,u);
+ float terrain=.068*cos(8.*u-t+lane*2.)+.054*sin(15.*u+lane*2.+t*.38);
+ float fork=(group-1.)*branch*.32+terrain*(.37+.63*branch)+.102*(lane-.5);
+ vec3 futures=vec3((u-.5)*wide.x,fork*wide.y,.35*cos(a+lane*2.));
+ vec3 response=vec3(cos(angle),sin(angle),0.)*(.76+.115*cos(3.*angle-t+v*7.)+.19*(v-.5));
+ response.z=.55*sin(angle*3.+v*8.+t);
+ vec3 plan=mix(vec3(shell.xy*scale,shell.z),futures,smoothstep(0.,1.,story.y));
+ plan=mix(plan,vec3(response.xy*scale,response.z),smoothstep(1.,2.,story.y));
+ plan.xy+=mobile?vec2(.5,.147):vec2(.731,.433);
+ plan.z=.5+.47*plan.z;
  p=mix(p,plan,beat(1.));
 
- // Drive. A demonstration becomes a procedure with a human checkpoint,
- // then a closed loop only when the carrier has confirmed the change.
- float amp=bell((u-.32)*8.)+.88*bell((u-.57)*11.)+.64*bell((u-.77)*10.);
- float wave=.046*sin(12.*u+v*5.+t)+amp*(.20*sin(36.*u+t*.46+v*3.)+.17*(v-.5));
- vec2 capture=vec2(u-.5,wave);
- float gate=(group-1.)*.24*(1.-smoothstep(.03,.5,u));
- vec2 action=vec2(u-.5,gate+sin(u*tau)*(.17*(lane-.5)+.06*sin(a+t)));
- float ring=.28+.097*(v-.5)+.02*cos(angle*3.+t+v*6.);
- vec2 check=ring*vec2(cos(angle),sin(angle));
- float aspect=mobile?min(.81,.54*size.y/size.x):size.y/size.x;
- vec2 reach=mobile?vec2(.76,.38):vec2(.425,.85);
- check.x*=aspect*reach.y/reach.x;
- vec2 task=mix(capture,action,smoothstep(0.,1.,story.z));
- task=mix(task,check,smoothstep(1.,2.,story.z));
- vec3 run=vec3((mobile?vec2(.5,.16):vec2(.26,.45))+task*reach,.55+.42*cos(a+t*.45));
- p=mix(p,run,beat(2.));
+ // Drive. Two intertwined ribbons (demonstration and policy) bind
+ // into a procedure. Its strands fan out across channels and rejoin.
+ float turn=angle*1.64-t*.68+floor(b/6.)*tau*.5;
+ float along=fract(v*2.);
+ float twist=turn+1.06*(along-.5);
+ vec2 fiber=vec2((u-.5)*2.42, (.435+.22*(along-.5))*sin(twist));
+ float deep=.5+.44*cos(twist);
+ if(particles&&mod(b,6.)<2.){
+    float rung=floor(u*36.)/36.;
+    float w=rung*tau*1.64-t*.68;
+    fiber=vec2((rung-.5)*2.42,.42*sin(w)*(v*2.-1.));
+    deep=.5+.41*cos(w)*(v*2.-1.);
+ }
+ fiber=mat2(.74,-.6726,.6726,.74)*fiber;
+ vec2 skill=fiber*scale*.92;
+ if(mobile)skill.x*=1.24;
+ float fan=pow(max(0.,sin(u*tau*.5)),1.35);
+ float conduit=fan*((group-1.)*.30+.16*(lane-.5)+.048*sin(angle*2.+lane*3.+t))-.044*sin(angle+t);
+ vec2 run=vec2(u-.5,conduit)*wide;
+ float q=angle*3.+t*.51+v*5.;
+ float ring=.775+.156*cos(q)+.071*sin(angle*5.+v*11.);
+ vec2 seal=ring*vec2(cos(angle),sin(angle))*scale;
+ vec2 drive=mix(skill,run,smoothstep(0.,1.,story.z));
+ drive=mix(drive,seal,smoothstep(1.,2.,story.z));
+ vec2 hub=mobile?vec2(.5,.147):vec2(.264,.433);
+ p=mix(p,vec3(hub+drive,mix(deep,.5+.42*sin(q),smoothstep(0.,2.,story.z))),beat(2.));
 
  // One point per case. Two columns detach until the missing proof arrives.
  float col=particles?mod(float(gl_VertexID),40.):u*39.;
@@ -117,7 +150,8 @@ void main(){
  vec3 p=trace(u,v,b,t);
  float ripple=sin(phase*3.14159);
  float ledger=beat(3.)-beat(4.);
- float allocation=beat(1.)-beat(2.);
+ float pulse=beat(1.)-beat(2.);
+ float drive=beat(2.)-beat(3.);
  float first=1.-beat(0.);
  exposure=1.;
  if(mobile&&phase>1.&&phase<5.){
@@ -131,7 +165,7 @@ void main(){
  p.y+=scatter*sin(b*1.5+u*4.)+.017*(p.z-.5)*pointer.y*(1.-ledger);
  p.x+=(p.z-.5)*.024*pointer.x*(1.-ledger);
  if(particles&&!shuttle){
-   float fluff=pow(hash(id+row*3.),4.);
+   float fluff=pow(hash(id+row*3.),4.+(pulse+drive)*6.);
    p.xy+=(vec2(hash(id+row*.7),seed)-.5)*(.012+fluff*.39+scatter)*(1.-ledger);
    p.y+=fluff*.02*sin(t+u*tau)*(1.-ledger);
  }
@@ -140,17 +174,32 @@ void main(){
  float edge=step(.33333,v);
  float gold=mix(.14+step(.92,seed)*.52,smoothstep(.46,.54,u+.08*sin(v*7.+t*.29)),edge);
  metal=mix(gold,step(8.,b)+.31*step(4.,b),beat(0.));
- metal=mix(metal,step(1.-story.y,u)+.31*step(.25,u),beat(1.));
- metal=mix(metal,.17+.83*step(.77,v),beat(2.));
+ float channel=mix(step(10.,b),step(8.,b)+.25*step(4.,b),smoothstep(.1,.9,story.y));
+ metal=mix(metal,channel,beat(1.));
+ metal=mix(metal,mix(.38+.62*step(6.,b),.06+.94*step(4.,b),smoothstep(0.,1.,story.z)),beat(2.));
  metal=mix(metal,step(37.5,id)*story.w,beat(3.));
  metal=mix(metal,smoothstep(.78,.81,v),beat(4.));
  glow=pow(max(0.,cos(u*12.-t*1.7+v*4.)),12.);
  grain=seed;
  float weight=bell((floor(b/4.)-story.x)*2.2);
  exposure*=mix(1.,.25+weight*.83,beat(0.)-beat(1.));
- exposure*=mix(1.,particles?.93:.73,allocation);
- float gap=min(min(abs(u-.25),min(u,1.-u)),abs(u-(1.-story.y)));
- exposure*=mix(1.,smoothstep(.002,.009,gap),allocation);
+ float globe=pulse*(1.-smoothstep(0.,1.,story.y));
+ float orbit=step(10.,b);
+ float flare=globe*orbit*bell(sin(u*tau-clockTime*.82+b)*14.);
+ glow+=flare*2.;
+ float shade=mix(.16,1.06,smoothstep(.07,.79,p.z));
+ exposure*=mix(1.,shade*mix(.86,particles?.82:.68,orbit),globe);
+ exposure*=mix(1.,.67+glow*.45,pulse-globe);
+ exposure*=mix(1.,.36+.69*depth,drive);
+ float ends=smoothstep(0.,.092,min(u,1.-u));
+ exposure*=mix(1.,ends,drive*(1.-smoothstep(0.,1.,story.z)));
+ if(!mobile){
+   // Clear the reading line as the two products cross the centre.
+   float crossing=bell((phase-2.5)*5.)+bell((phase-3.5)*5.);
+   exposure*=1.-crossing*.76*smoothstep(.38,.64,p.x);
+ }
+
+ if(particles)exposure*=1.+.22*drive;
  if(b<4.)exposure*=mix(1.,particles?1.65:.20,first);
  else exposure*=1.-.12*first;
  if(ledger>0.){

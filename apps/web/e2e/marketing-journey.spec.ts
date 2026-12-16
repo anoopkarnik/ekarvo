@@ -134,20 +134,27 @@ test("mobile chapter navigation preserves workload, execution and evidence choic
 
   await visit("02 Workforce", "fragments");
   await visit("03 Pulse", "pulse");
-  const slider = page.getByRole("slider", { name: "Autonomous cases" });
-  const total = page.locator("#pulse [role=status]");
-  await expect(slider).toHaveValue("300");
-  await expect(total).toContainText("$7,200");
+  const pulse = page.locator("#pulse");
+  const decision = pulse.getByRole("button", { pressed: true });
+  await expect(decision).toHaveAccessibleName("Sense");
+  for (const [name, result] of [
+    ["Simulate", /service, quality and cost/i],
+    ["Adapt", /forecast/i],
+  ] as const) {
+    await pulse.getByRole("button", { name, exact: true }).click();
+    await expect(decision).toHaveAccessibleName(name);
+    await expect(pulse.getByRole("status")).toContainText(result);
+  }
 
   await visit("04 Drive", "drive");
   const drive = page.locator("#drive");
   const selected = drive.getByRole("button", { pressed: true });
   const stage = drive.locator("[role=status]");
-  await expect(selected).toHaveAccessibleName("Capture");
-  await expect(stage).toContainText(/dispatcher/i);
+  await expect(selected).toHaveAccessibleName("Learn");
+  await expect(stage).toContainText(/demonstration/i);
   for (const [name, outcome] of [
-    ["Execute", /approval/i],
-    ["Verify", /carrier/i],
+    ["Orchestrate", /customer/i],
+    ["Verify", /proof/i],
   ] as const) {
     await drive.getByRole("button", { name, exact: true }).click();
     await expect(selected).toHaveAccessibleName(name);
@@ -163,14 +170,21 @@ test("mobile chapter navigation preserves workload, execution and evidence choic
   await expect(evidence).toHaveAttribute("aria-pressed", "false");
   await expect(cost).toContainText("$6.00");
 
-  await visit("03 Pulse", "pulse");
+  await page.getByText("Change the workforce mix").click();
+  const slider = page.getByRole("slider", { name: "Autonomous cases" });
+  const total = page.locator("#allocation");
+  await expect(slider).toHaveValue("300");
+  await expect(total).toContainText("$7,200");
+
   const { x, y } = await slider.evaluate(el => ({ x: el.clientWidth - 2, y: el.clientHeight / 2 }));
   await slider.click({ position: { x, y } });
   await expect(slider).toHaveValue("600");
   await expect(total).toContainText("$6,000");
+  await visit("03 Pulse", "pulse");
+  await expect(decision).toHaveAccessibleName("Adapt");
   await visit("04 Drive", "drive");
   await expect(selected).toHaveAccessibleName("Verify");
-  await expect(stage).toContainText(/carrier/i);
+  await expect(stage).toContainText(/proof/i);
   await visit("05 Together", "evidence");
   await expect(evidence).toHaveAttribute("aria-pressed", "false");
   await expect(cost).toContainText("$5.00");
@@ -186,8 +200,12 @@ test("keyboard users can compare both allocation limits and restore the default"
   await page.goto("/landing");
   await page.getByRole("link", { name: "03 Pulse", exact: true }).press("Enter");
   await expect(page.locator("#pulse h2")).toBeInViewport();
+  await page.getByRole("button", { name: "Simulate", exact: true }).press("Space");
+  await expect(page.locator("#pulse [role=status]")).toContainText(/cost/i);
+  await page.getByRole("link", { name: "05 Together", exact: true }).press("Enter");
+  await page.getByText("Change the workforce mix").press("Enter");
   const slider = page.getByRole("slider", { name: "Autonomous cases" });
-  const total = page.locator("#pulse [role=status]");
+  const total = page.locator("#allocation");
   const cost = page.locator("#evidence [role=status]");
   await expect(slider).toHaveValue("300");
   await slider.press("ArrowRight");

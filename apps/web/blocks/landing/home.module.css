@@ -254,8 +254,6 @@
 .story .chapters p.label,
 .tags,
 .gridCaption,
-.procedure,
-.dial span,
 .sample > strong {
   color: var(--aqua);
   font:
@@ -382,9 +380,7 @@
     font-size: 12px;
   }
   .gridCaption,
-  .tags,
-  .procedure,
-  .dial span {
+  .tags {
     font-size: 11px;
   }
   .sample > strong {
@@ -614,22 +610,6 @@
 .tags span[data-active="true"] {
   color: #fff1d5;
 }
-.dial,
-.procedure {
-  position: absolute;
-  left: 73.5%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  text-align: center;
-}
-.dial b {
-  font-size: clamp(46px, min(6vw, 11svh), 108px);
-  font-weight: 450;
-  line-height: 1.13;
-  letter-spacing: -0.06em;
-}
 .story .sample input {
   border: none;
   display: block;
@@ -646,15 +626,6 @@
   outline: 2px solid #ffdb97;
   outline-offset: 2px;
 }
-.story .pulse .sample p[role] {
-  min-height: 0;
-  margin-top: 0;
-  line-height: 1.7;
-}
-.pulse .sample p[role] strong {
-  color: var(--gold);
-  font-weight: 550;
-}
 .story .sample summary {
   min-height: 44px;
   line-height: 44px;
@@ -666,28 +637,6 @@
 .story .sample details p {
   font-size: 15px;
   max-width: 48ch;
-}
-.story .pulse .link {
-  margin-top: 6px;
-}
-.procedure {
-  left: 26%;
-  top: 45%;
-  width: 42%;
-  height: 65%;
-}
-.procedure span {
-  position: absolute;
-  bottom: 0;
-  color: var(--gold);
-}
-.procedure svg {
-  padding: 14px;
-  background: #031c18;
-  border-radius: 50%;
-  border: 1px solid;
-  width: 54px;
-  height: 54px;
 }
 .gridCaption {
   position: absolute;
@@ -703,7 +652,7 @@
 .story .together .sample p[role] {
   min-height: 0;
 }
-.together .sample b {
+.together .sample > p b {
   font-size: clamp(30px, 3.3vw, 62px);
   letter-spacing: -0.05em;
   line-height: 1.35;
@@ -738,18 +687,6 @@
 .switch[aria-pressed="true"] span:after {
   left: 21px;
   background: #041713;
-}
-.print[data-scene="2"] > svg {
-  width: 45.4%;
-  height: 72%;
-  left: 50.8%;
-  top: 10%;
-}
-.print[data-scene="3"] > svg {
-  width: 42.5%;
-  height: 65%;
-  left: 4.75%;
-  top: 12.5%;
 }
 .print[data-scene="4"] > svg {
   width: 37.5%;
@@ -857,27 +794,6 @@
     font-size: 11px;
     letter-spacing: 0.02em;
   }
-  .dial {
-    left: 50%;
-    top: 17%;
-  }
-  .dial b {
-    font-size: clamp(28px, 8vw, 49px);
-  }
-  .dial span {
-    font-size: 10px;
-  }
-  .procedure {
-    top: 16%;
-    left: 50%;
-    width: 80%;
-    height: 30%;
-  }
-  .procedure svg {
-    width: 40px;
-    height: 40px;
-    padding: 8px;
-  }
   .gridCaption {
     left: 12%;
     width: 76%;
@@ -900,18 +816,6 @@
   .print[data-scene="1"] > svg {
     top: -36%;
     height: 70%;
-  }
-  .print[data-scene="2"] > svg {
-    width: 62%;
-    height: 33%;
-    top: 0.5%;
-    left: 19%;
-  }
-  .print[data-scene="3"] > svg {
-    width: 76%;
-    height: 28%;
-    left: 12%;
-    top: 2%;
   }
   .print[data-scene="4"] > svg {
     width: 72%;
@@ -1014,9 +918,6 @@
 .story .switch {
   display: flex;
 }
-.dial {
-  text-shadow: 0 1px 8px #061a14;
-}
 .story .together .link {
   margin-top: 4px;
 }
@@ -1061,5 +962,261 @@
   }
   .story .options button[aria-pressed="true"] {
     border-color: Highlight;
+  }
+}
+
+/* The product names and the two sides of the field share their light. */
+.story .hero p a {
+  display: inline;
+  font: inherit;
+  font-weight: 600;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: #acffdf66;
+}
+.story .hero p a + a {
+  color: var(--gold);
+  text-decoration-color: #ffdb9766;
+}
+.story .hero p a:hover {
+  text-decoration-color: currentColor;
+}
+.story .pulse {
+  --signal: var(--mint);
+}
+.story .drive {
+  --signal: var(--gold);
+}
+.story .chapters :is(.pulse, .drive) h2 {
+  display: flex;
+  align-items: center;
+  color: var(--signal);
+  font-size: clamp(84px, min(9.8vw, 15svh), 190px);
+  font-weight: 420;
+  line-height: 1;
+  gap: 0.17em;
+  letter-spacing: -0.078em;
+  margin: 0.09em 0 0.19em -0.035em;
+}
+.story .chapters :is(.pulse, .drive) h2 svg {
+  width: 0.61em;
+  height: 0.61em;
+  stroke-width: 1.15;
+  filter: drop-shadow(
+    0 0 22px color-mix(in srgb, var(--signal) 33%, transparent)
+  );
+}
+.story .chapters :is(.pulse, .drive) h3 {
+  max-width: 23ch;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(28px, min(2.72vw, 4.2svh), 56px);
+  line-height: 1.08;
+  font-weight: 480;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  margin: 0 0 0.44em;
+}
+.story .chapters :is(.pulse, .drive) .options {
+  margin: clamp(12px, 2.4svh, 28px) 0 14px;
+  gap: clamp(17px, 2.5vw, 44px);
+}
+.story .chapters :is(.pulse, .drive) p:not(.label) {
+  max-width: 46ch;
+  font-size: clamp(17px, min(1.34vw, 2.18svh), 22px);
+}
+.story .chapters :is(.pulse, .drive) .insight[role] {
+  font-size: clamp(16px, min(1.15vw, 2svh), 20px);
+  min-height: 4.41em;
+  color: #c5d5ce;
+}
+.insight span {
+  display: block;
+}
+.story :is(.drive, .pulse) .link {
+  color: var(--signal);
+  margin-top: 10px;
+}
+.instrument {
+  position: absolute;
+  inset: 0;
+  --accent: var(--mint);
+  --axis: 73.1%;
+}
+.instrument[data-product="drive"] {
+  --accent: var(--gold);
+  --axis: 26.4%;
+}
+.readout {
+  position: absolute;
+  top: 80%;
+  left: var(--axis);
+  transform: translateX(-50%);
+  text-align: center;
+  color: var(--accent);
+  text-transform: uppercase;
+  font:
+    500 clamp(11px, 0.83vw, 16px)/1.45 ui-monospace,
+    monospace;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+.readout div {
+  display: flex;
+  gap: 1em;
+  margin-top: 0.58em;
+  align-items: center;
+  justify-content: center;
+}
+.readout b {
+  color: #d7e7df;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+.readout b + b:before {
+  content: "";
+  display: inline-block;
+  width: 0.32em;
+  height: 0.32em;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-right: 1em;
+  vertical-align: middle;
+}
+.confirm {
+  position: absolute;
+  left: var(--axis);
+  top: 43.3%;
+  transform: translate(-50%, -50%);
+  width: clamp(32px, 5vw, 102px);
+  height: auto;
+  stroke-width: 1.2;
+  color: var(--gold);
+}
+.print:is([data-scene="2"], [data-scene="3"]) > svg {
+  width: 50%;
+  height: 72%;
+  left: 48.1%;
+  top: 7.3%;
+}
+.print[data-scene="3"] > svg {
+  left: 1.4%;
+}
+.story .chapters .together h2 {
+  font-size: clamp(44px, min(4.8vw, 7.4svh), 88px);
+}
+.story .allocation .mix b {
+  font-size: inherit;
+}
+.story .allocation .mix strong {
+  color: var(--gold);
+}
+.story .allocation {
+  margin: 2px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story[data-motion="true"] :is(.insight span, .readout > *) {
+    animation: resolve 0.55s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  @keyframes resolve {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (min-width: 801px) and (max-height: 900px) {
+  .story .chapters :is(.pulse, .drive) {
+    padding-block: 32px 80px;
+  }
+}
+@media (max-width: 800px) {
+  .readout {
+    left: 50%;
+    top: 29%;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .readout span {
+    display: none;
+  }
+  .readout div {
+    margin: 0;
+  }
+  .confirm {
+    top: 14.7%;
+    left: 50%;
+    width: 32px;
+  }
+  .print:is([data-scene="2"], [data-scene="3"]) > svg {
+    width: 82%;
+    left: 9%;
+    height: 29%;
+    top: 0.2%;
+  }
+  .story .chapters :is(.pulse, .drive) h2 {
+    font-size: clamp(58px, min(17.5vw, 9svh), 90px);
+  }
+  .story .chapters :is(.pulse, .drive) h3 {
+    font-size: clamp(23px, 5.7vw, 35px);
+    max-width: 26ch;
+  }
+  .story .chapters :is(.pulse, .drive) p:not(.label) {
+    font-size: 16px;
+  }
+  .story .chapters :is(.pulse, .drive) .insight[role] {
+    font-size: 15px;
+    min-height: 0;
+  }
+  .story .chapters :is(.pulse, .drive) .options {
+    margin: 8px 0;
+    gap: 18px;
+  }
+  .story .chapters .together h2 {
+    font-size: clamp(33px, 8.8vw, 58px);
+  }
+}
+@media (max-height: 550px) {
+  .readout {
+    display: none;
+  }
+}
+
+.story .chapters .together .sample > .allocation p {
+  font-size: 15px;
+}
+.story .allocation,
+.story .allocation details,
+.story .allocation summary {
+  scroll-margin-block: 88px 95px;
+}
+.story .allocation input {
+  scroll-margin-block: 105px;
+}
+@media (max-width: 800px) {
+  .story .chapters :is(.pulse, .drive) {
+    padding-top: calc(var(--h) * 0.335);
+  }
+  .story .chapters :is(.pulse, .drive) .link {
+    margin-top: 4px;
+  }
+  .story .chapters :is(.pulse, .drive) .insight[role] {
+    line-height: 1.4;
+  }
+  .story .chapters :is(.pulse, .drive) h3 {
+    max-width: 23ch;
+  }
+}
+@media (max-height: 720px) and (min-width: 801px) {
+  .story .chapters :is(.pulse, .drive) h2 {
+    font-size: clamp(53px, 12.8svh, 93px);
+  }
+  .story .chapters :is(.pulse, .drive) h3 {
+    font-size: clamp(23px, 3.9svh, 29px);
   }
 }
