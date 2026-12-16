@@ -5,79 +5,80 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
-  Check,
   Pause,
   Play,
-  Plus,
-  Undo2,
-  LockKeyhole,
+  Activity,
+  Diamond,
+  Check,
+  CornerUpRight,
 } from "lucide-react";
 import { productPaths } from "@/components/landing/ekarvo/editorial/Editorial";
 import { mountField } from "./field";
 import { WeavePrint } from "./WeavePrint";
+import { signals, amount, heights } from "./signals";
 import s from "./home.module.css";
 
 const chapters = [
   ["opening", "Overview"],
+  ["fragments", "Fragmentation"],
   ["pulse", "Pulse"],
-  ["authority", "Approval"],
   ["drive", "Drive"],
-  ["evidence", "Evidence"],
+  ["evidence", "Together"],
   ["vision", "Vision"],
 ] as const;
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 
-function Mark() {
-  return (
-    <svg
-      className={s.mark}
-      width="50"
-      height="32"
-      viewBox="0 0 50 32"
-      fill="none"
-      aria-hidden="true"
-    >
-      {[0, 1, 2].map((i) => (
-        <path
-          key={i}
-          d="M2 17 C16 17 14 3 26 3 L48 3"
-          transform={`translate(0 ${i * 6})`}
-          stroke="currentColor"
-          strokeWidth="2.5"
-        />
-      ))}
-    </svg>
-  );
-}
-
-function Markers({ active, approved }: { active: number; approved: boolean }) {
-  return (
-    <>
-      {active === 1 && (
-        <aside className={s.legend}>
-          <span>Friday’s plan</span>
-          <span>100 requests per band</span>
-        </aside>
-      )}
-      {active === 2 && (
-        <span className={s.joint} aria-hidden="true">
-          {approved ? <Check /> : <LockKeyhole />}
+function Markers({
+  index,
+  matched,
+  lens,
+}: {
+  index: number;
+  matched: boolean;
+  lens: number;
+}) {
+  if (index === 1)
+    return (
+      <div className={s.tags}>
+        <span>Work queues</span>
+        <span>Team knowledge</span>
+        <span>Business systems</span>
+      </div>
+    );
+  if (index === 2)
+    return (
+      <div className={s.chart}>
+        {heights(lens).map((v, i) => (
+          <div key={i} style={{ left: i * 25 + "%" }}>
+            <span style={{ bottom: v * 100 + "%" }}>{amount(lens, i)}</span>
+            <b>{days[i]}</b>
+          </div>
+        ))}
+      </div>
+    );
+  if (index === 3)
+    return (
+      <div className={s.path}>
+        <span>Invoice</span>
+        <span>Order</span>
+        <span>Receipt</span>
+        <span>{matched ? "Match" : "Exception"}</span>
+        <span data-review={matched ? undefined : ""}>
+          {matched ? <Check /> : <CornerUpRight />}
+          {matched ? "Verified" : "Review"}
         </span>
-      )}
-      {active === 3 && (
-        <div className={s.trail} aria-hidden="true">
-          <span>SR-4082</span>
-          <span>{approved ? "Read back" : "Blocked"}</span>
-        </div>
-      )}
-      {active === 4 && (
-        <div className={s.seal} aria-hidden="true">
-          {approved ? <Check /> : <LockKeyhole />}
-          <span>{approved ? "Role matched" : "On hold"}</span>
-        </div>
-      )}
-    </>
-  );
+      </div>
+    );
+  if (index === 4)
+    return (
+      <div className={s.loop}>
+        <span>Pulse</span>
+        <span>Drive</span>
+      </div>
+    );
+  return null;
 }
+
 export default function OperatingFlow() {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -85,8 +86,8 @@ export default function OperatingFlow() {
   const [active, setActive] = useState(0);
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [approved, setApproved] = useState(true);
-  const [preview, setPreview] = useState(false);
+  const [matched, setMatched] = useState(true);
+  const [lens, setLens] = useState(0);
   const field = useRef<ReturnType<typeof mountField> | null>(null);
   useEffect(() => {
     setInteractive(true);
@@ -100,20 +101,21 @@ export default function OperatingFlow() {
     return () => instance.dispose();
   }, []);
   useEffect(
-    () => field.current?.configure(paused, approved, preview),
-    [paused, approved, preview],
+    () => field.current?.configure(paused, matched, lens),
+    [paused, matched, lens],
   );
 
   function print(index: number) {
     return (
       !ready && (
         <div className={s.print} data-scene={index} aria-hidden="true">
-          <WeavePrint index={index} approved={approved} preview={preview} />
-          <Markers active={index} approved={approved} />
+          <WeavePrint index={index} matched={matched} lens={lens} />
+          <Markers index={index} matched={matched} lens={lens} />
         </div>
       )
     );
   }
+  const metric = signals[lens]!;
   return (
     <div className={s.story} ref={root} data-chapter={active}>
       <div
@@ -126,152 +128,177 @@ export default function OperatingFlow() {
         <canvas ref={canvas} />
         {ready && (
           <div className={s.annotations}>
-            <Markers active={active} approved={approved} />
+            <Markers index={active} matched={matched} lens={lens} />
           </div>
         )}
       </div>
       <div className={s.chapters}>
         <section id="opening" className={s.hero}>
           <div>
-            <Mark />
-            <h1>Expertise, woven in.</h1>
+            <p className={s.label}>Intelligent delivery infrastructure</p>
+            <h1>
+              An enterprise <br />
+              that acts <em>as one.</em>
+            </h1>
             <p>
-              Ekarvo carries your team’s judgment from planning in Pulse to
-              verified action in Drive.
+              <strong>Ekarvo Pulse</strong> shows where delivery is at risk.{" "}
+              <strong>Ekarvo Drive</strong> turns expert procedures into
+              autonomous action your teams can govern and verify.
             </p>
-            <a className={s.follow} href="#pulse">
+            <a className={s.follow} href="#fragments">
               <ArrowDown size={18} />
-              Follow the work
+              Explore the story
             </a>
           </div>
         </section>
-        <section id="pulse" className={s.plan}>
+        <section id="fragments" className={s.breaks}>
+          <div>
+            <p className={s.label}>Fragmented operations</p>
+            <h2>
+              One commitment.
+              <br />
+              Too many handoffs.
+            </h2>
+            <p>
+              A deadline sits in a queue. A specialist knows the exception rule.
+              Another system holds the proof. Every shift has to put the pieces
+              back together.
+            </p>
+          </div>
+          {print(1)}
+        </section>
+        <section id="pulse" className={s.pulse}>
           <div>
             <p className={s.label}>
-              Ekarvo Pulse <span /> Sample plan
+              <Activity size={18} /> Ekarvo Pulse{" "}
+              <span>Operational intelligence</span>
             </p>
-            <h2>What slips through?</h2>
+            <h2>See the whole operation.</h2>
             <p>
-              1,200 requests are due Friday. Your teams can cover 1,000. Pulse
-              shows the gap in gold.
+              Pulse connects demand, skills, quality and cost so leaders can
+              test a plan and teams can see where delivery is at risk.
             </p>
-            <div className={s.tally}>
-              <output aria-label="Requests uncovered">
-                {preview ? 80 : 200}
-              </output>{" "}
-              uncovered
-            </div>
-            {interactive && (
-              <button className={s.choice} onClick={() => setPreview(!preview)}>
-                {preview ? <Undo2 size={17} /> : <Plus size={17} />}
-                {preview ? "Undo transfer" : "Model a transfer"}
-              </button>
-            )}
-            {interactive && (
-              <p className={s.detail}>
-                {preview
-                  ? "The plan covers 1,120. The other team keeps its minimum staffing."
-                  : "Two qualified people could cover 120 more requests."}
+            <div className={s.sample}>
+              <strong>One week in claims operations</strong>
+              {interactive && (
+                <div
+                  className={s.options}
+                  role="group"
+                  aria-label="Compare sample performance measures"
+                >
+                  {signals.map(({ name }, i) => (
+                    <button
+                      key={name}
+                      aria-pressed={lens === i}
+                      onClick={() => setLens(i)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p role="status">
+                <b>
+                  {amount(lens, 0)} → {amount(lens, 4)} {metric.label}.
+                </b>{" "}
+                {metric.insight}
+                <span className="sr-only">
+                  {days.map((day, i) => day + " " + amount(lens, i)).join(", ")}
+                </span>
               </p>
-            )}
+            </div>
             <Link className={s.link} href={productPaths.pulse}>
               Explore Ekarvo Pulse <ArrowUpRight size={17} />
             </Link>
           </div>
-          {print(1)}
-        </section>
-        <section id="authority" className={s.authorization}>
-          <div>
-            <p className={s.label}>
-              Sample request <span /> SR-4082
-            </p>
-            <h2>A handoff needs permission.</h2>
-            <p>
-              To help cover Friday’s gap, a colleague needs elevated access.
-              Their manager signed off. The security owner has the final say.
-            </p>
-            {interactive ? (
-              <div
-                className={s.options}
-                role="group"
-                aria-label="Simulate the security owner's decision"
-              >
-                <button
-                  className={s.choice}
-                  aria-pressed={approved}
-                  onClick={() => setApproved(true)}
-                >
-                  Approve access
-                </button>
-                <button
-                  className={s.choice}
-                  aria-pressed={!approved}
-                  onClick={() => setApproved(false)}
-                >
-                  Hold
-                </button>
-              </div>
-            ) : (
-              <p>In this example the security owner approves access.</p>
-            )}
-            <a href="#drive" className={s.link}>
-              See what happens <ArrowDown size={17} />
-            </a>
-          </div>
           {print(2)}
         </section>
-        <section id="drive" className={s.run}>
-          <div>
+        <section id="drive" className={s.drive}>
+          <div id="authority">
             <p className={s.label}>
-              Ekarvo Drive <span /> Access control v4
+              <Diamond size={16} /> Ekarvo Drive{" "}
+              <span>Autonomous execution</span>
             </p>
-            <h2>
-              {approved
-                ? "The rule travels with the work."
-                : "The request stays on hold."}
-            </h2>
+            <h2>Autonomy with authority.</h2>
             <p>
-              {approved
-                ? "Drive follows the specialist’s procedure, applies the approved role, then reads the permissions back from the target system."
-                : "Drive keeps the request with the security owner. The manager’s signature alone can’t authorize the change."}
+              Drive runs approved procedures across documents, apps and APIs. It
+              routes exceptions to people and verifies changes in the target
+              system.
             </p>
+            <div className={s.sample}>
+              <strong>Invoice validation</strong>
+              {interactive && (
+                <div
+                  className={s.options}
+                  role="group"
+                  aria-label="Try an invoice scenario"
+                >
+                  <button
+                    aria-pressed={matched}
+                    onClick={() => setMatched(true)}
+                  >
+                    Matched invoice
+                  </button>
+                  <button
+                    aria-pressed={!matched}
+                    onClick={() => setMatched(false)}
+                  >
+                    Price mismatch
+                  </button>
+                </div>
+              )}
+              <p role="status">
+                {matched ? (
+                  <>
+                    <b>Record verified.</b> Invoice, order and receipt agree.
+                    Drive confirms the ledger entry.
+                  </>
+                ) : (
+                  <>
+                    <b>Sent for review.</b> The price exceeds the order. Drive
+                    waits for the buyer before posting.
+                  </>
+                )}
+              </p>
+            </div>
             <Link className={s.link} href={productPaths.drive}>
               Explore Ekarvo Drive <ArrowUpRight size={17} />
             </Link>
           </div>
           {print(3)}
         </section>
-        <section id="evidence" className={s.receipt}>
+        <section id="evidence" className={s.together}>
           <div>
-            <p className={s.label}>
-              Evidence <span /> SR-4082
-            </p>
-            <h2>{approved ? "Access verified." : "No access granted."}</h2>
+            <p className={s.label}>Pulse + Drive</p>
+            <h2>Let each outcome inform the next decision.</h2>
             <p>
-              {approved
-                ? "The assigned role matches the approval. The next shift can see who authorized it, what changed and how it was checked."
-                : "The record shows why the change stopped. The next shift can pick up the review without starting over."}
+              Start with either product. Combine them to find where rework
+              drains capacity in Pulse and run earlier checks with Drive.
             </p>
-            <a href="#authority" className={s.link}>
-              Revisit the decision <Undo2 size={17} />
-            </a>
+            <p>
+              Teams can compare verified outcomes with the plan, refine the
+              procedure and approve it for the next shift.
+            </p>
+            <Link className={s.link} href="/landing/products">
+              See how they work together <ArrowUpRight size={17} />
+            </Link>
           </div>
           {print(4)}
         </section>
         <section id="vision" className={s.close}>
           <div>
-            <Mark />
+            <p className={s.label}>The autonomous execution company</p>
             <h2>
               What one team learns,
               <br />
               every team can use.
             </h2>
             <p>
-              We’re building Ekarvo so expert judgment can travel across shifts,
-              systems and borders while each team keeps authority over its work.
+              We’re building Ekarvo so expertise can travel across global
+              delivery networks while each team keeps authority over its work.
             </p>
             <Link href="/landing/contact" className={s.choice}>
-              Bring a workflow <ArrowUpRight size={17} />
+              Request a private demo <ArrowUpRight size={17} />
             </Link>
             <Link className={s.link} href="/landing/company">
               Our story <ArrowUpRight size={17} />
@@ -280,7 +307,7 @@ export default function OperatingFlow() {
           {print(5)}
         </section>
       </div>
-      <nav className={s.rail} aria-label="Workflow chapters">
+      <nav className={s.rail} aria-label="Story chapters">
         {chapters.map(([id, name], i) => (
           <a
             key={id}
@@ -290,15 +317,9 @@ export default function OperatingFlow() {
             aria-current={interactive && active === i ? "step" : undefined}
           >
             <span>0{i + 1}</span>
+            <b>{name}</b>
           </a>
         ))}
-        <b>
-          {active > 0 && active < 5
-            ? "Illustrative workflow"
-            : active === 0
-              ? "The Ekarvo weave"
-              : "Our vision"}
-        </b>
         {ready && (
           <button
             aria-label={paused ? "Resume motion" : "Pause motion"}

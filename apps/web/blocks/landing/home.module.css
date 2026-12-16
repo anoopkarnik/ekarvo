@@ -45,7 +45,7 @@
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 46% 58%, #0b302b, transparent 65%), #041713;
+    radial-gradient(ellipse at 64% 51%, #0d3730, transparent 67%), #041713;
 }
 .stage canvas,
 .print > svg {
@@ -87,55 +87,6 @@
   display: flex;
   align-items: center;
   padding: 90px var(--edge) 112px;
-}
-.chapters section > div:first-child {
-  width: 45%;
-  position: relative;
-  z-index: 1;
-}
-.chapters .hero,
-.chapters .authorization,
-.chapters .close {
-  justify-content: center;
-  text-align: center;
-  align-items: flex-start;
-  padding-top: clamp(48px, 7svh, 140px);
-}
-.chapters :is(.hero, .close, .authorization) > div:first-child {
-  width: 100%;
-}
-.story .chapters .hero h1,
-.story .chapters h2 {
-  color: var(--ink);
-  font-size: clamp(50px, 5.7vw, 112px);
-  font-weight: 450;
-  line-height: 1.02;
-  letter-spacing: -0.069em;
-  margin: 24px 0;
-  text-wrap: balance;
-}
-.story .chapters .hero h1 {
-  font-size: clamp(72px, 8.15vw, 164px);
-  margin: 22px 0 26px;
-  line-height: 1.03;
-}
-.mark {
-  color: var(--aqua);
-  margin: auto;
-  display: block;
-}
-.chapters p:not(.label) {
-  color: #c7dbd5;
-  font-size: clamp(18px, 1.42vw, 24px);
-  line-height: 1.45;
-  max-width: 42ch;
-  margin: 0;
-  text-wrap: pretty;
-}
-.chapters :is(.hero, .close, .authorization) p:not(.label) {
-  margin-inline: auto;
-  max-width: 48ch;
-  text-wrap: balance;
 }
 .story :is(button, a) {
   scroll-margin-block: 90px;
@@ -184,121 +135,6 @@
 .story .choice:hover {
   background: white;
 }
-.story .choice[aria-pressed="false"] {
-  color: var(--ink);
-  border-color: #9cc8b8;
-  background: #06201d;
-}
-.options {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-.chapters p.label,
-.legend,
-.trail,
-.seal,
-.rail b {
-  color: var(--aqua);
-  font:
-    500 13px/1.45 ui-monospace,
-    monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.095em;
-}
-.chapters p.label {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0;
-}
-.label span {
-  width: 28px;
-  height: 1px;
-  background: #9de9c6;
-}
-.tally {
-  margin-top: 22px;
-  color: #ffdb99;
-  display: flex;
-  gap: 14px;
-  align-items: baseline;
-}
-.tally output {
-  font-size: clamp(54px, 6vw, 112px);
-  font-weight: 430;
-  line-height: 0.98;
-  letter-spacing: -0.065em;
-  font-variant-numeric: tabular-nums;
-}
-.chapters .plan .detail {
-  font-size: 15px;
-  margin-top: 13px;
-  min-height: 3em;
-}
-.legend {
-  position: absolute;
-  right: 6%;
-  width: 39%;
-  top: 81%;
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  border-top: 1px solid #c9fbea44;
-  padding-top: 16px;
-}
-.chapters .run {
-  justify-content: flex-end;
-}
-.chapters .run > div:first-child {
-  width: 44%;
-}
-.story .trail {
-  position: absolute;
-  left: 4%;
-  width: 43%;
-  top: 22%;
-  height: 54%;
-  display: flex;
-  justify-content: space-between;
-}
-.trail span:first-child {
-  align-self: end;
-}
-.story .joint,
-.seal {
-  position: absolute;
-  left: 50%;
-  top: 71.5%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-}
-.joint {
-  border: 1px solid #fff8cc99;
-  width: 68px;
-  aspect-ratio: 1;
-  background: #061c19;
-  border-radius: 50%;
-  color: #ffdc96;
-  box-shadow: 0 0 50px #ffc36133;
-}
-.seal {
-  left: 73.5%;
-  top: 48%;
-  gap: 10px;
-  color: #fef4d6;
-}
-.seal svg {
-  width: 38px;
-  height: 38px;
-}
-.story .close h2 {
-  font-size: clamp(54px, 6vw, 110px);
-}
-.close .link {
-  margin-left: 26px;
-}
 .rail {
   display: flex;
   align-items: center;
@@ -336,12 +172,6 @@
 .rail a[aria-current] {
   color: #fff2bf;
 }
-.rail b {
-  margin-left: 26px;
-  font-size: 11px;
-  font-family: Inter, system-ui, sans-serif;
-  letter-spacing: 0.14em;
-}
 .rail button {
   width: 46px;
   border: 1px solid #b9dcc974;
@@ -361,277 +191,750 @@
     transform: translateY(4px);
   }
 }
-@media (max-width: 800px) {
-  .story {
-    --edge: 6vw;
+.story {
+  --gold: #ffdb97;
+  --mint: #acffdf;
+}
+.stage[data-renderer="webgl"] :is(canvas, .annotations) {
+  transform: translateY(var(--lift, 0px));
+}
+.annotations {
+  position: absolute;
+  inset: 0;
+  opacity: var(--annotation, 1);
+}
+.chapters section > div:first-child {
+  position: relative;
+  z-index: 1;
+  width: 47%;
+  text-shadow: 0 2px 14px #02120f;
+}
+.chapters section > div:first-child:before {
+  content: "";
+  position: absolute;
+  inset: -16% -21%;
+  background: radial-gradient(ellipse, #041713dc 15%, transparent 72%);
+  pointer-events: none;
+  z-index: -1;
+}
+.chapters .hero > div:first-child {
+  width: 64%;
+}
+.chapters .drive {
+  justify-content: flex-end;
+}
+.chapters .breaks,
+.chapters .close {
+  text-align: center;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: clamp(50px, 9svh, 130px);
+}
+.chapters :is(.breaks, .close) > div:first-child {
+  width: 100%;
+}
+.story .chapters :is(h1, h2) {
+  color: var(--ink);
+  font-size: clamp(48px, min(5.55vw, 9svh), 106px);
+  line-height: 1.01;
+  font-weight: 450;
+  letter-spacing: -0.068em;
+  margin: 24px 0;
+  text-wrap: balance;
+}
+.story .chapters .hero h1 {
+  font-size: clamp(58px, min(7.34vw, 13svh), 150px);
+  line-height: 1.015;
+  margin: 26px 0 30px;
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--mint);
+}
+.story .chapters p {
+  font-size: clamp(18px, 1.4vw, 24px);
+  color: #d0dfda;
+  line-height: 1.47;
+  max-width: 41ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+.story .chapters .hero p:not(.label) {
+  max-width: 44ch;
+}
+.story .chapters :is(.breaks, .close) p:not(.label) {
+  max-width: 54ch;
+  margin: auto;
+  text-wrap: balance;
+}
+.story .chapters .together p + p {
+  margin-top: 18px;
+}
+.story .chapters p.label,
+.tags,
+.chart,
+.path,
+.loop,
+.sample strong {
+  color: var(--aqua);
+  font:
+    500 13px/1.4 ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.story .chapters p.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
+}
+.hero .label:before,
+.breaks .label:before,
+.close .label:before,
+.together .label:before {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: var(--gold);
+  box-shadow: 0 0 11px #fdbe6d77;
+}
+.story .chapters .drive .label {
+  color: var(--gold);
+}
+.sample {
+  margin-top: 32px;
+}
+.sample strong {
+  font-size: 12px;
+  color: #b8ceca;
+  letter-spacing: 0.055em;
+}
+.sample strong:before {
+  content: "Example  /  ";
+  color: var(--gold);
+}
+.options {
+  display: flex;
+  gap: 24px;
+  margin: 5px 0 10px;
+  width: fit-content;
+  border-bottom: 1px solid #b0d7c840;
+}
+.story .options button {
+  min-width: 46px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #c8d7d3;
+  padding: 0;
+}
+.story .options button[aria-pressed="true"] {
+  color: white;
+  border-bottom-color: var(--aqua);
+}
+.story .options button:hover,
+.story .rail a:hover {
+  color: #ffddab;
+}
+.story .drive .options button[aria-pressed="true"] {
+  border-bottom-color: var(--gold);
+}
+.story .sample p[role] {
+  font-size: clamp(16px, 1.12vw, 20px);
+  line-height: 1.43;
+  min-height: 4.29em;
+  margin-top: 10px;
+  max-width: 44ch;
+}
+.sample b {
+  font-weight: 550;
+  color: var(--mint);
+}
+.drive .sample b {
+  color: var(--gold);
+}
+.close .link {
+  margin-left: 28px;
+}
+.rail {
+  gap: 18px;
+}
+.story .rail a {
+  gap: 8px;
+}
+.rail a span {
+  font-size: 11px;
+}
+.rail a b {
+  font: 500 13px system-ui;
+}
+.rail a:before {
+  left: 0;
+  right: 0;
+}
+.tags,
+.path,
+.loop {
+  position: absolute;
+  inset: 0;
+}
+.tags span,
+.loop span,
+.path span,
+.chart div,
+.chart span,
+.chart b {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.tags span {
+  top: 54%;
+  left: 15%;
+  white-space: nowrap;
+}
+.tags span:nth-child(2) {
+  left: 50%;
+}
+.tags span:nth-child(3) {
+  left: 85%;
+  color: var(--gold);
+}
+.chart {
+  position: absolute;
+  left: 56%;
+  width: 36%;
+  top: 33%;
+  height: 28%;
+  font-size: 14px;
+}
+.chart div {
+  height: 100%;
+  top: 50%;
+  width: 1px;
+  background: #c3fce342;
+}
+.chart span {
+  bottom: 0;
+  left: 0;
+  margin-bottom: 9px;
+  letter-spacing: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  text-shadow: 0 2px 8px #001d17;
+}
+
+.chart span:after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  position: absolute;
+  bottom: calc(-0.7em - 13px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 16px #ffcb6c;
+}
+.chart b {
+  left: 0;
+  top: calc(100% + 40px);
+  font-weight: 500;
+}
+.path span {
+  left: 11.5%;
+  transform: translate(-100%, -50%);
+  top: 27%;
+  white-space: nowrap;
+}
+.path span:nth-child(2) {
+  top: 46%;
+}
+.path span:nth-child(3) {
+  top: 65%;
+}
+.path span:nth-child(4) {
+  left: 28%;
+  top: 55%;
+  transform: translate(-50%, -50%);
+  color: var(--gold);
+}
+.path span:last-child {
+  left: 44%;
+  top: 46%;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  transform: translate(-50%, -28%);
+  color: #fff;
+}
+.path span:last-child svg {
+  width: 42px;
+  height: 42px;
+  border: 1px solid;
+  border-radius: 50%;
+  padding: 10px;
+  background: #04332c;
+}
+.path:has(span[data-review]) span:last-child {
+  top: 26.3%;
+  color: var(--gold);
+}
+.loop span {
+  top: 46%;
+  left: 60%;
+  font-size: 15px;
+}
+.loop span + span {
+  left: 87%;
+  color: var(--gold);
+}
+.print[data-scene="0"] > svg {
+  left: 51%;
+  top: 5%;
+  width: 46%;
+  height: 82%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story button,
+  .story a {
+    transition:
+      color 0.22s,
+      background-color 0.22s,
+      border-color 0.22s,
+      transform 0.22s;
   }
-  .chapters section > div:first-child,
-  .chapters .run > div:first-child {
-    width: 100%;
+  .story .choice:hover {
+    transform: translateY(-2px);
   }
-  .chapters section,
-  .chapters .authorization {
-    padding-block: calc(var(--h) * 0.365) 82px;
-    align-items: flex-start;
-    text-align: left;
+  .story button:active,
+  .story .choice:active {
+    transform: scale(0.97);
   }
-  .chapters .hero,
-  .chapters .close {
-    padding-top: 6svh;
+  .story .link svg {
+    transition: transform 0.23s;
   }
-  .story .chapters .hero h1 {
-    font-size: clamp(49px, 14vw, 88px);
-    margin: 14px auto 22px;
-    max-width: 10ch;
+  .story .link:hover svg {
+    transform: translate(2px, -2px);
   }
-  .story .chapters h2 {
-    font-size: clamp(38px, 8.2vw, 56px);
-    margin: 14px 0;
+}
+@media (max-width: 1100px) {
+  .rail {
+    gap: 14px;
   }
-  .chapters p.label,
-  .seal {
+  .rail a b {
+    font-size: 12px;
+  }
+  .chart,
+  .tags,
+  .path,
+  .loop span {
     font-size: 11px;
-    gap: 8px;
   }
-  .label span {
-    width: 16px;
+  .sample strong {
+    font-size: 11px;
   }
-  .chapters p:not(.label) {
-    font-size: 17px;
+  .story .link {
+    margin-top: 12px;
   }
-  .chapters .authorization p:not(.label) {
-    margin-left: 0;
-    text-wrap: pretty;
-  }
-  .story .link,
-  .story .choice {
-    margin-top: 14px;
-    font-size: 14px;
-  }
-  .story .choice {
-    padding: 10px 16px;
-  }
-  .tally {
-    margin-top: 14px;
-  }
-  .tally output {
-    font-size: 46px;
-  }
-  .chapters .plan .detail {
-    min-height: 0;
-    font-size: 14px;
-    margin-top: 8px;
-  }
-  .legend,
-  .trail span,
+}
+@media (max-width: 920px) {
   .rail b {
     display: none;
   }
-  .seal {
-    left: 50%;
-    top: 19.5%;
+}
+@media (min-width: 801px) and (max-height: 780px) {
+  .chapters section {
+    padding-block: 32px 80px;
   }
-  .seal svg {
-    width: 25px;
-    height: 25px;
+  .story .chapters h2 {
+    font-size: min(5.3vw, 8svh);
+    margin: 14px 0;
   }
-  .story .joint {
-    top: 21.5%;
-    width: 50px;
+  .story .chapters p {
+    font-size: 17px;
   }
-  .options {
-    justify-content: start;
+  .sample {
+    margin-top: 18px;
   }
+  .story .chapters :is(.breaks, .close) {
+    padding-top: 6svh;
+  }
+}
+@media (max-width: 800px) {
   .rail {
-    height: 68px;
-    margin-top: -68px;
-    padding: 0 4vw;
-    background: linear-gradient(transparent, #031510 19%);
+    padding: 0 clamp(4px, (100vw - 310px) / 2, 4vw);
+    gap: 0;
+    height: 64px;
+    margin-top: -64px;
+    background: linear-gradient(transparent, #031510 16%);
   }
   .rail a {
-    min-width: min(11.5vw, 44px);
+    min-width: min(13.75vw, 44px);
+  }
+  .rail a:before {
+    left: 3px;
+    right: 3px;
   }
   .rail button {
     width: 44px;
   }
-  .close .link {
-    margin-left: 10px;
+  .chapters section > div:first-child,
+  .chapters .hero > div:first-child {
+    width: 100%;
   }
-  .print > svg {
-    height: 72%;
-    top: 23%;
+  .chapters section,
+  .chapters .breaks {
+    padding-block: calc(var(--h) * 0.34) 74px;
+    text-align: left;
+    align-items: flex-start;
   }
-  .print[data-scene="1"] > svg,
-  .print[data-scene="3"] > svg {
-    height: 40%;
-    width: 200%;
-    top: 0;
-  }
-  .print[data-scene="1"] > svg {
-    left: -98%;
-  }
-  .print[data-scene="2"] > svg {
-    height: 32%;
-    top: -1.5%;
-  }
-  .print[data-scene="4"] > svg {
-    height: 52%;
-    width: 162%;
-    top: -5%;
-    left: -69%;
-  }
-}
-@media (max-height: 700px) {
   .chapters .hero,
   .chapters .close {
-    padding-top: 5svh;
+    padding-top: 6svh;
+    text-align: left;
   }
   .story .chapters .hero h1 {
-    font-size: clamp(42px, 10vw, 80px);
-    margin: 12px auto 18px;
+    font-size: clamp(40px, min(11.3vw, 7.3svh), 80px);
+    margin: 18px 0;
   }
   .story .chapters h2 {
-    font-size: clamp(36px, 6.3vw, 54px);
-    margin: 12px 0;
+    font-size: clamp(36px, 8.8vw, 60px);
+    text-wrap: balance;
+    margin: 13px 0;
   }
-  .chapters p:not(.label) {
-    font-size: 16px;
+  .story .chapters p {
+    font-size: 17px;
+  }
+  .story .chapters :is(.breaks, .close) p:not(.label) {
+    margin: 0;
+    text-wrap: pretty;
+    max-width: 44ch;
+  }
+  .story .chapters p.label,
+  .sample strong {
+    font-size: 11px;
+    letter-spacing: 0.055em;
   }
   .story .follow {
     margin-top: 12px;
   }
-  .mark {
-    height: 22px;
+  .story :is(a, button) {
+    font-size: 14px;
   }
-}
-.annotations {
-  opacity: var(--annotation, 1);
-}
-.story .chapters section > div:first-child {
-  text-shadow: 0 2px 12px #041713;
-}
-.story .chapters section > div:first-child::before {
-  content: "";
-  position: absolute;
-  inset: -14% -16%;
-  background: radial-gradient(ellipse, #041713cc 24%, #04171300 74%);
-  z-index: -1;
-  pointer-events: none;
-}
-
-@media (min-width: 801px) and (max-height: 800px) {
-  .chapters section {
-    padding-block: 48px 90px;
-  }
-  .story .chapters h2 {
-    font-size: clamp(44px, 5vw, 68px);
-    margin-block: 14px;
-  }
-  .chapters p:not(.label) {
-    font-size: 18px;
-  }
-  .tally,
-  .story .choice,
-  .story .link {
+  .story .sample {
     margin-top: 14px;
   }
-  .tally output {
-    font-size: 52px;
+  .story .sample p[role] {
+    font-size: 15px;
+    min-height: 0;
+    margin-top: 6px;
+  }
+  .story .choice {
+    padding: 10px 16px;
+  }
+  .close .link {
+    margin-left: 12px;
+  }
+  .options {
+    gap: 16px;
+  }
+  .tags span {
+    font-size: 10px;
+    top: 30%;
+    width: 30%;
+    white-space: normal;
+    text-align: center;
+  }
+  .chart {
+    top: 10.6%;
+    height: 13.2%;
+    left: 12%;
+    width: 76%;
+    font-size: 10px;
+  }
+  .chart b {
+    top: calc(100% + 26px);
+  }
+  .chart span {
+    font-size: 15px;
+  }
+  .path span {
+    left: 25%;
+    top: 8.76%;
+  }
+  .path span:nth-child(2) {
+    top: 17.5%;
+  }
+  .path span:nth-child(3) {
+    top: 26.24%;
+  }
+  .path span:nth-child(4) {
+    left: 52%;
+    top: 25%;
+  }
+  .path span:last-child {
+    left: 82%;
+    top: 17.5%;
+  }
+  .path:has(span[data-review]) span:last-child {
+    top: 8.44%;
+  }
+  .loop span {
+    left: 24%;
+    top: 17.6%;
+  }
+  .loop span + span {
+    left: 76%;
+  }
+  .print[data-scene="0"] > svg {
+    left: 6%;
+    top: 47%;
+    width: 88%;
+    height: 42%;
+  }
+  .print[data-scene="1"] > svg {
+    height: 70%;
+    top: -33.2%;
+  }
+  .print[data-scene="2"] > svg {
+    left: -106.22%;
+    width: 211.11%;
+    height: 47.14%;
+    top: -4.96%;
+  }
+  .print[data-scene="3"] > svg {
+    width: 171%;
+    left: 6.77%;
+    height: 46%;
+    top: -3.66%;
+  }
+  .print[data-scene="4"] > svg {
+    width: 198%;
+    left: -95.53%;
+    height: 54%;
+    top: -7.24%;
+  }
+  .print[data-scene="5"] > svg {
+    height: 48%;
+    top: 41.4%;
   }
 }
-@media (max-width: 800px) {
-  .story .chapters p.label {
-    font-size: 11px;
-    line-height: 1.45;
-    letter-spacing: 0.06em;
-    margin: 0;
-  }
-
-  .story .chapters section > div:first-child::before {
-    inset: -10% -25%;
-  }
-  .story .close h2 {
-    font-size: clamp(34px, 7.6vw, 54px);
-  }
-  .story .chapters .hero p {
-    max-width: 35ch;
-  }
-}
-@media (max-width: 800px) and (max-height: 710px) {
-  .story .chapters .hero h1 {
-    font-size: 44px;
-  }
-  .chapters .hero,
-  .chapters .close {
+@media (max-height: 710px) {
+  .story .chapters .hero,
+  .story .chapters .close {
     padding-top: 4svh;
   }
-  .story .close h2 {
-    font-size: 32px;
+  .story .chapters .hero h1 {
+    margin: 12px 0;
+  }
+  .story .chapters .hero p:not(.label) {
+    font-size: 15px;
   }
   .story .choice,
   .story .link {
     font-size: 13px;
     gap: 6px;
-    padding-inline: 12px;
   }
-  .story .close .link {
-    margin: 0;
-    padding: 0 5px;
+  .close .link {
+    margin-left: 6px;
   }
-  .chapters .hero p:not(.label) {
-    font-size: 15px;
+  .story .options button {
+    font-size: 13px;
   }
-  .story .chapters section > div:first-child::before {
-    background: radial-gradient(ellipse, #041713e0 30%, transparent 72%);
+  .story .chapters .close h2 {
+    font-size: clamp(30px, 6vw, 46px);
   }
 }
 @media (max-height: 520px) {
   .story .chapters .hero h1 {
-    font-size: clamp(34px, 6vw, 56px);
-    margin: 6px auto 14px;
+    font-size: 38px;
   }
-  .chapters .hero .mark,
-  .chapters .close .mark {
-    display: none;
-  }
-  .story .chapters .hero p {
-    font-size: 15px;
-  }
-  .story .chapters .hero {
-    padding-top: 22px;
-  }
-  .story .chapters .hero .follow {
-    margin-top: 9px;
+  .story .chapters .hero p.label {
+    font-size: 11px;
   }
   .rail {
-    height: 54px;
-    margin-top: -54px;
+    height: 52px;
+    margin-top: -52px;
   }
-  .story .chapters .hero h1 {
-    max-width: 100%;
+  .story .follow {
+    margin-top: 8px;
   }
   .story .stage {
-    mask-image: linear-gradient(#0006, #000 90%);
+    mask-image: linear-gradient(#0008, #000 90%);
   }
 }
-@media (min-width: 801px) and (max-height: 650px) {
-  .story .chapters .authorization {
-    padding: 22px var(--edge) 80px;
-  }
-  .story .chapters .authorization h2 {
-    font-size: 36px;
-    margin: 10px 0;
-  }
-  .story .chapters .authorization p:not(.label) {
+
+.story .hero p strong {
+  color: var(--mint);
+  font-weight: 550;
+}
+.story .hero p strong + strong {
+  color: var(--gold);
+}
+.story .label span {
+  color: #c1d2ce;
+  letter-spacing: 0.025em;
+  text-transform: none;
+  font: 500 14px/1.4 system-ui;
+  border-left: 1px solid #c1d2ce88;
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.story .chart span,
+.tags span,
+.path span,
+.loop span {
+  text-shadow:
+    0 1px 6px #041713,
+    0 1px 12px #041713;
+}
+@media (max-width: 800px) {
+  .story .chapters .hero p:not(.label) {
+    max-width: 40ch;
     font-size: 16px;
-    max-width: 62ch;
   }
-  .story .joint {
-    width: 44px;
-    top: 79%;
+  .story .chapters .label span {
+    font-size: 12px;
+    letter-spacing: 0;
+    margin: 0;
+    padding-left: 8px;
   }
-  .chapters .options .choice,
-  .story .chapters .authorization a {
-    margin-top: 4px;
+  .options {
+    margin-block: 2px 6px;
+  }
+  .story .chapters :is(.pulse, .drive) p:not(.label):not([role]) {
+    font-size: 16px;
+  }
+  .story :is(.pulse, .drive) .link {
+    margin-top: 6px;
+  }
+  .story .chapters .hero {
+    padding-top: 4svh;
+  }
+  .story .chapters .hero .follow {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 379px) {
+  .story .chapters p.label {
+    font-size: 10px;
+    letter-spacing: 0.025em;
+    gap: 6px;
+  }
+  .story .chapters .label span {
+    font-size: 11px;
+  }
+  .story .hero .label:before,
+  .story .close .label:before {
+    width: 16px;
+  }
+  .story .chapters .hero p:not(.label) {
+    font-size: 15px;
+  }
+  .story .close .link {
+    margin-left: 8px;
+  }
+  .story .close .choice {
+    padding-inline: 11px;
+  }
+}
+@media (max-height: 520px) and (min-width: 801px) {
+  .story .chapters .hero p:not(.label) {
+    max-width: 48ch;
+    font-size: 14px;
+  }
+  .story .chapters .hero {
+    padding-block: 14px 56px;
+  }
+}
+
+@media (max-height: 520px) {
+  .story .chapters .close {
+    padding-bottom: 150px;
+  }
+  .story .chapters .close > div:first-child:before {
+    background: radial-gradient(ellipse, #041713f2 30%, transparent 72%);
+  }
+  .story .chapters .close h2 {
+    font-size: 32px;
+    margin-block: 12px;
+  }
+  .story .chapters .close p:not(.label) {
+    font-size: 15px;
+  }
+  .story .close .choice {
+    margin-top: 10px;
+  }
+  .story .chapters .close .label,
+  .story .chapters .breaks .label {
+    font-size: 11px;
+  }
+  .story[data-chapter="1"] .tags {
+    display: none;
+  }
+  .story .stage .chart span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 800px) and (max-height: 520px) {
+  .story .chapters .hero {
+    padding-bottom: 190px;
+  }
+  .story .chapters .hero > div:first-child:before {
+    background: radial-gradient(ellipse, #041713cf 22%, transparent 72%);
+  }
+  .story .chapters .hero p:not(.label) {
+    max-width: 58ch;
+    font-size: 14px;
+  }
+  .story .chapters .hero h1 {
+    line-height: 1;
+    margin: 6px 0;
+  }
+  .story .chapters .hero h1 br {
+    display: none;
+  }
+  .story .chapters h2 {
+    font-size: 34px;
+  }
+  .story .stage .chart span {
+    margin-bottom: 5px;
+  }
+  .story .stage .chart span:after {
+    bottom: calc(-0.7em - 9px);
+  }
+}
+
+@media (max-width: 800px) and (min-aspect-ratio: 8/5) {
+  .story .chapters .hero {
+    padding-block: 12px 56px;
+  }
+  .story .chapters .hero > div:first-child {
+    width: 58%;
+  }
+  .story .chapters .hero h1 {
+    font-size: min(5.8vw, 9svh);
+  }
+  .story .chapters .hero h1 br {
+    display: block;
+  }
+  .story .chapters .hero .label {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .story .chapters .hero p:not(.label) {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .story .chapters .hero .follow {
+    font-size: 13px;
+  }
+  .print[data-scene="0"] > svg {
+    left: 53%;
+    top: 6%;
+    width: 43%;
+    height: 76%;
   }
 }

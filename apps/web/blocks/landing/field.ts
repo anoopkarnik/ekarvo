@@ -1,3 +1,4 @@
+import { heights } from "./signals";
 import { vertex, fragment } from "./weave";
 
 function makeProgram(gl: WebGL2RenderingContext) {
@@ -39,11 +40,11 @@ export function mountField(
   let gl: WebGL2RenderingContext | null = null,
     program: WebGLProgram | null = null;
   let staticMode = reduced.matches;
-  let model = false,
-    transfer = 0;
+  let trend = heights(0);
+  const samples = new Float32Array(trend);
   let painted = false,
     paused = false,
-    approved = true,
+    matched = true,
     visible = true,
     dirty = true;
   let frame = 0,
@@ -69,14 +70,23 @@ export function mountField(
       dirty = false;
       const top =
         sections[0]!.getBoundingClientRect().top -
-        parseFloat(getComputedStyle(root.firstElementChild!).top);
+        parseFloat(getComputedStyle(root).getPropertyValue("--header-height"));
       const distance = Math.max(0, -top);
       const next = offsets.findIndex((value) => value > distance);
-      const height = canvas.clientHeight;
+      const height = Math.max(1, canvas.clientHeight);
       phase =
         next < 1
           ? sections.length - 1
           : next - Math.min(1, (offsets[next]! - distance) / height);
+      // Let a chart scroll out with its labels on phones, including extra
+      // copy height on small screens. Rejoin the weave between chapters.
+      const leaving = next >= 2 && next <= 5 && canvas.clientWidth <= 800;
+      const progress = phase - (next - 1);
+      const lift = leaving
+        ? Math.min(height * 0.35, distance - offsets[next - 1]!) *
+          Math.min(1, Math.max(0, (0.34 - progress) / 0.18))
+        : 0;
+      canvas.parentElement!.style.setProperty("--lift", -lift + "px");
       const transition = Math.abs(phase - Math.round(phase));
       root.style.setProperty(
         "--annotation",
@@ -98,10 +108,11 @@ export function mountField(
     const ease = paused ? 1 : 1 - Math.exp(-delta * 0.009);
     x += (tx - x) * ease;
     y += (ty - y) * ease;
-    choice += (Number(approved) - choice) * ease;
-    transfer += (Number(model) - transfer) * ease;
+    choice += (Number(matched) - choice) * ease;
+    for (let i = 0; i < samples.length; i++)
+      samples[i] = samples[i]! + (trend[i]! - samples[i]!) * ease;
     const small = canvas.clientWidth <= 800;
-    const columns = small ? 80 : 144;
+    const columns = small ? 96 : 160;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(location("size"), canvas.width, canvas.height);
     gl.uniform2f(location("pointer"), x, y);
@@ -114,7 +125,7 @@ export function mountField(
     gl.uniform1f(location("decision"), choice);
     gl.uniform1f(location("columns"), columns);
     gl.uniform1f(location("pixel"), canvas.width / canvas.clientWidth);
-    gl.uniform1f(location("transfer"), transfer);
+    gl.uniform1fv(location("trend[0]"), samples);
     gl.uniform1i(location("mobile"), Number(small));
     gl.uniform1i(location("particles"), 0);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (columns + 1) * 2, 144);
@@ -203,10 +214,10 @@ export function mountField(
   resize();
   initialize();
   return {
-    configure(stop: boolean, approve: boolean, preview: boolean) {
+    configure(stop: boolean, match: boolean, lens: number) {
       paused = stop;
-      approved = approve;
-      model = preview;
+      matched = match;
+      trend = heights(lens);
       request();
     },
     dispose() {

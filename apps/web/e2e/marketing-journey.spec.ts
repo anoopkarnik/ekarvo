@@ -24,11 +24,11 @@ graphicsTest("the field can be paused by keyboard and follows the work through v
   await page.keyboard.press("Space");
   await expect(pause).toBeFocused();
 
-  const follow = page.getByRole("link", { name: "Follow the work" });
-  await expect(follow).toHaveAttribute("href", "#pulse");
+  const follow = page.getByRole("link", { name: "Explore the story" });
+  await expect(follow).toHaveAttribute("href", "#fragments");
   await follow.press("Enter");
-  await expect(page.locator("#pulse h2")).toBeInViewport();
-  for (const chapter of ["authority", "drive", "evidence", "opening"]) {
+  await expect(page.locator("#fragments h2")).toBeInViewport();
+  for (const chapter of ["pulse", "drive", "evidence", "vision", "opening"]) {
     const heading = page.locator(`#${chapter} :is(h1, h2)`).first();
     await heading.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(heading).toBeInViewport();
@@ -91,9 +91,9 @@ test("without JavaScript the workflow and both product paths remain available", 
     await expect(field).toHaveAttribute("data-renderer", "static");
     await expect(field.locator("svg").first()).toBeVisible();
     await expect(page.locator("#opening h1")).toBeVisible();
-    await page.getByRole("link", { name: "Follow the work" }).click();
-    await expect(page.locator("#pulse h2")).toBeInViewport();
-    for (const chapter of ["authority", "drive", "evidence"]) {
+    await page.getByRole("link", { name: "Explore the story" }).click();
+    await expect(page.locator("#fragments h2")).toBeInViewport();
+    for (const chapter of ["pulse", "drive", "evidence", "vision"]) {
       await expect(page.locator(`#${chapter} h2`)).toBeVisible();
     }
     await page.getByRole("link", { name: "Explore Ekarvo Pulse", exact: true }).click();
@@ -112,38 +112,75 @@ test("reduced motion exposes the complete story and route actions", async ({ pag
   await expect(field).toHaveAttribute("data-renderer", "static");
   await expect(field.locator("svg").first()).toBeInViewport();
   await expect(page.getByRole("button", { name: /^(Pause|Resume) motion$/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Follow the work" }).click();
-  await expect(page.locator("#pulse h2")).toBeInViewport();
+  await page.getByRole("link", { name: "Explore the story" }).click();
+  await expect(page.locator("#fragments h2")).toBeInViewport();
   expect(await page.locator("main").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   for (const name of ["Pulse", "Drive"]) {
     await expect(page.getByRole("link", { name: "Explore Ekarvo " + name, exact: true })).toBeVisible();
   }
 });
 
-test("the security owner's decision governs mobile access for SR-4082", async ({ page }) => {
+test("mobile chapter navigation connects delivery, quality, cost and invoice review", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/landing");
-  await page.getByRole("link", { name: "03 Approval" }).click();
-  const hold = page.getByRole("button", { name: "Hold", exact: true });
-  await hold.click();
-  await expect(hold).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "See what happens" }).click();
-  await expect(page.locator("#drive h2")).toContainText("stays on hold");
-  await page.getByRole("link", { name: "05 Evidence" }).click();
-  await expect(page.locator("#evidence h2")).toContainText("No access granted");
-  await page.getByRole("link", { name: "Revisit the decision" }).click();
-  await page.getByRole("button", { name: "Approve access" }).click();
-  await expect(page.locator("#evidence h2")).toContainText("Access verified");
+
+  async function visit(name: string, id: string) {
+    const link = page.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", "#" + id);
+    await link.click();
+    await expect(page.locator(`#${id} :is(h1, h2)`).first()).toBeInViewport();
+  }
+
+  await visit("02 Fragmentation", "fragments");
+  await visit("03 Pulse", "pulse");
+  const pulse = page.locator("#pulse");
+  await expect(pulse.getByRole("status")).toContainText(/on time/i);
+  await pulse.getByRole("button", { name: "Quality", exact: true }).click();
+  await expect(pulse.getByRole("status")).toContainText(/rework/i);
+  await pulse.getByRole("button", { name: "Cost", exact: true }).click();
+  await expect(pulse.getByRole("status")).toContainText(/per case/i);
+
+  await visit("04 Drive", "drive");
+  const drive = page.locator("#drive");
+  const matched = drive.getByRole("button", { name: "Matched invoice", exact: true });
+  const mismatch = drive.getByRole("button", { name: "Price mismatch", exact: true });
+  const result = drive.getByRole("status");
+  await expect(matched).toHaveAttribute("aria-pressed", "true");
+  await expect(result).toContainText(/verified/i);
+  await mismatch.click();
+  await expect(mismatch).toHaveAttribute("aria-pressed", "true");
+  await expect(matched).toHaveAttribute("aria-pressed", "false");
+  await expect(result).toContainText(/review/i);
+
+  await visit("05 Together", "evidence");
+  await visit("04 Drive", "drive");
+  await expect(result).toContainText(/review/i);
+  await matched.click();
+  await expect(mismatch).toHaveAttribute("aria-pressed", "false");
+  await expect(matched).toHaveAttribute("aria-pressed", "true");
+  await expect(result).toContainText(/verified/i);
+  await visit("06 Vision", "vision");
+  await visit("01 Overview", "opening");
 });
 
-test("modeling and undoing a Pulse transfer updates the remaining gap", async ({ page }) => {
+test("keyboard users can change the Pulse measure and restore delivery", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/landing");
+  await page.getByRole("link", { name: "03 Pulse", exact: true }).press("Enter");
   const pulse = page.locator("#pulse");
-  const gap = pulse.locator("output");
-  await pulse.getByRole("button", { name: "Model a transfer" }).click();
-  await expect(gap).toContainText("80");
-  await pulse.getByRole("button", { name: "Undo transfer" }).click();
-  await expect(gap).toContainText("200");
+  await expect(pulse.locator("h2")).toBeInViewport();
+  const selected = pulse.getByRole("button", { pressed: true });
+  await expect(selected).toHaveAccessibleName("Delivery");
+  for (const [name, outcome] of [
+    ["Quality", /rework/i],
+    ["Cost", /per case/i],
+    ["Delivery", /on time/i],
+  ] as const) {
+    const control = pulse.getByRole("button", { name, exact: true });
+    await control.press("Space");
+    await expect(control).toBeFocused();
+    await expect(selected).toHaveAccessibleName(name);
+    await expect(pulse.getByRole("status")).toContainText(outcome);
+  }
 });
