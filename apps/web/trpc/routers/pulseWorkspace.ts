@@ -92,7 +92,13 @@ export const pulseWorkspaceRouter = createTRPCRouter({
     .input(scopeSchema)
     .query(({ ctx, input }) => readPerformance(ctx.session.user.id, input)),
   recovery: protectedProcedure
-    .input(scopeSchema.extend({ operatingDate: z.iso.date() }))
+    .input(
+      scopeSchema.extend({
+        operatingDate: z.iso.date(),
+        recipientId: id.optional(),
+        donorId: id.optional(),
+      }),
+    )
     .query(({ ctx, input }) => readRecoveryBoard(ctx.session.user.id, input)),
   decisionReference: protectedProcedure
     .input(scopeSchema.extend({ portfolio: z.boolean().optional() }))

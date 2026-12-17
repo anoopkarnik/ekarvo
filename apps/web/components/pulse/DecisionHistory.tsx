@@ -4,6 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useTRPC } from "@/trpc/client";
 import { ActionLedger } from "./decisions";
+import { OutcomeReviewQueue } from "./OutcomeReviewQueue";
+import { FinancialClosePanel } from "./FinancialClosePanel";
+import { FinancialComparisonPanel } from "./FinancialComparisonPanel";
+import { usePulseWorkspace } from "./usePulseWorkspace";
+import { hasFinancials } from "@/lib/pulse/policy";
 import { Notice, Panel, Table } from "./ui";
 import { useFrontlineText } from "./FrontlineActions";
 
@@ -22,11 +27,16 @@ const addDays = (day: string, days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
-/** Action center: immutable decision receipts and (for leadership) outcomes. */
+/** Decision history: immutable decision receipts and (for leadership) outcomes. */
 export function DecisionHistory(scope: Scope) {
   const t = useFrontlineText(),
     trpc = useTRPC(),
     locale = useLocale();
+  const { organization } = usePulseWorkspace();
+  const account =
+    organization?.id === scope.organizationId
+      ? organization.accounts.find((item) => item.id === scope.accountId)
+      : undefined;
   const input = {
     organizationId: scope.organizationId,
     accountId: scope.accountId,
@@ -120,6 +130,35 @@ export function DecisionHistory(scope: Scope) {
         <strong>{t("decisions.governanceTitle")}</strong>
         <p className="mt-1">{t("decisions.governanceBody")}</p>
       </section>
+      <OutcomeReviewQueue
+        organizationId={scope.organizationId}
+        accountId={scope.accountId}
+        userId={scope.userId}
+      />
+      {account && hasFinancials(account.role, account.duties) && (
+        <FinancialClosePanel
+          organizationId={scope.organizationId}
+          accountId={scope.accountId}
+          canAttest={
+            account.role === "COO_EXECUTIVE" &&
+            account.duties?.includes("FINANCE_CONTROLLER") === true
+          }
+        />
+      )}
+      {account && hasFinancials(account.role, account.duties) && (
+        <FinancialComparisonPanel
+          organizationId={scope.organizationId}
+          accountId={scope.accountId}
+          canControl={
+            account.role === "COO_EXECUTIVE" &&
+            account.duties?.includes("FINANCE_CONTROLLER") === true
+          }
+          canReview={
+            account.role === "COO_EXECUTIVE" &&
+            account.duties?.includes("OUTCOME_REVIEWER") === true
+          }
+        />
+      )}
       {leadership && (
         <Panel
           title={t("decisions.outcomeTitle")}

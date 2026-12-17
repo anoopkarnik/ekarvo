@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FrontlinePage } from "@/lib/pulse/frontline/state";
 import { useTRPC } from "@/trpc/client";
 import type { SaveFrontline } from "./FrontlineActions";
+import { useRef } from "react";
 
 type WorkspaceProps = {
   organizationId: string;
@@ -37,14 +38,24 @@ export function useFrontline({
     }),
   );
   const change = useMutation(trpc.pulse.frontline.change.mutationOptions());
+  const pending = useRef<{ fingerprint: string; id: string } | null>(null);
   const save: SaveFrontline = async (input) => {
+    const fingerprint = JSON.stringify({
+      input,
+      organizationId,
+      accountId,
+      operatingDate,
+    });
+    if (pending.current?.fingerprint !== fingerprint)
+      pending.current = { fingerprint, id: crypto.randomUUID() };
     await change.mutateAsync({
       ...input,
       organizationId,
       accountId,
       operatingDate: input.operatingDate || operatingDate,
-      requestId: crypto.randomUUID(),
+      requestId: pending.current.id,
     });
+    pending.current = null;
     await cache.invalidateQueries({ queryKey: trpc.pulse.pathKey() });
   };
   return { board, save };

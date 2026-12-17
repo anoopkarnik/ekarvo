@@ -5,7 +5,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@workspace/ui/components/shadcn/sheet";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   pulseSuites as suites,
@@ -51,10 +51,12 @@ import { ForecastChallenge } from "./FrontlinePlan";
 import { SkillsDevelopment } from "./SkillsDevelopment";
 import { WorkRedesignStudio } from "./WorkRedesignStudio";
 import { DecisionHistory } from "./DecisionHistory";
+import { OutcomeReviewQueue } from "./OutcomeReviewQueue";
 import { QualityIntelligence } from "./QualityIntelligence";
 import { DecisionLabStudio } from "./DecisionLabStudio";
 import { RecoveryOptions } from "./RecoveryOptions";
 import { PageHeader } from "./PageHeader";
+import { OperatingModelConfiguration } from "./OperatingModelConfiguration";
 import { PortfolioCommandCenter } from "./PortfolioCommandCenter";
 import { FrontlineViews } from "./FrontlineViews";
 import {
@@ -113,6 +115,7 @@ export default function PulseWorkspace() {
     router = useRouter(),
     params = useSearchParams(),
     locale = useLocale();
+  const [changingOperatingAccount, startOperatingAccountChange] = useTransition();
   const {
     data,
     organization: org,
@@ -120,9 +123,22 @@ export default function PulseWorkspace() {
     error,
     refetch,
   } = usePulseWorkspace();
+  const { account, portfolio } = resolvePulseAccount(
+    org?.accounts ?? [],
+    params.get("account"),
+  );
+  const page =
+    account &&
+    resolvePulsePage(account.role, params.get("page"), params.get("suite"));
+  const title =
+    page &&
+    (suites.includes(page as PulseSuite) ? t(page) : t(`pages.${page}`));
   useEffect(() => {
     if (org?.isItAdmin && !org.suspended) router.replace("/pulse/admin");
   }, [org?.id, org?.isItAdmin, org?.suspended, router]);
+  useEffect(() => {
+    if (title) document.title = `${title} · ${t("brand")}`;
+  }, [title, t]);
   if (error)
     return (
       <div className="p-6">
@@ -136,14 +152,8 @@ export default function PulseWorkspace() {
         <Notice>{t("loading")}</Notice>
       </div>
     );
-  const { account, portfolio } = resolvePulseAccount(
-    org?.accounts ?? [],
-    params.get("account"),
-  );
-  const page =
-    account &&
-    resolvePulsePage(account.role, params.get("page"), params.get("suite"));
   const operating = params.get("date");
+  const invalidDate = operating !== null && !validDay(operating);
   const defaultDate = org?.demoDataVersion
     ? "2026-11-09"
     : reportingDate(new Date(), org?.timezone || "Asia/Kolkata");
@@ -186,11 +196,8 @@ export default function PulseWorkspace() {
       queue: null,
     });
   };
-  const title =
-    page &&
-    (suites.includes(page as PulseSuite) ? t(page) : t(`pages.${page}`));
   const workspace =
-    account && org && page
+    account && org && page && !invalidDate
       ? {
           organizationId: org.id,
           accountId: account.id,
@@ -208,13 +215,25 @@ export default function PulseWorkspace() {
           {title ?? t("brand")}
         </span>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          {account && (
+          {!!org?.accounts.length && (
             <Field label={t("client")}>
               <select
                 className={selectClass}
-                value={portfolio ? "all" : account.id}
-                onChange={(e) => setAccount(e.target.value)}
+                value={portfolio ? "all" : (account?.id ?? "")}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (page === "operating-model") {
+                    startOperatingAccountChange(() => setAccount(id));
+                  } else {
+                    setAccount(id);
+                  }
+                }}
               >
+                {!account && (
+                  <option value="" disabled>
+                    {t("accountUnavailable")}
+                  </option>
+                )}
                 {org!.accounts.some((a) => a.role === "COO_EXECUTIVE") && (
                   <option value="all">{t("allAccounts")}</option>
                 )}
@@ -277,6 +296,25 @@ export default function PulseWorkspace() {
                 />
               }
             />
+          ) : workspace.page === "operating-model" ? (
+            <>
+              <PageHeader page={workspace.page} fallback={title} accountName={account.name} operatingDate={operatingDate} />
+              {changingOperatingAccount ? (
+                <Notice>{t("operatingModel.loading")}</Notice>
+              ) : portfolio ? (
+                <Notice>{t("operatingModel.chooseAccount")}</Notice>
+              ) : (
+                <OperatingModelConfiguration
+                  key={`${org.id}:${account.id}`}
+                  organizationId={org.id}
+                  accountId={account.id}
+                  queueId={params.get("queue") ?? undefined}
+                  view={params.get("view") === "inflow" ? "inflow" : "policy"}
+                  onQueueChange={(queue) => navigate({ queue })}
+                  onViewChange={(view) => navigate({ view })}
+                />
+              )}
+            </>
           ) : workspace.page === "recovery-options" ? (
             <RecoveryOptions {...workspace} />
           ) : planning.has(workspace.page) ? (
@@ -310,6 +348,9 @@ export default function PulseWorkspace() {
                   key={`${account.id}:${workspace.page}`}
                   {...workspace}
                 />
+                {workspace.page === "team-day-board" && account.role === "TEAM_LEAD" && (
+                  <OutcomeReviewQueue organizationId={workspace.organizationId} accountId={workspace.accountId} userId={data.userId} />
+                )}
               </div>
             </>
           ) : workspace.page === "data-foundation" ||
@@ -401,7 +442,23 @@ export default function PulseWorkspace() {
         </div>
       ) : (
         <div className="p-6">
-          <Notice>{t("pending")}</Notice>
+          <Notice error={invalidDate || (!!params.get("account") && !account)}>
+            {invalidDate
+              ? t("invalidOperatingDate")
+              : !!params.get("account") && !account
+                ? t("accountUnavailable")
+                : t("pending")}
+          </Notice>
+          {invalidDate && (
+            <Input
+              type="date"
+              aria-label={t("chooseDate")}
+              onChange={(event) => {
+                if (validDay(event.target.value))
+                  navigate({ date: event.target.value });
+              }}
+            />
+          )}
         </div>
       )}
     </div>

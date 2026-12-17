@@ -5,6 +5,17 @@ import { json, serial, type Tx } from "../access";
 import { parseCsv } from "../csv";
 import { data } from "../metrics";
 import { id } from "../schemas";
+import type { DeadlinePolicy, ServiceCalendar } from "../operating-deadlines";
+import {
+  resolveDefaultPolicy,
+  resolveScopedAttribute,
+  resolveWorkCommitment,
+} from "../operating-policy";
+import {
+  readAttributeVersions,
+  readPolicyVersions,
+  serviceCalendarPolicy,
+} from "../operating-policy-store";
 import { writeFrontlineEvidence } from "./evidence";
 import { readRecoveryBoard } from "../recovery-board";
 import { previewCoverage } from "../recovery-preview";
@@ -48,6 +59,7 @@ const sameDay = (
   context: Context,
   input: Input,
   fullDay = false,
+  allowOvernight = false,
 ) => {
   try {
     if (fullDay && !input.from && !input.through)
@@ -57,6 +69,7 @@ const sameDay = (
       required(input.from, "Start time"),
       required(input.through, "End time"),
       context.access.bpo.timezone,
+      allowOvernight,
     );
   } catch (err) {
     badRequest(err instanceof Error ? err.message : "Enter a valid interval.");
@@ -247,7 +260,14 @@ async function workEvidence(
   return record.id;
 }
 
-async function createWork(ctx: Context, input: Input) {
+type WorkInput = Pick<Input, "teamId" | "workTypeId" | "identifiers" | "caseMode" |
+  "units" | "subject" | "operatingDate" | "dueDate" | "priority" | "note">;
+
+async function createWork(
+  ctx: Context,
+  input: WorkInput,
+  batch?: { policy?: DeadlinePolicy; priority: number },
+) {
   const teamId = required(input.teamId, "Team");
   const queue = await validQueue(
     ctx,
@@ -284,6 +304,38 @@ async function createWork(ctx: Context, input: Input) {
   });
   if (existing)
     conflict("This work reference is already recorded for the selected queue.");
+  const [versions, calendarVersions] = await Promise.all([
+    readPolicyVersions(ctx.tx, ctx.account, queue, ctx.eventAt),
+    readAttributeVersions(
+      ctx.tx,
+      ctx.account,
+      queue,
+      "service_calendar",
+      serviceCalendarPolicy,
+      ctx.eventAt,
+    ),
+  ]);
+  const inherited = resolveDefaultPolicy(
+    queue,
+    versions,
+    ctx.eventAt,
+    ctx.account.accountId,
+  );
+  const serviceCalendar = resolveScopedAttribute<ServiceCalendar>(
+    queue,
+    calendarVersions as never,
+    ctx.eventAt,
+    ctx.account.accountId,
+  )?.value;
+  const legacyExplicitDate = input.dueDate
+    ? shiftWindow(input.dueDate, "09:00", "17:00", ctx.access.bpo.timezone).end
+    : undefined;
+  const exception = batch?.policy ?? (legacyExplicitDate && inherited.version
+    ? { kind: "absolute" as const, dueAt: legacyExplicitDate.toISOString() }
+    : undefined);
+  const commitment = legacyExplicitDate && !inherited.version
+    ? null
+    : resolveWorkCommitment(inherited, ctx.eventAt, exception, serviceCalendar);
   const item = await persist(ctx, {
     kind: "WORK",
     status: "QUEUED",
@@ -291,15 +343,16 @@ async function createWork(ctx: Context, input: Input) {
     teamId,
     workTypeId: queue.id,
     subject,
-    dueAt: input.dueDate
-      ? shiftWindow(input.dueDate, "09:00", "17:00", ctx.access.bpo.timezone)
-          .end
-      : new Date(+ctx.eventAt + queue.slaHours * 3_600_000),
+    dueAt: commitment
+      ? commitment.deadline.kind === "known" ? new Date(commitment.deadline.dueAt) : undefined
+      : legacyExplicitDate,
     details: {
       arrivedAt: ctx.eventAt.toISOString(),
       priority: input.priority ?? "NORMAL",
       complexity: queue.complexity,
       note: input.note ?? "",
+      ...(commitment ? { operatingCommitment: commitment } : {}),
+      ...(batch ? { operatingPriority: batch.priority } : {}),
       ...(input.units
         ? {
             units: input.units,
@@ -314,6 +367,24 @@ async function createWork(ctx: Context, input: Input) {
   return item.id;
 }
 
+export function createOperatingBatch(
+  context: Awaited<ReturnType<typeof frontlineScope>> & Pick<Context, "tx" | "actor" | "eventAt">,
+  input: { teamId: string; queueId: string; subject: string; operatingDate: string;
+    units: number; priority: number; reason: string; policy?: DeadlinePolicy },
+) {
+  if (!isOperationalLead(context.access.grant.role)) forbidden();
+  return createWork(context, {
+    teamId: input.teamId,
+    workTypeId: input.queueId,
+    subject: input.subject,
+    operatingDate: input.operatingDate,
+    units: input.units,
+    caseMode: "BATCH",
+    priority: input.priority >= 80 ? "CRITICAL" : input.priority >= 60 ? "HIGH" : "NORMAL",
+    note: input.reason,
+  }, { policy: input.policy, priority: input.priority });
+}
+
 async function createShift(ctx: Context, input: Input) {
   if (!isOperationalLead(ctx.access.grant.role)) forbidden();
   const worker = await validWorker(ctx, required(input.workerId, "Worker"));
@@ -322,7 +393,7 @@ async function createShift(ctx: Context, input: Input) {
     required(input.workTypeId, "Queue"),
     worker.teamId,
   );
-  const window = sameDay(input.operatingDate, ctx, input);
+  const window = sameDay(input.operatingDate, ctx, input, false, true);
   await ensureNoOverlap(ctx, worker.id, window, "SHIFT", [
     "PUBLISHED",
     "DRAFT",
@@ -898,17 +969,59 @@ async function submitChallenge(ctx: Context, input: Input) {
 
 /** Intraday coverage transfer, rechecked against donor coverage when saved. */
 async function approveTransfer(ctx: Context, input: Input) {
-  const board = await readRecoveryBoard(ctx.actor, {
-    ...ctx.account,
-    operatingDate: input.operatingDate,
-  });
-  if (!board) badRequest("No connected shift is available for a transfer.");
-  const minute = (clock: string) => {
-    const [hours = 0, minutes = 0] = clock.split(":").map(Number);
-    return hours * 60 + minutes - 540;
+  let approved: {
+    snapshot: string;
+    workerId: string;
+    donorId: string;
+    recipientId: string;
+    from: string;
+    through: string;
+    minimumCoverage: number;
   };
-  const from = minute(required(input.from, "Move start"));
-  const to = minute(required(input.through, "Move end"));
+  try {
+    approved = z
+      .object({
+        snapshot: z.string().regex(/^[a-f0-9]{64}$/),
+        workerId: id,
+        donorId: id,
+        recipientId: id,
+        from: z.string(),
+        through: z.string(),
+        minimumCoverage: z.number().int().min(0).max(10),
+      })
+      .parse(JSON.parse(required(input.payload, "Preview")));
+  } catch {
+    badRequest(
+      "Generate and review a current transfer preview before approval.",
+    );
+  }
+  if (
+    approved.from !== input.from ||
+    approved.through !== input.through ||
+    approved.minimumCoverage !== (input.minimumCoverage ?? 1)
+  )
+    conflict(
+      "The transfer parameters changed. Refresh the preview and confirm it again.",
+    );
+  const board = await readRecoveryBoard(
+    ctx.actor,
+    {
+      ...ctx.account,
+      operatingDate: input.operatingDate,
+      donorId: approved.donorId,
+      recipientId: approved.recipientId,
+    },
+    ctx.tx,
+  );
+  if (!board) badRequest("No connected shift is available for a transfer.");
+  if (board.snapshot !== approved.snapshot)
+    conflict(
+      "The staffing, leave, assignments or queue evidence changed. Refresh the preview and confirm it again.",
+    );
+  const moveWindow = sameDay(input.operatingDate, ctx, input, false, true);
+  const anchorMs = Date.parse(board.anchorStart);
+  const from = Math.round((+moveWindow.start - anchorMs) / 60_000);
+  const to = Math.round((+moveWindow.end - anchorMs) / 60_000);
   const preview = previewCoverage(board, {
     from,
     to,
@@ -917,6 +1030,10 @@ async function approveTransfer(ctx: Context, input: Input) {
   if (!preview?.selected)
     conflict(
       "No feasible move. Adjust the interval or donor coverage requirement.",
+    );
+  if (preview.selected !== approved.workerId)
+    conflict(
+      "The recommended person changed. Refresh the preview and confirm it again.",
     );
   const block = board.shifts.find(
     (shift) =>
@@ -947,6 +1064,22 @@ async function approveTransfer(ctx: Context, input: Input) {
         ...detailsOf(entry),
         transfer: true,
         minimumCoverage: input.minimumCoverage ?? 1,
+        snapshot: JSON.stringify({
+          ...approved,
+          from: input.from,
+          through: input.through,
+          minimumCoverage: input.minimumCoverage ?? 1,
+          expected: preview.uncovered,
+          donorName: board.donor.name,
+          recipientName: board.recipient.name,
+          workerName: board.people.find(
+            (person) => person.id === approved.workerId,
+          )?.name,
+          approvedAt: new Date().toISOString(),
+          approvedBy: ctx.actor,
+          operatingDate: input.operatingDate,
+          sourceBlockId: entry.id,
+        }),
       }),
       revision: { increment: 1 },
     },
@@ -967,7 +1100,7 @@ async function recordAudit(ctx: Context, input: Input) {
     select: { id: true },
   });
   if (!queue) forbidden();
-  const window = sameDay(input.operatingDate, ctx, input);
+  const window = sameDay(input.operatingDate, ctx, input, false, true);
   const passed = input.outcome === "PASS";
   const entry = await persist(ctx, {
     kind: "AUDIT",
@@ -1167,7 +1300,7 @@ async function assignment(
     required(entry.workTypeId ?? undefined, "Queue"),
     entry.teamId,
   );
-  const window = sameDay(input.operatingDate, ctx, input);
+  const window = sameDay(input.operatingDate, ctx, input, false, true);
   const scope = { ...ctx.account, workerId: worker.id };
   const [shifts, observed, certifications] = await Promise.all([
     ctx.tx.pulseFrontlineEntry.findMany({
@@ -1275,12 +1408,14 @@ async function reallocate(
   input: Input,
   entry: PulseFrontlineEntry,
 ) {
-  const queue = await validQueue(
-    ctx,
-    required(input.workTypeId, "New queue"),
-    entry.teamId,
-  );
-  const window = sameDay(entry.operatingDate, ctx, input);
+  const workTypeId = required(input.workTypeId, "New queue");
+  const queue = isOperationalLead(ctx.access.grant.role)
+    ? await ctx.tx.pulseWorkType.findFirst({
+        where: { ...ctx.account, id: workTypeId },
+      })
+    : await validQueue(ctx, workTypeId, entry.teamId);
+  if (!queue) forbidden();
+  const window = sameDay(entry.operatingDate, ctx, input, false, true);
   if (
     !entry.startsAt ||
     !entry.endsAt ||
@@ -1486,7 +1621,7 @@ async function changeEntry(ctx: Context, input: Input) {
   } else if (input.action === "recordSession") {
     extra.session = required(input.note, "Session evidence");
     extra.sessionAt = new Date().toISOString();
-    const window = sameDay(input.operatingDate, ctx, input);
+    const window = sameDay(input.operatingDate, ctx, input, false, true);
     fields = { startsAt: window.start, endsAt: window.end };
   } else if (input.action === "resolveCoaching") {
     const review = await findEntry(

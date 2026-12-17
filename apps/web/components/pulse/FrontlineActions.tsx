@@ -201,6 +201,7 @@ export function FrontlineForm({
   children,
   save,
   secondary,
+  disabled = false,
 }: {
   action: Action;
   label: string;
@@ -208,6 +209,7 @@ export function FrontlineForm({
   children?: ReactNode;
   save: SaveFrontline;
   secondary?: { action: Action; label: string };
+  disabled?: boolean;
 }) {
   const t = useFrontlineText();
   const [state, setState] = useState({
@@ -283,7 +285,7 @@ export function FrontlineForm({
     <form className="space-y-3" onSubmit={submit}>
       {children}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={state.saving}>
+        <Button type="submit" disabled={state.saving || disabled}>
           {state.saving ? t("saving") : label}
         </Button>
         {secondary && (

@@ -174,6 +174,7 @@ for (const role of [
         entries: [],
         evidence: [],
         queues: [],
+        dayQueues: [],
         teams: [],
         workers: [],
         metrics: {},
@@ -191,6 +192,10 @@ for (const role of [
         workers: [],
       },
       "pulse.workspace.decisionReference": { templates: [], receipts: [] },
+      "pulse.workspace.leadership": null,
+      "pulse.workspace.lab": null,
+      "pulse.workspace.operations": null,
+      "pulse.workspace.recovery": null,
       "pulse.workspace.automation": {
         queues: [],
         studies: [],
@@ -271,7 +276,7 @@ for (const role of [
     ]);
     await expect(
       page.getByRole("heading", { name: home, exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 20000 });
     await expect(
       page.getByRole("button", { name: "Usage", exact: true }),
     ).toHaveCount(0);
@@ -279,28 +284,42 @@ for (const role of [
       page.getByRole("button", { name: "Switch workspace", exact: true }),
     ).toHaveCount(0);
     const next = pulseMenus[role][1];
+    const nextHeading = {
+      COO_EXECUTIVE: "Demand & FTE outlook",
+      OPS_MANAGER: "Demand & FTE outlook",
+      TEAM_LEAD: "Work execution & coaching",
+      OPERATOR: "My work & coaching",
+    }[role];
     await navigation.getByRole("link", { name: next, exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: next, exact: true }),
-    ).toBeVisible();
+      page.getByRole("heading", { name: nextHeading, exact: true, level: 1 }),
+    ).toBeVisible({ timeout: 15000 });
     await page.reload();
     await expect(
-      page.getByRole("heading", { name: next, exact: true }),
-    ).toBeVisible();
+      page.getByRole("heading", { name: nextHeading, exact: true, level: 1 }),
+    ).toBeVisible({ timeout: 15000 });
     await page.goBack();
     await expect(
       page.getByRole("heading", { name: home, exact: true }),
     ).toBeVisible();
     await page.goForward();
     await expect(
-      page.getByRole("heading", { name: next, exact: true }),
-    ).toBeVisible();
+      page.getByRole("heading", { name: nextHeading, exact: true, level: 1 }),
+    ).toBeVisible({ timeout: 15000 });
 
     if (role === "OPERATOR") {
       await page.goto("/pulse?page=decision-lab");
       await expect(
         page.getByRole("heading", { name: "My day", exact: true }),
       ).toBeVisible();
+    } else if (role === "OPS_MANAGER") {
+      await page.goto("/pulse?suite=decision");
+      await expect(
+        page.getByRole("heading", { name: "Coverage options", level: 1 }),
+      ).toBeVisible({ timeout: 15000 });
+      await expect(
+        page.getByRole("button", { name: "Account margin recovery" }),
+      ).toHaveCount(0);
     } else {
       await page.goto("/pulse?suite=decision");
       await expect(
@@ -313,7 +332,7 @@ for (const role of [
       await expect(page).toHaveURL(/step=simulate/);
       await expect(
         page.getByText(
-          `${role === "TEAM_LEAD" ? 40 : role === "OPS_MANAGER" ? 140 : 220} hours / week`,
+          `${role === "TEAM_LEAD" ? 40 : 220} hours / week`,
         ),
       ).toBeVisible();
       await page

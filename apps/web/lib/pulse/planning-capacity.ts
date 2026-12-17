@@ -83,7 +83,7 @@ export async function queryCapacity(
         id: queue.id,
         name: queue.name,
         externalId: queue.externalId,
-        archetype: queue.requiredSkill ?? null,
+        archetype: queue.archetype ?? null,
         referenceBacklog: modeledQueue?.backlog ?? null,
         launchUnits,
         defaults: capacityReference({

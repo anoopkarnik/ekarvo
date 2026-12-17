@@ -48,7 +48,7 @@ export const rawSchemas = {
     teamId: id,
     workTypeId: id,
     arrivedAt: date,
-    dueAt: date,
+    dueAt: date.optional(),
     completedAt: date.optional(),
     firstPass: bool.optional(),
     complexity: num.positive().max(10).default(1),

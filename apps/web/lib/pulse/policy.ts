@@ -16,12 +16,58 @@ export const PULSE_DUTIES = [
 ] as const;
 export type PulseDuty = (typeof PULSE_DUTIES)[number];
 
+// SQL NULL is reserved for legacy pre-migration grants and always fails closed.
+export function persistedDuties(value: unknown): PulseDuty[] | undefined {
+  if (value == null) return undefined;
+  if (!Array.isArray(value) || value.length > 1 || value.some((d) => !PULSE_DUTIES.includes(d)))
+    return [];
+  return value as PulseDuty[];
+}
+
+export type DutyGrantRecord = {
+  duty: string;
+  effectiveFrom: Date | string;
+  effectiveUntil?: Date | string | null;
+  revokedAt?: Date | string | null;
+};
+
+/**
+ * Resolves active effective-dated normalized duty grants, failing closed on
+ * unassigned, expired, revoked, or conflicting duties.
+ */
+export function resolveGrantDuties(
+  grant: { dutyGrants?: readonly DutyGrantRecord[] | null; duties?: unknown },
+  at: Date = new Date(),
+): PulseDuty[] {
+  if (Array.isArray(grant.dutyGrants)) {
+    const active = [
+      ...new Set(
+        grant.dutyGrants
+          .filter(
+            (row) =>
+              !row.revokedAt &&
+              new Date(row.effectiveFrom) <= at &&
+              (!row.effectiveUntil || new Date(row.effectiveUntil) > at),
+          )
+          .map((row) => row.duty),
+      ),
+    ];
+    if (active.length > 1 || active.some((d) => !PULSE_DUTIES.includes(d as PulseDuty))) {
+      return [];
+    }
+    if (active.length > 0) return active as PulseDuty[];
+    // Normalized rows are present and none are active; do not fall back to JSON.
+    return [];
+  }
+  return persistedDuties(grant.duties) ?? [];
+}
+
 export type AccountGrant = {
   accountId: string;
   role: PulseRole;
   teamIds: string[];
   workerId?: string | null;
-  duties?: readonly PulseDuty[];
+  duties?: PulseDuty[];
 };
 export function visiblePulseAccount(
   account: { archived: boolean; demoTier?: string | null },
@@ -70,12 +116,7 @@ export const hasFinancials = (role: string, duties?: readonly PulseDuty[]) =>
 export const hasFinancialAttestation = (
   role: string,
   duties?: readonly PulseDuty[],
-) => {
-  if (duties !== undefined) {
-    return role === "COO_EXECUTIVE" && hasDuty(duties, "FINANCE_CONTROLLER");
-  }
-  return role === "COO_EXECUTIVE" || role === "OPS_MANAGER";
-};
+) => role === "COO_EXECUTIVE" && hasDuty(duties, "FINANCE_CONTROLLER");
 
 export const canVerifyOutcome = (
   role: string,
@@ -83,17 +124,21 @@ export const canVerifyOutcome = (
   {
     isOwner,
     isApprover = false,
-  }: { isOwner: boolean; isApprover?: boolean },
+    isProposer = false,
+    isController = false,
+  }: {
+    isOwner: boolean;
+    isApprover?: boolean;
+    isProposer?: boolean;
+    isController?: boolean;
+  },
 ) => {
-  if (isOwner || isApprover) return false;
-  if (duties !== undefined) {
-    return (
-      role === "COO_EXECUTIVE" &&
-      hasDuty(duties, "OUTCOME_REVIEWER") &&
-      !hasDuty(duties, "FINANCE_CONTROLLER")
-    );
-  }
-  return hasFinancials(role);
+  if (isOwner || isApprover || isProposer || isController) return false;
+  return (
+    role === "COO_EXECUTIVE" &&
+    hasDuty(duties, "OUTCOME_REVIEWER") &&
+    !hasDuty(duties, "FINANCE_CONTROLLER")
+  );
 };
 export const overtimeLimit = (role: string) =>
   role === "COO_EXECUTIVE"
@@ -127,5 +172,5 @@ export function canTransition(
     return to === "CANCELLED" || (to === "IN_PROGRESS" && isOwner);
   if (from === "IN_PROGRESS")
     return to === "CANCELLED" || (to === "COMPLETED" && isOwner);
-  return from === "COMPLETED" && to === "VERIFIED" && hasFinancials(role);
+  return false;
 }

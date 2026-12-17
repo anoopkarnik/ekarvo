@@ -60,6 +60,13 @@ export async function saveScenario(
       fail(
         "Choose an action window of up to seven days, ending in the future.",
       );
+    const capturedAt = new Date();
+    if (window.start <= capturedAt)
+      fail(
+        "The action has already started. Capture a baseline before it begins.",
+      );
+    if (baselineBounds.end > window.start || baselineBounds.end > capturedAt)
+      fail("Choose a completed baseline period before the action starts.");
     const records = await tx.pulseRecord.findMany({
         where: { ...access.where, ...activeRunEvidence(access.bpo.demoRun), occurredAt: { lt: baselineBounds.end } },
       }),
@@ -78,7 +85,7 @@ export async function saveScenario(
       });
     const baseline = calculateMetrics(records, standards, {
       ...baselineBounds,
-      asOf: new Date(),
+      asOf: capturedAt,
     });
     const actionDays = (+window.end - +window.start) / 86400000;
     const comparableBaseline = normalizeBaseline(baseline, actionDays);
@@ -138,6 +145,8 @@ export async function saveScenario(
         access.grant.teamIds.includes(p.donorTeamId || ""))
     )
       fail("Select receiving teams and a donor outside those teams.");
+    if (window.start <= new Date())
+      fail("The action has already started. Capture a baseline before it begins.");
     const scenario = await tx.pulseScenario.create({
       data: {
         organizationId: input.organizationId,
@@ -478,6 +487,8 @@ export async function transitionAction(
     status: string;
   },
 ) {
+  if (input.status === "VERIFIED")
+    fail("Use the outcome review workflow to verify an intervention.");
   const committed = await serial(async (tx) => {
     const action = await tx.pulseIntervention.findFirst({
       where: { id: input.id, organizationId: input.organizationId },

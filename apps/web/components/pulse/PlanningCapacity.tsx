@@ -10,9 +10,12 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
-import { capacityDocket } from "@/lib/pulse/capacity-docket";
+import {
+  capacityDocket,
+  selectCapacityQueue,
+} from "@/lib/pulse/capacity-docket";
 import {
   forecastWeek,
   isPlanningDate,
@@ -32,6 +35,9 @@ import {
   Table,
 } from "./ui";
 import type { PlanningPageProps } from "./PlanningViews";
+import { CoverageDecision } from "./FrontlineTeam";
+import type { Submission } from "./FrontlineActions";
+import { RecoveryReceipts } from "./FrontlineDay";
 
 type Capacity = inferRouterOutputs<AppRouter>["pulse"]["planning"]["capacity"];
 type Plan = Capacity["plans"][number] | Capacity["fixtures"][number];
@@ -47,6 +53,35 @@ const numericFields = [
   "supportHours",
 ] as const;
 type PlanningValues = Record<(typeof numericFields)[number], string>;
+
+function PlanningRecoveryReceipts({
+  organizationId,
+  accountId,
+  operatingDate,
+}: {
+  organizationId: string;
+  accountId: string;
+  operatingDate: string;
+}) {
+  const trpc = useTRPC();
+  const board = useQuery(
+    trpc.pulse.frontline.board.queryOptions({
+      organizationId,
+      accountId,
+      operatingDate,
+      from: operatingDate,
+      through: operatingDate,
+      page: "whole-day-allocations",
+    }),
+  );
+  return board.data ? (
+    <RecoveryReceipts
+      board={board.data}
+      accountId={accountId}
+      operatingDate={operatingDate}
+    />
+  ) : null;
+}
 
 export default function PlanningCapacity({
   organizationId,
@@ -66,12 +101,39 @@ export default function PlanningCapacity({
     isPlanningDate(rawWeek) ? rawWeek : operatingDate,
   );
   const setup = { organizationId, accountId, week };
+  const cache = useQueryClient();
+  const transfer = useMutation(trpc.pulse.frontline.change.mutationOptions());
+  const pendingRequest = useRef<{ fingerprint: string; id: string } | null>(
+    null,
+  );
+  const saveTransfer = async (input: Submission) => {
+    const fingerprint = JSON.stringify({
+      ...input,
+      organizationId,
+      accountId,
+      operatingDate,
+    });
+    if (pendingRequest.current?.fingerprint !== fingerprint)
+      pendingRequest.current = { fingerprint, id: crypto.randomUUID() };
+    await transfer.mutateAsync({
+      ...input,
+      organizationId,
+      accountId,
+      operatingDate,
+      requestId: pendingRequest.current.id,
+    });
+    pendingRequest.current = null;
+    await cache.invalidateQueries({ queryKey: trpc.pulse.pathKey() });
+  };
   const operations = useOperationsModel(organizationId, accountId, week);
   const query = useQuery(trpc.pulse.planning.capacity.queryOptions(setup));
   const queue =
-    query.data?.queues.find((row) => row.id === search.get("queue")) ??
-    query.data?.queues.find((row) => row.id === query.data?.preferredQueueId) ??
-    query.data?.queues[0];
+    query.data &&
+    selectCapacityQueue(
+      query.data.queues,
+      search.get("queue"),
+      query.data.preferredQueueId,
+    );
   const saved =
     query.data?.plans.filter((row) => row.queueId === queue?.id) ?? [];
   const fixtures =
@@ -130,8 +192,9 @@ export default function PlanningCapacity({
               className={selectClass}
               value={queue?.id ?? ""}
               onChange={(event) => update("queue", event.target.value)}
-              disabled={!queue}
+              disabled={!query.data?.queues.length}
             >
+              {!queue && <option value="">{t("unavailable")}</option>}
               {fixtureOrder(query.data?.queues ?? []).map((row) => {
                 const plan = query.data?.plans.find(
                   (candidate) => candidate.queueId === row.id,
@@ -150,9 +213,30 @@ export default function PlanningCapacity({
       </Panel>
       {query.isPending && <Notice>{t("loading")}</Notice>}
       {query.error && <Notice error>{query.error.message}</Notice>}
-      {query.data && !queue && <Notice>{t("emptyQueues")}</Notice>}
+      {query.data && !queue && (
+        <Notice error>
+          {t(search.has("queue") ? "requestedQueueUnavailable" : "emptyQueues")}
+        </Notice>
+      )}
       {queue && query.data && (
         <>
+          {!reviewPage && query.data.role === "OPS_MANAGER" && (
+            <>
+              <PlanningRecoveryReceipts
+                organizationId={organizationId}
+                accountId={accountId}
+                operatingDate={operatingDate}
+              />
+              <CoverageDecision
+                key={`${accountId}:${operatingDate}:${queue.id}`}
+                organizationId={organizationId}
+                accountId={accountId}
+                operatingDate={operatingDate}
+                recipientId={queue.id}
+                save={saveTransfer}
+              />
+            </>
+          )}
           {reviewPage ? (
             <ReviewCapacity
               key={`${week}:${latest?.id}`}
@@ -202,7 +286,7 @@ export default function PlanningCapacity({
               ]}
               rows={docket.map(({ queue: candidate, plan }) => {
                 const figures = plan
-                  ? estimateInputs(plan)
+                  ? estimateInputs(plan, candidate.launchUnits)
                   : estimateReference(candidate.defaults);
                 const format = (value: number | null) =>
                   value === null ? t("unavailable") : number.format(value);
@@ -313,7 +397,7 @@ function QueueReview({ plan, queue }: { plan?: Plan; queue: Queue }) {
   const locale = useLocale();
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const estimate = plan
-    ? estimateInputs(plan)
+    ? estimateInputs(plan, queue.launchUnits)
     : estimateReference(queue.defaults);
   const rate = queue.defaults.unitsPerHour;
   const fte =
@@ -361,6 +445,16 @@ function QueueReview({ plan, queue }: { plan?: Plan; queue: Queue }) {
       {!plan && (
         <p className="mb-3 text-xs text-slate-600">{t("noQueuePlan")}</p>
       )}
+      {plan && plan.launchUnitsAtSave !== queue.launchUnits && (
+        <div className="mb-3">
+          <Notice>
+            {t("forecastPlanningBasis")}{" "}
+            {t("signedIntakeAtSave", {
+              units: number.format(queue.launchUnits),
+            })}
+          </Notice>
+        </div>
+      )}
       <Table
         headers={[t("requirement"), t("quantity")]}
         rows={[
@@ -393,12 +487,17 @@ function QueueReview({ plan, queue }: { plan?: Plan; queue: Queue }) {
 function PlanFigures({ plan, queue }: { plan?: Plan; queue: Queue }) {
   const t = useTranslations("pulsePlanning");
   const estimate = plan
-    ? estimateInputs(plan)
+    ? estimateInputs(plan, queue.launchUnits)
     : estimateReference(queue.defaults);
   return (
     <Panel title={t("demandAgainstSupply")}>
       {!plan && (
         <p className="mb-3 text-sm text-slate-600">{t("baselineUnreviewed")}</p>
+      )}
+      {plan && plan.launchUnitsAtSave !== queue.launchUnits && (
+        <div className="mb-3">
+          <Notice>{t("forecastPlanningBasis")}</Notice>
+        </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label={t("demandUnits")} value={estimate.demand} />
@@ -426,15 +525,18 @@ function estimateReference(defaults: Queue["defaults"]) {
   });
 }
 
-const estimateInputs = (amounts: PlanningAmounts) =>
+const estimateInputs = (
+  amounts: PlanningAmounts & { launchUnitsAtSave?: number },
+  approvedUnits = 0,
+) =>
   forecastWeek({
     baselineArrivals: null,
     baselineHours: null,
     backlog: null,
     unitsPerHour: 0,
-    approvedUnits: 0,
+    approvedUnits,
     source: "INSUFFICIENT",
-    plan: { ...amounts, launchUnitsAtSave: 0 },
+    plan: { ...amounts, launchUnitsAtSave: amounts.launchUnitsAtSave ?? 0 },
   });
 
 function EditCapacity({
@@ -480,9 +582,19 @@ function EditCapacity({
   ) as PlanningAmounts;
   const entryValid =
     complete &&
+    amounts.arrivals >= queue.launchUnits &&
     amounts.unitsPerHour > 0 &&
     amounts.leaveHours + amounts.supportHours <= amounts.grossHours;
-  const preview = entryValid ? estimateInputs(amounts) : null;
+  const preview = entryValid
+    ? estimateInputs(
+        { ...amounts, launchUnitsAtSave: queue.launchUnits },
+        queue.launchUnits,
+      )
+    : null;
+  const intakeBelowApproved =
+    complete && amounts.arrivals < queue.launchUnits;
+  const intakeDrifted =
+    latest !== undefined && latest.launchUnitsAtSave !== queue.launchUnits;
   const blocked = latest?.reviews.some((row) => row.status === "CHALLENGED");
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -493,7 +605,10 @@ function EditCapacity({
       ...amounts,
       queueId: queue.id,
       expectedVersion: latest?.version ?? 0,
-      source: [String(fields.get("source")), String(fields.get("owner") ?? "").trim()]
+      source: [
+        String(fields.get("source")),
+        String(fields.get("owner") ?? "").trim(),
+      ]
         .filter(Boolean)
         .join(" · "),
     });
@@ -546,9 +661,10 @@ function EditCapacity({
             <Input name="owner" maxLength={160} />
           </Field>
         </div>
-        <p className="text-xs text-slate-600">
+        {intakeDrifted && <Notice>{t("forecastPlanningBasis")}</Notice>}
+        <Notice error={intakeBelowApproved}>
           {t("signedIntakeAtSave", { units: number.format(queue.launchUnits) })}
-        </p>
+        </Notice>
         {preview && (
           <div className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
             {t("capacityPreview", {

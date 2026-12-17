@@ -1,4 +1,9 @@
 // Pulse tenants reuse Better Auth organizations. Platform roles are unchanged.
+enum PulseDuty {
+ FINANCE_CONTROLLER
+ OUTCOME_REVIEWER
+ @@schema("pulse_schema")
+}
 enum PulseRole {
  COO_EXECUTIVE
  OPS_MANAGER
@@ -35,6 +40,7 @@ model BpoProfile {
  createdAt DateTime @default(now())
  accounts ClientAccount[]
  admins BpoAdminGrant[]
+ operatingPolicyVersions PulseOperatingPolicyVersion[]
  @@schema("pulse_schema")
 }
 model BpoAdminGrant {
@@ -51,13 +57,33 @@ model PulseAccountGrant {
  organizationId String
  accountId String
  role PulseRole
+ duties Json?
  workerId String?
  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
  account ClientAccount @relation(fields: [organizationId, accountId], references: [organizationId, id], onDelete: Cascade)
  worker PulseWorker? @relation(fields: [organizationId, accountId, workerId], references: [organizationId, accountId, id], onDelete: NoAction)
  teams PulseTeamGrant[]
+ dutyGrants PulseAccountDutyGrant[]
  @@unique([memberId, accountId])
  @@unique([organizationId, accountId, workerId])
+ @@schema("pulse_schema")
+}
+model PulseAccountDutyGrant {
+ id String @id @default(cuid())
+ grantId String
+ organizationId String
+ accountId String
+ duty PulseDuty
+ effectiveFrom DateTime @default(now())
+ effectiveUntil DateTime?
+ grantedBy String
+ revokedBy String?
+ revokedAt DateTime?
+ reason String @default("")
+ createdAt DateTime @default(now())
+ grant PulseAccountGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+ @@index([grantId, duty, effectiveFrom])
+ @@index([organizationId, accountId, duty])
  @@schema("pulse_schema")
 }
 model PulseTeamGrant {
@@ -74,6 +100,7 @@ model PulseInvitationGrant {
  organizationId String
  accountId String
  role PulseRole
+ duties Json?
  workerId String?
  teamIds String[]
  invitation OrganizationInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
@@ -107,6 +134,7 @@ model ClientAccount {
  workTypes PulseWorkType[]
  queueTeams PulseQueueTeam[]
  frontlineEntries PulseFrontlineEntry[]
+ operatingPolicyVersions PulseOperatingPolicyVersion[]
  capacityPlans PulseCapacityPlan[]
  capacityReviews PulseCapacityReview[]
  launches PulseLaunch[]
@@ -115,6 +143,8 @@ model ClientAccount {
  records PulseRecord[]
  scenarios PulseScenario[]
  interventions PulseIntervention[]
+ financialCloses PulseFinancialClose[]
+ financialClaims PulseFinancialClaim[]
  imports PulseImportBatch[]
  mappings PulseMapping[]
  @@unique([organizationId, code])
@@ -323,6 +353,8 @@ model PulseIntervention {
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt
  reservations PulseReservation[]
+ financialClaims PulseFinancialClaim[]
+ @@unique([organizationId, accountId, id])
  @@index([organizationId, accountId, status])
  @@schema("pulse_schema")
 }

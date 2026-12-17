@@ -14,6 +14,7 @@ export const pulseRolePages = {
     "decision-history",
     "data-foundation",
     "workspace-settings",
+    "operating-model",
     "enterprise-dataset",
   ],
   OPS_MANAGER: [
@@ -23,6 +24,7 @@ export const pulseRolePages = {
     "work-coaching",
     "whole-day-allocations",
     "work-queues",
+    "operating-model",
     "leave-availability",
     "team-performance",
     "quality-coaching",
@@ -132,8 +134,7 @@ export function resolvePulseAccount<T extends { id: string; role: PulseRole }>(
     return { account: leadership ?? accounts[0], portfolio: !!leadership };
   }
   return {
-    account:
-      accounts.find((account) => account.id === selectedId) ?? accounts[0],
+    account: accounts.find((account) => account.id === selectedId),
     portfolio: false,
   };
 }

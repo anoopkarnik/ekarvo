@@ -16,6 +16,7 @@ import {
   ConnectedDaySummary,
   OperatorPacing,
   QueueWorkload,
+  RecoveryReceipts,
 } from "./FrontlineDay";
 import {
   EntryActions,
@@ -128,6 +129,11 @@ export function FrontlineViews(workspace: WorkspaceProps) {
     case "team-day-board":
       return (
         <>
+          <RecoveryReceipts
+            board={props.board}
+            operatingDate={operatingDate}
+            accountId={accountId}
+          />
           <TeamDayActions {...props} />
           <ShiftTimeline {...props} />
           <TeamDayMetrics {...props} />
@@ -257,6 +263,11 @@ export function FrontlineViews(workspace: WorkspaceProps) {
     case "my-day":
       return (
         <>
+          <RecoveryReceipts
+            board={props.board}
+            operatingDate={operatingDate}
+            accountId={accountId}
+          />
           <OperatorPacing {...props} />
           <ShiftTimeline {...props} />
           <PersonalBatches {...props}>
