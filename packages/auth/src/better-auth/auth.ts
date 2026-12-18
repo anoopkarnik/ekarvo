@@ -64,6 +64,8 @@ const options = {
     // from better-auth core (missing `hasPlugin` on AuthContext) — type-only, no
     // runtime change. Remove once the better-auth package versions are aligned.
     plugins: [openAPI(), admin({
+        // The existing User model stores this plugin field as bannedReason.
+        schema: { user: { fields: { banReason: "bannedReason" } } },
         impersonationSessionDuration: 3600
     }), expo() as any, ...organizationPlugins],
     trustedOrigins: [
