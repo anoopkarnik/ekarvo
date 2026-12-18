@@ -28,7 +28,7 @@ function panel(page: Page, title: string) {
   });
 }
 
-test("Connected Golden Vertical Slice across Operating Model, Dynamic Recovery, Residual Risk, Execution, Verification, and Financial Assurance", async ({
+test("Approved recovery through dispatch and QA, then separate historical outcome and close evidence", async ({
   browser,
 }) => {
   requireDisposablePulseDatabase();
@@ -436,15 +436,19 @@ test("Connected Golden Vertical Slice across Operating Model, Dynamic Recovery, 
       );
       await jordanPage.getByRole("button", { name: "Batch inflow", exact: true }).click();
       const regForm = panel(jordanPage, "Register batch");
-      await regForm.getByLabel("Batch reference", { exact: true }).fill(`URG-500-${suffix}`);
-      await regForm.getByLabel("Units received", { exact: true }).fill("500");
-      await regForm.getByLabel("Priority (0–100)", { exact: true }).fill("90");
-      await regForm.getByRole("combobox", { name: /^Service commitment/ }).selectOption("relative");
-      await regForm.getByLabel("Turnaround duration", { exact: true }).fill("4");
-      await regForm.getByRole("combobox", { name: /^Time unit/ }).selectOption("days");
-      await regForm.getByLabel("Intake reason or source", { exact: true }).fill("Golden urgent");
-      await regForm.getByRole("button", { name: "Register batch", exact: true }).click();
-      await expect(panel(jordanPage, "Batch commitments")).toContainText(`URG-500-${suffix}`);
+      // Register two lots at one explicit cutoff. Relative deadlines would
+      // differ by the time taken to complete the second form.
+      const urgentCutoff = new Date(testStartMs + 96 * 3_600_000).toISOString().slice(0, 16);
+      for (const units of [400, 100]) {
+        await regForm.getByLabel("Batch reference", { exact: true }).fill(`URG-${units}-${suffix}`);
+        await regForm.getByLabel("Units received", { exact: true }).fill(String(units));
+        await regForm.getByLabel("Priority (0–100)", { exact: true }).fill("90");
+        await regForm.getByRole("combobox", { name: /^Service commitment/ }).selectOption("absolute");
+        await regForm.locator('input[name="dueAt"]').fill(urgentCutoff);
+        await regForm.getByLabel("Intake reason or source", { exact: true }).fill("Golden urgent");
+        await regForm.getByRole("button", { name: "Register batch", exact: true }).click();
+        await expect(panel(jordanPage, "Batch commitments")).toContainText(`URG-${units}-${suffix}`);
+      }
 
       await regForm.getByLabel("Batch reference", { exact: true }).fill(`STD-800-${suffix}`);
       await regForm.getByLabel("Units received", { exact: true }).fill("800");
@@ -503,6 +507,8 @@ test("Connected Golden Vertical Slice across Operating Model, Dynamic Recovery, 
     const receiptUrl = jordanPage.url();
     await expect(jordanPage.getByText("Expected uncovered units:", { exact: false })).toBeVisible();
 
+    await jordanCtx.close();
+
     // 7. Dev (team-day-board) and Asha (my-day) observe the approved transfer in distinct sessions
     const devCtx = await openContext(emails.dev);
     const devPage = await devCtx.newPage();
@@ -521,6 +527,68 @@ test("Connected Golden Vertical Slice across Operating Model, Dynamic Recovery, 
     await expect(
       ashaPage.getByText(`Asha Golden · ${donorQ.name} → ${queueA.name}`),
     ).toBeVisible();
+
+    // Dispatch the approved 100 units, without inserting new demand or changing team grants.
+    const subject = `URG-100-${suffix}`;
+    const batchWhere = { organizationId: orgId, accountId, kind: "WORK", subject };
+    const lot = await db.pulseFrontlineEntry.findFirstOrThrow({ where: batchWhere });
+    const outOfWindow = await devCtx.request.post("/api/trpc/pulse.frontline.change", {
+      data: {
+        organizationId: orgId, accountId, operatingDate, requestId: randomUUID(),
+        action: "assign", entryId: lot.id, revision: lot.revision,
+        workerId: donorWorkerId, from: "08:30", through: "10:00",
+      },
+    });
+    expect(outOfWindow.status()).toBe(403);
+    const openAction = async (page: Page, label: string) => {
+      const row = page.locator("tr").filter({ hasText: subject });
+      const form = row.locator("details").filter({ hasText: label });
+      await form.locator("summary").click();
+      return form;
+    };
+    const visit = (page: Page, name: string) =>
+      page.goto(`/pulse?page=${name}&account=${encodeURIComponent(accountId)}&date=${operatingDate}`);
+    await visit(devPage, "work-coaching");
+    const dispatch = await openAction(devPage, "Assign work");
+    await dispatch.locator("select[name=workerId]").selectOption(donorWorkerId);
+    await dispatch.locator("input[name=from]").fill("09:00");
+    await dispatch.locator("input[name=through]").fill("19:00");
+    await dispatch.getByRole("button", { name: "Assign work" }).click();
+    await expect(devPage.locator("tr").filter({ hasText: subject })).toContainText("Assigned");
+    await visit(ashaPage, "assigned-work");
+    const start = await openAction(ashaPage, "Start work");
+    await start.getByRole("button", { name: "Start work" }).click();
+    const finish = await openAction(ashaPage, "Submit for QA");
+    await finish.locator("textarea[name=note]").fill("Reconciled the transferred 100 claims.");
+    await finish.getByRole("button", { name: "Submit for QA" }).click();
+    await expect(ashaPage.locator("tr").filter({ hasText: subject })).toContainText("Awaiting QA");
+    await visit(devPage, "qa-desk");
+    const review = await openAction(devPage, "Pass review");
+    await review.getByRole("button", { name: "Pass review" }).click();
+    await expect.poll(async () => (await db.pulseFrontlineEntry.findUniqueOrThrow({
+      where: { id: lot.id },
+    })).status).toBe("CLOSED");
+    const closed = await db.pulseFrontlineEntry.findUniqueOrThrow({ where: { id: lot.id } });
+    const sourceBlockId = new URL(receiptUrl).searchParams.get("receipt");
+    expect(sourceBlockId).toBeTruthy();
+    expect(closed).toMatchObject({
+      workerId: donorWorkerId, teamId: teamAId, dueAt: lot.dueAt,
+      details: { units: 100, remaining: 0, completedBy: uAsha.id, transferId: sourceBlockId },
+    });
+    expect(await db.pulseFrontlineEntry.count({ where: batchWhere })).toBe(1);
+    const events = await db.pulseRecord.findMany({
+      where: {
+        organizationId: orgId, accountId, kind: "WORK_EVENT", workerId: donorWorkerId,
+        externalId: { startsWith: `${lot.id}:` },
+      },
+      orderBy: { externalId: "asc" },
+    });
+    expect(events.map(({ payload }) => payload)).toMatchObject(
+      ["ASSIGNED", "STARTED", "COMPLETED"].map(event => ({ event, transferId: sourceBlockId })),
+    );
+
+    await ashaCtx.close();
+    await devCtx.close();
 
     // 8. Seed completed closed intervention + frozen pre-start baseline + post-window actuals
     const scenarioName = `Golden Vertical Scenario ${suffix}`;
@@ -638,6 +706,8 @@ test("Connected Golden Vertical Slice across Operating Model, Dynamic Recovery, 
       reviewerPage.getByRole("button", { name: new RegExp(scenarioName) }),
     ).toContainText("verified");
 
+    await reviewerCtx.close();
+
     // 10. Controller records financial close via FinancialClosePanel in browser & reloads
     const controllerCtx = await openContext(emails.controller);
     const controllerPage = await controllerCtx.newPage();
@@ -673,6 +743,8 @@ test("Connected Golden Vertical Slice across Operating Model, Dynamic Recovery, 
     ).toBeVisible();
     await controllerPage.reload();
     await expect(controllerPage.getByText(`golden-erp-${suffix}`)).toBeVisible();
+
+    await controllerCtx.close();
 
     // 11. Reopen original receipt in fresh Jordan context & verify baseline preserved
     const reopenCtx = await openContext(emails.jordan);
