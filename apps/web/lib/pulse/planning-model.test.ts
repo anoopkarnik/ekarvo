@@ -229,3 +229,26 @@ describe("capacity queue context", () => {
     expect(selectCapacityQueue(queues, null, "one")).toEqual(queues[0]);
   });
 });
+
+it("charges overnight leave to the week of the overlapping shift even across Monday midnight", () => {
+  const totals = coveredLeaveHours(
+    [
+      {
+        workTypeId: "night",
+        workerId: "a",
+        operatingDate: "2026-11-08",
+        startsAt: new Date("2026-11-08T23:00:00Z"),
+        endsAt: new Date("2026-11-09T03:00:00Z"),
+      },
+    ],
+    [
+      {
+        workerId: "a",
+        operatingDate: "2026-11-09",
+        startsAt: new Date("2026-11-09T00:30:00Z"),
+        endsAt: new Date("2026-11-09T01:45:00Z"),
+      },
+    ],
+  );
+  expect(Object.fromEntries(totals)).toEqual({ "night:2026-11-02": 1.25 });
+});

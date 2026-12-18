@@ -284,9 +284,25 @@ suite("financial claim lifecycle on disposable local database", () => {
         version: 0,
       });
     }
+    // This isolated claims suite starts from a completed operational review.
+    const observation = { arrivals: 5, paidHours: 2 };
     await db.pulseIntervention.updateMany({
-      where: { organizationId: org, id: { in: actionIds } },
-      data: { status: "VERIFIED" },
+      where: { organizationId: org, accountId, id: { in: actionIds } },
+      data: { status: "VERIFIED", observation },
+    });
+    await db.pulseAuditEvent.createMany({
+      data: actionIds.map((entityId) => ({
+        organizationId: org,
+        accountId,
+        entityId,
+        actorId: reviewerId,
+        action: "VERIFIED",
+        detail: {
+          evidenceReady: true,
+          evidenceFingerprint: "a".repeat(64),
+          observation,
+        },
+      })),
     });
     vi.spyOn(Date, "now").mockReturnValue(+end + 2 * 86400000);
     const observed = await attest(controllerId, {

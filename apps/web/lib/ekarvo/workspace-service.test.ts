@@ -36,7 +36,6 @@ describe("Unified Enterprise Workspace helpers", () => {
         ownerId: "user-1",
         isOwner: true,
         canApprove: false,
-        canVerify: false,
         updatedAt: "2026-12-05T12:00:00.000Z",
         baselineSummary: "arrivals: 14800",
         resultSummary: "gapHours: 0",
@@ -66,10 +65,22 @@ describe("Unified Enterprise Workspace helpers", () => {
       sampleSnapshot,
       "What decisions are pending verification?",
     );
-    expect(reply.answer).toContain("1 active item(s)");
-    expect(reply.answer).toContain("1 awaiting independent empirical verification");
+    expect(reply.answer).toContain("1 matching decision");
+    expect(reply.answer).toContain("1 awaiting independent verification");
     expect(reply.citations).toEqual([
       "MRD-PA: Cross-Skill Surge Buffer [COMPLETED]",
     ]);
+  });
+
+  it("routes only matching evidence and preserves the selected account", () => {
+    const snapshot = { ...sampleSnapshot, decisionInbox: [
+      { ...sampleSnapshot.decisionInbox[0]!, id: "other", status: "PROPOSED" },
+      ...sampleSnapshot.decisionInbox,
+    ] };
+    const reply = answerGroundedWorkspaceQuery(snapshot, "What needs verification?");
+    expect(reply.links).toEqual(["/pulse?account=acc-1&page=decision-history&observation=dec-1"]);
+    expect(reply.citations).toHaveLength(1);
+    expect(buildAuthorizedCommands(snapshot).find(c => c.id === "acc-acc-1")?.href).toBe("/pulse?account=acc-1");
+    expect(answerGroundedWorkspaceQuery(snapshot, "actual SLA breaches").citations).toEqual([]);
   });
 });

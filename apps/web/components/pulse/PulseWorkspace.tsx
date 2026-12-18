@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceSearch } from "@/components/workspace/WorkspaceSearch";
 import {
   Sheet,
   SheetContent,
@@ -8,6 +9,7 @@ import {
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  pulseRolePages,
   pulseSuites as suites,
   resolvePulseAccount,
   resolvePulsePage,
@@ -194,6 +196,9 @@ export default function PulseWorkspace() {
       workflow: null,
       step: null,
       queue: null,
+      view: null,
+      receipt: null,
+      observation: null,
     });
   };
   const workspace =
@@ -215,6 +220,20 @@ export default function PulseWorkspace() {
           {title ?? t("brand")}
         </span>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {workspace && org && !org.suspended && !org.isItAdmin && account && (
+            <WorkspaceSearch key={org.id + ":" + account.id}
+              label={t("findPage")} empty={t("noPageMatch")}
+              context={`${account.name} · ${t(account.role)} · ${operatingDate}`}
+              entries={pulseRolePages[account.role].map(destination => {
+                const next = new URLSearchParams({
+                  account: portfolio ? "all" : account.id,
+                  date: operatingDate, from, through, page: destination,
+                });
+                return { id: destination, label: t(`pages.${destination}`),
+                  hint: account.name, href: `/pulse?${next}` };
+              })}
+            />
+          )}
           {!!org?.accounts.length && (
             <Field label={t("client")}>
               <select
@@ -432,7 +451,7 @@ export default function PulseWorkspace() {
                 ) : workspace.page === "quality-coverage" ? (
                   <QualityIntelligence {...workspace} fallback={accountView} />
                 ) : workspace.page === "decision-history" ? (
-                  <DecisionHistory {...workspace} userId={data.userId} />
+                  <DecisionHistory {...workspace} userId={data.userId} observation={params.get("observation") ?? undefined} />
                 ) : (
                   accountView
                 );
@@ -893,6 +912,7 @@ export function AccountWorkspace({
       </div>
       {intel && (
         <Intelligence
+          key={JSON.stringify(input)}
           input={input}
           financial={!!d?.metrics.finance}
           onClose={() => setIntel(false)}
@@ -1013,6 +1033,7 @@ function Intelligence({
     [error, setError] = useState("");
   const ask = async (text: string) => {
     setBusy(true);
+    setAnswer("");
     setError("");
     try {
       const response = await fetch("/api/pulse/intelligence", {
@@ -1022,10 +1043,25 @@ function Intelligence({
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      setAnswer(
-        result.answer ||
-          `${t("evidenceOnly")}\n${t("arrivals")}: ${result.evidence.metrics.arrivals}\n${t("completions")}: ${result.evidence.metrics.completions}\n${t("backlog")}: ${result.evidence.metrics.backlog}`,
-      );
+      const { account, metrics: m } = result.evidence;
+      const percent = (value: number | null) =>
+        value == null ? t("noEvidence") : `${value}%`;
+      const lines = [
+        result.answer || t("evidenceOnly"),
+        `${account} · ${input.from} – ${input.through}`,
+        `${m.evidence.calculatorVersion} · ${m.evidence.rawRecords} ${t("rawRecords")}`,
+      ];
+      if (m.evidence.rawRecords || m.openingBacklog || m.due || m.completions || m.arrivals) {
+        lines.push(
+          `${t("slaPct")} · ${percent(m.slaPct)} (${m.onTime}/${m.due})`,
+          `${t("arrivals")} · ${m.arrivals}   ${t("completions")} · ${m.completions}`,
+          `${t("backlog")} · ${m.openingBacklog} → ${m.backlog}`,
+          `${t("qaDefectPct")} · ${percent(m.qaDefectPct)} (${m.defectItems}/${m.audited})`,
+          `${t("productiveHours")} · ${m.paidHours ? Number(m.productiveHours.toFixed(2)) : t("noEvidence")}`,
+        );
+        if (financial && m.finance) lines.push(`${t("marginPct")} · ${percent(m.finance.marginPct)}`);
+      } else lines.push(t("noEvidence"));
+      setAnswer(lines.join("\n"));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -1039,7 +1075,7 @@ function Intelligence({
         if (!open) onClose();
       }}
     >
-      <SheetContent className="w-full gap-0 border-slate-200 bg-white text-slate-900 sm:max-w-lg">
+      <SheetContent className="w-full gap-0 overflow-y-auto border-slate-200 bg-white text-slate-900 sm:max-w-lg">
         <SheetDescription className="sr-only">{t("question")}</SheetDescription>
         <div className="flex items-center justify-between bg-slate-950 p-5 text-white">
           <SheetTitle className="text-white">{t("intelligence")}</SheetTitle>
@@ -1090,7 +1126,7 @@ function Intelligence({
           <Button disabled={busy}>{busy ? t("loading") : t("ask")}</Button>
         </form>
         {error && <Notice error>{error}</Notice>}
-        <div className="overflow-y-auto whitespace-pre-wrap px-5 pb-5 text-sm leading-7">
+        <div role="status" className="whitespace-pre-wrap px-5 pb-5 text-sm leading-7">
           {answer}
         </div>
       </SheetContent>

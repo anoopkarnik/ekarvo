@@ -16,6 +16,12 @@ type Input = {
 function fail(message: string): never {
   throw new TRPCError({ code: "BAD_REQUEST", message });
 }
+function inScope(accountId: string, teams: string[]) {
+  return (row: { accountId: string; teamId: string | null }) =>
+    row.accountId === accountId &&
+    (!teams.length || (row.teamId !== null && teams.includes(row.teamId)));
+}
+
 export async function financialCloseVersion(
   userId: string,
   input: {
@@ -52,11 +58,9 @@ export async function financialCloseVersion(
       .safeParse(close.evidence);
     if (
       !evidence.success ||
-      (access.grant.teamIds.length &&
-        !evidence.data.scopes.every(
-          (scope) =>
-            scope.teamId && access.grant.teamIds.includes(scope.teamId),
-        ))
+      !evidence.data.scopes.every(
+        inScope(input.accountId, access.grant.teamIds),
+      )
     )
       fail("Financial evidence is outside your scope.");
     return { version: close.version };
@@ -83,15 +87,13 @@ export async function financialCloses(
       orderBy: { createdAt: "desc" },
       take: 100,
     });
+    const allowed = inScope(input.accountId, access.grant.teamIds);
     return rows.filter((row) => {
       const evidence = financialCloseEvidenceSchema.safeParse(row.evidence);
       return (
         evidence.success &&
-        (!access.grant.teamIds.length ||
-          evidence.data.scopes.every(
-            (scope) =>
-              scope.teamId && access.grant.teamIds.includes(scope.teamId),
-          ))
+        evidence.data.scopes.every(allowed) &&
+        evidence.data.rows.every(allowed)
       );
     });
   });

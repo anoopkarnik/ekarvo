@@ -118,7 +118,7 @@ export const frontlineChangeInput = scopeSchema
           path: ["failedCases"],
           message: "Enter 1–50 audited cases and no more defects than cases.",
         });
-      if ((value.outcome === "PASS") !== (failed === 0))
+      if (!value.outcome || (value.outcome === "PASS") !== (failed === 0))
         context.addIssue({
           code: "custom",
           path: ["outcome"],

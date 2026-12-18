@@ -13,6 +13,9 @@ const date = z
   });
 const currency = z.string().regex(/^[A-Z]{3}$/);
 const scopeSchema = z.object({ accountId: text, teamId: text.nullable() });
+// A POSTED flag cannot convert explicitly synthetic or projected data into actuals.
+const unsupportedProvenance =
+  /^(?:synthetic|modelled|modeled|projected|forecast)(?:$|[\s:_-])/i;
 const postingSchema = z.object({
   id: text,
   sourceRef: text,
@@ -94,7 +97,7 @@ export function evaluateClosedFinancialEvidence(
     rows.some(
       (row) =>
         row.currency !== unit ||
-        row.provenance?.trim().toLowerCase() === "synthetic" ||
+        unsupportedProvenance.test(row.provenance?.trim() ?? "") ||
         row.date < window.from ||
         row.date > window.through ||
         !scopes.some((scope) => matches(row, scope)) ||

@@ -11,7 +11,8 @@ import {
   type SaveFrontline,
 } from "./FrontlineActions";
 import { planningWeek, useOperationsModel } from "./FrontlineQueues";
-import { useScheduleSegments, shiftClock } from "./FrontlineSchedule";
+import { scheduleClock } from "@/lib/pulse/frontline/schedule";
+import { useScheduleSegments } from "./FrontlineSchedule";
 import { engagementGap, staffedMinutes } from "./FrontlineTeam";
 
 type Props = {
@@ -590,6 +591,7 @@ function PodWorkload({
 export function ShiftAvailability({ board, operatingDate }: Props) {
   const t = useFrontlineText();
   const rows = useScheduleSegments(board, operatingDate);
+  const shiftClock = scheduleClock(board.timezone, operatingDate);
   if (!rows.length) return null;
   return (
     <Panel title={t("command.availabilityTitle")}>

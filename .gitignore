@@ -41,3 +41,6 @@ npm-debug.log*
 .DS_Store
 *.pem
 .worktrees/
+
+# Local release rehearsal data and credentials
+/.local/

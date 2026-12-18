@@ -18,17 +18,16 @@ import {
   type SaveFrontline,
 } from "./FrontlineActions";
 import { orderedQueues } from "./FrontlineQa";
-import { shiftClock, useScheduleSegments } from "./FrontlineSchedule";
+import {
+  allocationWindow,
+  scheduleClock,
+} from "@/lib/pulse/frontline/schedule";
+import { useScheduleSegments } from "./FrontlineSchedule";
 
 type Props = {
   board: FrontlineBoard;
   operatingDate: string;
   save: SaveFrontline;
-};
-
-const minute = (clock: string) => {
-  const [hours = 0, minutes = 0] = clock.split(":").map(Number);
-  return hours * 60 + minutes - 540;
 };
 
 export function AllocationSummary({ board, operatingDate }: Props) {
@@ -47,8 +46,10 @@ export function AllocationSummary({ board, operatingDate }: Props) {
     <StatGrid>
       <Stat
         label={t("allocation.scheduled")}
-        value={t("qa.minutes", { minutes: rows.length * 480 })}
-        note={t("allocation.perPerson")}
+        value={t("qa.minutes", {
+          minutes: total(["planned", "observed", "qa", "leave"]),
+        })}
+        note={t("scheduled")}
       />
       <Stat
         label={t("allocation.production")}
@@ -88,7 +89,7 @@ export function AllocationEditor({ board, operatingDate, save }: Props) {
   const role = (lead: boolean | null) =>
     lead === null ? "" : ` (${t(lead ? "roleSenior" : "roleOperator")})`;
   async function submit() {
-    const shift = board.entries.find(
+    const matches = board.entries.filter(
       (entry) =>
         entry.kind === "SHIFT" &&
         entry.status === "PUBLISHED" &&
@@ -96,10 +97,16 @@ export function AllocationEditor({ board, operatingDate, save }: Props) {
         entry.workerId === person &&
         entry.startsAt &&
         entry.endsAt &&
-        minuteOf(entry.startsAt, board.timezone) <= minute(from) &&
-        minuteOf(entry.endsAt, board.timezone) >= minute(to),
+        allocationWindow(
+          { start: new Date(entry.startsAt), end: new Date(entry.endsAt) },
+          operatingDate,
+          from,
+          to,
+          board.timezone,
+        ),
     );
-    if (!shift) {
+    const shift = matches[0];
+    if (!shift || matches.length > 1) {
       setState({ saving: false, saved: false, error: t("allocation.noBlock") });
       return;
     }
@@ -159,8 +166,6 @@ export function AllocationEditor({ board, operatingDate, save }: Props) {
         <Field label={t("start")}>
           <Input
             type="time"
-            min="09:00"
-            max="16:59"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
           />
@@ -168,8 +173,6 @@ export function AllocationEditor({ board, operatingDate, save }: Props) {
         <Field label={t("end")}>
           <Input
             type="time"
-            min="09:01"
-            max="17:00"
             value={to}
             onChange={(event) => setTo(event.target.value)}
           />
@@ -178,7 +181,7 @@ export function AllocationEditor({ board, operatingDate, save }: Props) {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button
           type="button"
-          disabled={state.saving || !person}
+          disabled={state.saving || !person || !queue || !from || !to}
           onClick={submit}
         >
           {state.saving ? t("saving") : t("allocation.save")}
@@ -196,23 +199,10 @@ export function AllocationEditor({ board, operatingDate, save }: Props) {
   );
 }
 
-const minuteOf = (value: string, timezone: string) => {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-    timeZone: timezone,
-  }).formatToParts(new Date(value));
-  return (
-    60 * Number(parts.find(({ type }) => type === "hour")?.value ?? 0) +
-    Number(parts.find(({ type }) => type === "minute")?.value ?? 0) -
-    540
-  );
-};
-
 export function AllocationMatrix({ board, operatingDate }: Props) {
   const t = useFrontlineText();
   const rows = useScheduleSegments(board, operatingDate);
+  const shiftClock = scheduleClock(board.timezone, operatingDate);
   const minutes = (
     segments: (typeof rows)[number]["segments"],
     kinds: string[],

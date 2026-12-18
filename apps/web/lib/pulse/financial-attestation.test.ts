@@ -186,6 +186,54 @@ describe("financial close attestation", () => {
       attestFinancialClose("controller-1", { ...input, version: 1 }),
     ).resolves.toEqual({ id: "close-1", version: 1 });
   });
+  it("does not expose an embedded foreign account through close lists or versions", async () => {
+    const foreignScope = {
+      ...evidence,
+      scopes: [{ accountId: "foreign", teamId: "team" }],
+    };
+    const foreignRow = {
+      ...evidence,
+      rows: evidence.rows.map((row) => ({ ...row, accountId: "foreign" })),
+    };
+    mocks.tx.pulseFinancialClose.findMany.mockResolvedValue([
+      { id: "foreign-scope", evidence: foreignScope },
+      { id: "foreign-row", evidence: foreignRow },
+      { id: "valid", evidence },
+    ]);
+    await expect(financialCloses("controller-1", input)).resolves.toEqual([
+      { id: "valid", evidence },
+    ]);
+    mocks.tx.pulseFinancialClose.findFirst.mockResolvedValue({
+      version: 3,
+      evidence: foreignScope,
+    });
+    await expect(
+      financialCloseVersion("controller-1", {
+        ...input,
+        fromDate: evidence.window.from,
+        throughDate: evidence.window.through,
+      }),
+    ).rejects.toThrow(/scope/i);
+  });
+  it("checks posting teams as well as declared scopes when listing stored closes", async () => {
+    mocks.access.mockResolvedValue({
+      financial: true,
+      grant: { role: "OPS_MANAGER", teamIds: ["team"] },
+    });
+    mocks.tx.pulseFinancialClose.findMany.mockResolvedValue([
+      {
+        id: "foreign",
+        evidence: {
+          ...evidence,
+          rows: evidence.rows.map((row) => ({ ...row, teamId: "other" })),
+        },
+      },
+      { id: "valid", evidence },
+    ]);
+    await expect(financialCloses("manager", input)).resolves.toEqual([
+      { id: "valid", evidence },
+    ]);
+  });
   it("lists closes only to users with financial access", async () => {
     mocks.tx.pulseFinancialClose.findMany.mockResolvedValue([
       { id: "close-1", evidence },

@@ -261,3 +261,122 @@ it("rejects a transfer when a sub-minute other-queue allocation overlaps it", ()
   );
   expect(result?.candidates.at(-1)?.eligibility).toBe("trackedWork");
 });
+
+describe("qualified recovery capacity", () => {
+  const move = { from: 0, to: 60, minimumCoverage: 1 };
+  const qualified = {
+    ...board,
+    donor: { id: "denials", demand: 60, rate: 10 },
+    recipient: { id: "appeals", demand: 40, rate: 10 },
+    windowMinutes: 120,
+    people: [
+      { id: "dev", qualified: false, donorRatePerHour: 8 },
+      {
+        id: "asha",
+        qualified: true,
+        donorRatePerHour: 20,
+        recipientRatePerHour: 12,
+      },
+      {
+        id: "jo",
+        qualified: true,
+        recipientRatePerHour: 6,
+        qualificationWindows: [{ from: 0, to: 60 }],
+      },
+    ],
+    shifts: [
+      ...board.shifts,
+      { workerId: "jo", queueId: "appeals", from: 0, to: 120 },
+    ],
+  };
+
+  it("uses worker rates on both sides and stops counting a recipient when their credential expires", () => {
+    const result = previewCoverage(qualified, move);
+    expect(result?.selected).toBe("asha");
+    expect(result?.uncovered).toEqual({
+      donor: { before: 4, after: 24 },
+      recipient: { before: 34, after: 22 },
+    });
+  });
+
+  it("does not count unqualified or occupied workers toward donor minimum", () => {
+    for (const variant of [
+      {
+        people: [
+          {
+            ...qualified.people[0]!,
+            donorQualificationWindows: [{ from: 0, to: 59 }],
+          },
+          ...qualified.people.slice(1),
+        ],
+      },
+      { activeWork: [{ workerId: "dev", from: 59, to: 61 }] },
+    ]) {
+      const result = previewCoverage({ ...qualified, ...variant }, move);
+      expect(
+        result?.candidates.find(({ workerId }) => workerId === "asha")
+          ?.eligibility,
+      ).toBe("donorMinimum");
+    }
+  });
+
+  it("accepts consecutive credentials without bridging a gap", () => {
+    const preview = (renewal: number) =>
+      previewCoverage(
+        {
+          ...qualified,
+          people: [
+            {
+              id: "asha",
+              qualified: true,
+              qualificationWindows: [
+                { from: renewal, to: 60 },
+                { from: 0, to: 30 },
+              ],
+            },
+          ],
+        },
+        move,
+      );
+    expect(preview(30)?.selected).toBe("asha");
+    expect(preview(31)?.selected).toBeNull();
+  });
+
+  it("cannot spend capacity before arrival or conceal a later donor shortfall", () => {
+    const result = previewCoverage(
+      {
+        ...qualified,
+        donor: {
+          ...qualified.donor,
+          demand: 5,
+          deadlineMinute: 60,
+          cohorts: [
+            { dueMinute: 60, dueAt: "2026-12-11T10:00:00Z", remainingUnits: 5 },
+            {
+              dueMinute: 120,
+              dueAt: "2026-12-11T11:00:00Z",
+              remainingUnits: 50,
+            },
+          ],
+        },
+        recipient: {
+          ...qualified.recipient,
+          deadlineMinute: 120,
+          cohorts: [
+            {
+              dueMinute: 120,
+              dueAt: "2026-12-11T11:00:00Z",
+              remainingUnits: 40,
+              arrivals: [{ minute: 60, units: 40 }],
+            },
+          ],
+        },
+      },
+      move,
+    );
+    expect(result?.uncovered.recipient).toEqual({ before: 40, after: 40 });
+    expect(result?.impact.recipientRecoveredUnits).toBe(0);
+    expect(result?.uncovered.donor).toEqual({ before: 0, after: 0 });
+    expect(result?.impact.donorNewSlaExposure).toBe(19);
+  });
+});

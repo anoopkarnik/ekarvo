@@ -60,6 +60,15 @@ const evidence = {
     },
   ],
 };
+const observation = { arrivals: 5, paidHours: 2 };
+const verification = {
+  actorId: "reviewer",
+  detail: {
+    evidenceReady: true,
+    evidenceFingerprint: "a".repeat(64),
+    observation,
+  },
+};
 const input = {
   organizationId: "org",
   id: "action",
@@ -80,11 +89,20 @@ beforeEach(() => {
   });
   mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
     id: "action",
+    organizationId: "org",
     accountId: "account",
+    ownerId: "owner",
+    observation,
     status: "APPROVED",
     start: new Date("2026-10-01T00:00:00Z"),
     end: new Date("2026-10-31T00:00:00Z"),
-    scenario: { teamIds: ["team"], demoRun: 0 },
+    scenario: {
+      organizationId: "org",
+      accountId: "account",
+      creatorId: "proposer",
+      teamIds: ["team"],
+      demoRun: 0,
+    },
   });
   mocks.tx.pulseFinancialClose.findFirst.mockResolvedValue({
     id: "close",
@@ -98,9 +116,84 @@ beforeEach(() => {
     id: "claim",
     version: 1,
   });
-  mocks.tx.pulseAuditEvent.findFirst.mockResolvedValue({ actorId: "approver" });
+  mocks.tx.pulseAuditEvent.findFirst.mockImplementation(async ({ where }) => {
+    if (where.action === "VERIFIED") return verification;
+    if (where.action === "APPROVED") return { actorId: "approver" };
+    return ["approver", "reviewer"].some((actor) =>
+      where.actorId.in.includes(actor),
+    )
+      ? { id: "conflict" }
+      : null;
+  });
 });
 describe("independent financial verification", () => {
+  it.each([
+    null,
+    { actorId: "reviewer", detail: { evidenceReady: true } },
+    {
+      ...verification,
+      detail: { ...verification.detail, evidenceReady: false },
+    },
+    {
+      ...verification,
+      detail: { ...verification.detail, observation: { arrivals: 100 } },
+    },
+    { ...verification, actorId: "owner" },
+  ])(
+    "rejects unsubstantiated VERIFIED status with an invalid operational receipt %o",
+    async (receipt) => {
+      const action = await mocks.tx.pulseIntervention.findFirst();
+      mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
+        ...action,
+        status: "VERIFIED",
+      });
+      mocks.access.mockResolvedValue({
+        grant: {
+          role: "COO_EXECUTIVE",
+          teamIds: [],
+          duties: ["OUTCOME_REVIEWER"],
+        },
+        bpo: { timezone: "UTC", demoRun: 0 },
+      });
+      vi.setSystemTime(new Date("2026-11-15"));
+      mocks.tx.pulseAuditEvent.findFirst
+        .mockResolvedValueOnce({ actorId: "approver" })
+        .mockResolvedValueOnce(receipt);
+      await expect(
+        verifyFinancialClaim("reviewer", { ...input, rationale: "checked" }),
+      ).rejects.toThrow(/operational/i);
+      expect(mocks.tx.pulseAuditEvent.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            organizationId: "org",
+            accountId: "account",
+            entityId: "action",
+            action: "VERIFIED",
+          },
+        }),
+      );
+      expect(mocks.tx.pulseFinancialClaim.create).not.toHaveBeenCalled();
+    },
+  );
+  it("rejects a foreign scenario for every financial operation", async () => {
+    const action = await mocks.tx.pulseIntervention.findFirst();
+    mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
+      ...action,
+      scenario: { ...action.scenario, organizationId: "foreign" },
+    });
+    const review = { ...input, targetId: "verified", rationale: "checked" };
+    for (const fn of [
+      financialClaims,
+      freezeFinancialBaseline,
+      recordFinancialObservation,
+      verifyFinancialClaim,
+      reverseFinancialClaim,
+    ]) {
+      await expect(fn("controller", review)).rejects.toThrow(/scope/i);
+    }
+    expect(mocks.tx.pulseFinancialClaim.findMany).not.toHaveBeenCalled();
+    expect(mocks.tx.pulseFinancialClaim.create).not.toHaveBeenCalled();
+  });
   it("rejects a legacy role-only reviewer for a new financial claim", async () => {
     mocks.access.mockResolvedValue({
       grant: { role: "OPS_MANAGER", duties: undefined, teamIds: [] },
@@ -324,6 +417,16 @@ describe("financial observation", () => {
       id: "observation",
       version: 2,
     });
+    for (const actor of ["owner", "proposer", "approver", "reviewer"]) {
+      await expect(
+        recordFinancialObservation(actor, {
+          ...input,
+          closeId: "current",
+          version: 1,
+        }),
+      ).rejects.toThrow(/independent/i);
+    }
+    expect(mocks.tx.pulseFinancialClaim.create).not.toHaveBeenCalled();
     await expect(
       recordFinancialObservation("controller", {
         ...input,
@@ -512,6 +615,26 @@ describe("financial claim history", () => {
 });
 afterEach(() => vi.useRealTimers());
 describe("financial baseline binding", () => {
+  it.each(["owner", "proposer", "approver"])(
+    "rejects a baseline bound by the %s",
+    async (actor) => {
+      await expect(freezeFinancialBaseline(actor, input)).rejects.toThrow(
+        /independent/i,
+      );
+      expect(mocks.tx.pulseFinancialClaim.create).not.toHaveBeenCalled();
+    },
+  );
+  it("rejects indirect binding of an owner's attestation", async () => {
+    const close = await mocks.tx.pulseFinancialClose.findFirst();
+    mocks.tx.pulseFinancialClose.findFirst.mockResolvedValue({
+      ...close,
+      controllerId: "owner",
+    });
+    await expect(freezeFinancialBaseline("controller", input)).rejects.toThrow(
+      /independent/i,
+    );
+    expect(mocks.tx.pulseFinancialClaim.create).not.toHaveBeenCalled();
+  });
   it("freezes current matched evidence before the intervention starts", async () => {
     await expect(freezeFinancialBaseline("controller", input)).resolves.toEqual(
       { id: "claim", version: 1 },

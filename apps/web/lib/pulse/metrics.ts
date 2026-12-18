@@ -29,7 +29,7 @@ export type Parameters = {
   automationPct?: number;
   reprioritizePct?: number;
 };
-export const CALCULATOR_VERSION = "pulse-raw-v1";
+export const CALCULATOR_VERSION = "pulse-raw-v2";
 export const ratio = (n: number, d: number) =>
   d > 0 ? Math.round((n / d) * 10000) / 100 : null;
 const n = (value: unknown) =>
@@ -123,7 +123,8 @@ export function calculateMetrics(
   const productiveHours = hours("PRODUCTIVE"),
     reworkHours = hours("REWORK");
   const unavailableHours =
-    hours("LEAVE") + hours("BREAK") + hours("TRAINING") + hours("DOWNTIME");
+    hours("LEAVE") + hours("BREAK") + hours("TRAINING") + hours("DOWNTIME") +
+    hours("PROTECTED_QA") + hours("COACHING");
   const cost = (r: RawRecord) => {
     const p = data(r);
     return (
@@ -249,7 +250,9 @@ export function calculateMetrics(
       rework,
       overhead,
       payroll,
-      payrollVariance: payroll ? labor - payroll : null,
+      payrollVariance: finance.some((p) => p.category === "PAYROLL_RECONCILIATION")
+        ? labor - payroll
+        : null,
       totalCost: labor + overhead,
       contribution: revenue - labor - overhead,
       marginPct: ratio(revenue - labor - overhead, revenue),

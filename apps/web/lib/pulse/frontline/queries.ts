@@ -19,7 +19,12 @@ import {
   frontlineBounds,
   frontlineScope,
 } from "./scope";
-import { entryInScope, frontlineMetrics, frontlinePageAllowed } from "./state";
+import {
+  batchProgress,
+  entryInScope,
+  frontlineMetrics,
+  frontlinePageAllowed,
+} from "./state";
 
 const observationKinds = [
   "WORK_ITEM",
@@ -52,6 +57,9 @@ export async function getFrontlineBoard(
     input.operatingDate,
     access.bpo.timezone,
   );
+  // Recovery needs every interval touching its reporting horizon, including
+  // overnight shifts that started before the first operating day.
+  const evidenceBounds = completeEntries ? reporting : board;
   const calendarEnd = new Date(`${input.operatingDate}T00:00:00Z`);
   calendarEnd.setUTCDate(calendarEnd.getUTCDate() + 27);
   const calendarThrough = calendarEnd.toISOString().slice(0, 10);
@@ -108,6 +116,17 @@ export async function getFrontlineBoard(
                 status: { not: "CLOSED" },
                 operatingDate: { lte: input.operatingDate },
               },
+              ...(completeEntries
+                ? [
+                    {
+                      kind: {
+                        in: ["SHIFT", "LEAVE", "WORK", "QA", "COACHING"],
+                      },
+                      startsAt: { lt: reporting.end },
+                      endsAt: { gt: reporting.start },
+                    },
+                  ]
+                : []),
               { kind: "LEAVE", status: "PENDING" },
               {
                 kind: "LEAVE",
@@ -336,21 +355,27 @@ export async function getFrontlineBoard(
         : {}),
     }));
   const evidence = records
-    .filter(
-      (item) =>
-        (item.kind === "SHIFT" &&
-          data(item).status !== "REPLACED" &&
-          item.occurredAt >= board.start &&
-          item.occurredAt < board.end) ||
-        (item.kind === "TIME_ENTRY" &&
-          item.occurredAt >= board.start &&
-          item.occurredAt < board.end) ||
-        ((item.kind === "WORK_ITEM" ||
+    .filter((item) => {
+      if (item.kind === "SHIFT" || item.kind === "TIME_ENTRY") {
+        const detail = data(item);
+        if (item.kind === "SHIFT" && detail.status === "REPLACED") return false;
+        const start = Date.parse(String(detail.start));
+        const end = Date.parse(String(detail.end));
+        if (start < end)
+          return start < +evidenceBounds.end && end > +evidenceBounds.start;
+        return (
+          item.occurredAt >= evidenceBounds.start &&
+          item.occurredAt < evidenceBounds.end
+        );
+      }
+      return (
+        (item.kind === "WORK_ITEM" ||
           item.kind === "QA" ||
           item.kind === "COACHING") &&
-          item.occurredAt >= reporting.start &&
-          item.occurredAt < reporting.end),
-    )
+        item.occurredAt >= reporting.start &&
+        item.occurredAt < reporting.end
+      );
+    })
     .map((item) => {
       const d = data(item);
       return {
@@ -759,7 +784,14 @@ export async function getFrontlineBoard(
           )
           .concat(
             Object.entries(
-              details && typeof details === "object" ? details : {},
+              details && typeof details === "object" && !Array.isArray(details)
+                ? {
+                    ...details,
+                    ...(entry.kind === "WORK"
+                      ? batchProgress(entry.status, details)
+                      : {}),
+                  }
+                : {},
             )
               .filter(
                 ([key, value]) =>

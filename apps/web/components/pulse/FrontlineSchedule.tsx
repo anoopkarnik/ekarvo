@@ -4,11 +4,16 @@ import { useLocale } from "next-intl";
 import { Panel, Table } from "./ui";
 import { useFrontlineText, type FrontlineBoard } from "./FrontlineActions";
 
-type Kind = "planned" | "observed" | "qa" | "leave";
-type Span = { from: number; to: number };
-export type Segment = Span & { kind: Kind; label: string; status: string };
+import {
+  partitionSchedule,
+  scheduleClock,
+  scheduleSpan,
+  type ScheduleBlock,
+} from "@/lib/pulse/frontline/schedule";
 
-const DAY = 480;
+type Kind = ScheduleBlock["kind"];
+export type Segment = ScheduleBlock & { label: string; status: string };
+
 const tones: Record<Kind, string> = {
   planned: "bg-teal-200 text-teal-950",
   observed: "bg-cyan-300 text-cyan-950",
@@ -16,114 +21,78 @@ const tones: Record<Kind, string> = {
   leave: "bg-amber-100 text-amber-950",
 };
 
-/** Remove the covered parts of `spans` from `base`. */
-function subtract(base: Span[], spans: Span[]) {
-  return spans.reduce<Span[]>(
-    (rest, cut) =>
-      rest.flatMap((span) =>
-        cut.to <= span.from || cut.from >= span.to
-          ? [span]
-          : [
-              ...(cut.from > span.from
-                ? [{ from: span.from, to: cut.from }]
-                : []),
-              ...(cut.to < span.to ? [{ from: cut.to, to: span.to }] : []),
-            ],
-      ),
-    base,
-  );
-}
-
-/** Per-person day segments in minutes after 09:00, following the prototype. */
 export function useScheduleSegments(
   board: FrontlineBoard,
   operatingDate: string,
 ) {
   const t = useFrontlineText();
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-    timeZone: board.timezone,
-  });
-  const minute = (value: string) => {
-    const parts = formatter.formatToParts(new Date(value));
-    const at =
-      60 * Number(parts.find(({ type }) => type === "hour")?.value ?? 0) +
-      Number(parts.find(({ type }) => type === "minute")?.value ?? 0);
-    return Math.max(0, Math.min(DAY, at - 540));
-  };
-  const span = (start: string | null, end: string | null) =>
-    start && end ? { from: minute(start), to: minute(end) || DAY } : null;
-  const day = board.entries.filter(
-    (entry) => entry.operatingDate === operatingDate,
+  const blocks = new Map<string, ScheduleBlock[]>();
+  function add(
+    worker: string | null,
+    start: string | null,
+    end: string | null,
+    kind: Kind,
+    label?: string,
+  ) {
+    const span = scheduleSpan(start, end);
+    if (!span || !worker) return;
+    const rows = blocks.get(worker) ?? [];
+    rows.push({ ...span, kind, label });
+    blocks.set(worker, rows);
+  }
+  const queueNames = new Map(
+    board.queues.map((queue) => [queue.id, queue.name]),
   );
-  const shifts = day.filter(
-    (entry) => entry.kind === "SHIFT" && entry.status === "PUBLISHED",
-  );
-  const order = [...new Set(shifts.map((entry) => entry.workerId))];
-  const queueName = (id: string | null) =>
-    board.queues.find((queue) => queue.id === id)?.name ?? t("scheduled");
-  return order.flatMap((workerId) => {
-    const worker = board.workers.find(({ id }) => id === workerId);
-    if (!worker) return [];
-    const leave = day
-      .filter(
-        (entry) =>
-          entry.kind === "LEAVE" &&
-          entry.status === "APPROVED" &&
-          entry.workerId === workerId,
-      )
-      .flatMap((entry) => span(entry.startsAt, entry.endsAt) ?? []);
-    const time = board.evidence.filter(
-      (row) =>
-        row.kind === "TIME_ENTRY" &&
-        row.workerId === workerId &&
-        row.start &&
+  for (const entry of board.entries) {
+    if (
+      entry.kind === "SHIFT" &&
+      entry.status === "PUBLISHED" &&
+      entry.operatingDate === operatingDate
+    ) {
+      add(
+        entry.workerId,
+        entry.startsAt,
+        entry.endsAt,
+        "planned",
+        queueNames.get(entry.workTypeId ?? "") ?? t("scheduled"),
+      );
+    } else if (entry.kind === "LEAVE" && entry.status === "APPROVED") {
+      add(entry.workerId, entry.startsAt, entry.endsAt, "leave");
+    }
+  }
+  for (const row of board.evidence)
+    if (row.kind === "TIME_ENTRY")
+      add(
+        row.workerId,
+        row.start,
         row.end,
-    );
-    const observed = time.flatMap((row) => {
-      const window = span(row.start, row.end);
-      return window
-        ? [{ ...window, productive: row.activity === "PRODUCTIVE" }]
-        : [];
-    });
-    const segments: Segment[] = [
-      ...shifts
-        .filter((entry) => entry.workerId === workerId)
-        .flatMap((entry) => {
-          const window = span(entry.startsAt, entry.endsAt);
-          return window
-            ? subtract([window], [...leave, ...observed]).map((part) => ({
-                ...part,
-                kind: "planned" as const,
-                label: queueName(entry.workTypeId),
-                status: t("schedule.planned"),
-              }))
-            : [];
-        }),
-      ...leave.map((part) => ({
-        ...part,
-        kind: "leave" as const,
-        label: t("schedule.timeOff"),
-        status: t("schedule.approved"),
-      })),
-      ...observed.map((part) => ({
-        from: part.from,
-        to: part.to,
-        kind: part.productive ? ("observed" as const) : ("qa" as const),
-        label: t(part.productive ? "day.recordedWork" : "day.nonProduction"),
-        status: t("schedule.recorded"),
-      })),
-    ].sort((a, b) => a.from - b.from);
-    return [{ worker, segments }];
+        row.activity === "PRODUCTIVE" ? "observed" : "qa",
+      );
+
+  const labels = {
+    planned: t("scheduled"),
+    leave: t("schedule.timeOff"),
+    observed: t("day.recordedWork"),
+    qa: t("day.nonProduction"),
+  };
+  const statuses = {
+    planned: t("schedule.planned"),
+    leave: t("schedule.approved"),
+    observed: t("schedule.recorded"),
+    qa: t("schedule.recorded"),
+  };
+  const workers = new Map(board.workers.map((worker) => [worker.id, worker]));
+  return Array.from(blocks).flatMap(([id, rows]) => {
+    const worker = workers.get(id);
+    if (!worker) return [];
+    const segments: Segment[] = partitionSchedule(rows).map((part) => ({
+      ...part,
+      label: part.label ?? labels[part.kind],
+      status: statuses[part.kind],
+    }));
+    return segments.length ? [{ worker, segments }] : [];
   });
 }
-
-export const shiftClock = (value: number) => {
-  const total = 540 + value;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-};
 
 export function ShiftTimeline({
   board,
@@ -135,6 +104,10 @@ export function ShiftTimeline({
   const t = useFrontlineText(),
     locale = useLocale();
   const rows = useScheduleSegments(board, operatingDate);
+  const shiftClock = scheduleClock(board.timezone, operatingDate);
+  const start = Math.min(...rows.map((row) => row.segments[0]!.from));
+  const end = Math.max(...rows.map((row) => row.segments.at(-1)!.to));
+  const duration = end - start;
   const personal = board.role === "OPERATOR";
   const date = new Intl.DateTimeFormat(locale, {
     day: "numeric",
@@ -162,11 +135,11 @@ export function ShiftTimeline({
               <div className="grid grid-cols-[11rem_1fr] gap-4 border-b border-slate-200 pb-1 text-xs text-slate-500">
                 <span>{t("schedule.member")}</span>
                 <div className="flex justify-between tabular-nums">
-                  {["09:00", "11:00", "13:00", "15:00", "17:00"].map(
-                    (label) => (
-                      <span key={label}>{label}</span>
-                    ),
-                  )}
+                  {[0, 1, 2, 3, 4].map((index) => (
+                    <span key={index}>
+                      {shiftClock(start + (duration * index) / 4)}
+                    </span>
+                  ))}
                 </div>
               </div>
               {rows.map(({ worker, segments }) => (
@@ -196,8 +169,8 @@ export function ShiftTimeline({
                         key={index}
                         title={`${segment.label} · ${shiftClock(segment.from)}–${shiftClock(segment.to)} · ${segment.status}`}
                         style={{
-                          left: `${(segment.from * 100) / DAY}%`,
-                          width: `${((segment.to - segment.from) * 100) / DAY}%`,
+                          left: `${((segment.from - start) * 100) / duration}%`,
+                          width: `${((segment.to - segment.from) * 100) / duration}%`,
                         }}
                         className={`absolute inset-y-0.5 overflow-hidden rounded px-2 py-0.5 text-[11px] leading-tight ${tones[segment.kind]}`}
                       >

@@ -63,19 +63,20 @@ export async function POST(req: NextRequest) {
       return false;
     }
   };
+  const evidenceOnly = async () => (await stillAuthorized())
+    ? Response.json(fallback)
+    : Response.json({ error: "Permissions changed. Refresh Pulse." }, { status: 403 });
   try {
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-    if (user.creditsUsed >= user.creditsTotal) return Response.json(fallback);
-    const prompt =
-      (await db.aiPrompt.findUnique({
-        where: { key: "pulse.intelligence" },
-        include: { activeVersion: true },
-      })) ??
-      (await db.aiPrompt.findUnique({
-        where: { key: "chat.assistant" },
-        include: { activeVersion: true },
-      }));
-    if (!prompt?.activeVersion) return Response.json(fallback);
+    if (user.creditsUsed >= user.creditsTotal) return evidenceOnly();
+    // A general chat configuration does not opt a workspace into sending Pulse evidence.
+    const prompt = await db.aiPrompt.findUnique({
+      where: { key: "pulse.intelligence" },
+      include: { activeVersion: true },
+    });
+    if (!prompt?.activeVersion) return evidenceOnly();
+    if (!(await stillAuthorized()))
+      return Response.json({ error: "Permissions changed. Refresh Pulse." }, { status: 403 });
     const model = resolveAIModel(process.env, {
       provider: prompt.activeVersion.provider as AIProviderKind,
       model: prompt.activeVersion.model ?? undefined,
@@ -128,11 +129,6 @@ export async function POST(req: NextRequest) {
       );
     return Response.json({ answer: result.text, mode: "AI", evidence });
   } catch {
-    return (await stillAuthorized())
-      ? Response.json(fallback)
-      : Response.json(
-          { error: "Permissions changed. Refresh Pulse." },
-          { status: 403 },
-        );
+    return evidenceOnly();
   }
 }

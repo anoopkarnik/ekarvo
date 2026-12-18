@@ -192,6 +192,22 @@ describe("controller-attested financial evidence", () => {
       }),
     ).toBeNull();
   });
+  it.each([
+    "synthetic-demo-scene",
+    "SYNTHETIC_FIXTURE",
+    "modeled",
+    "projected",
+    "forecast",
+  ])("rejects an explicitly %s posting even if marked posted", (provenance) => {
+    expect(
+      evaluateClosedFinancialEvidence({
+        ...close,
+        rows: close.rows.map((row) =>
+          row.kind === "COST" ? { ...row, provenance } : row,
+        ),
+      }),
+    ).toBeNull();
+  });
   it("rejects synthetic, out-of-scope and non-integer monetary evidence", () => {
     expect(
       evaluateClosedFinancialEvidence({

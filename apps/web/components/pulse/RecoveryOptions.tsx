@@ -157,7 +157,9 @@ export function RecoveryOptions({
                     result.impact.recipientRiskBefore === null
                       ? t("insufficient")
                       : format.format(result.impact.recipientRiskBefore),
-                  recovered: format.format(result.impact.recipientRecoveredUnits),
+                  recovered: result.impact.recipientRecoveredUnitsKnown
+                    ? format.format(result.impact.recipientRecoveredUnits)
+                    : t("insufficient"),
                   residual:
                     result.impact.residualRecipientQueueRisk === null
                       ? t("insufficient")

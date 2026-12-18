@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "@/trpc/client";
 import { Button, Field, Input, Notice, Panel, Table, selectClass } from "./ui";
 
-type Scope = { organizationId: string; accountId: string; userId: string };
+type Scope = { organizationId: string; accountId: string; userId: string; initialId?: string };
 const statuses = [
   "COMPLETED",
   "RETURNED",
@@ -24,12 +24,13 @@ export function OutcomeReviewQueue({
   organizationId,
   accountId,
   userId,
+  initialId,
 }: Scope) {
   const trpc = useTRPC();
   const cache = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialId ?? "");
   const [rationale, setRationale] = useState("");
   const [correctiveAction, setCorrectiveAction] = useState("");
   const scenarios = useQuery(
@@ -40,7 +41,9 @@ export function OutcomeReviewQueue({
       organizationId,
       id: selected,
     }),
-    enabled: !!selected,
+    enabled: !!selected && !!scenarios.data?.some(scenario =>
+      scenario.interventions.some(action => action.id === selected && statuses.includes(action.status))),
+
   });
   const refresh = async () => {
     setRationale("");
@@ -177,7 +180,7 @@ export function OutcomeReviewQueue({
         >
           {!current ? (
             <p className="text-sm text-slate-600">
-              Select an observation to review its evidence.
+              {selected ? "This observation is unavailable in the current account or filters." : "Select an observation to review its evidence."}
             </p>
           ) : details.error ? (
             <Notice error>{details.error.message}</Notice>

@@ -174,6 +174,32 @@ export function entryTransition(
   }
 }
 
+/** Batch completion and QA decisions apply to all units in the work item. */
+export function batchProgress(
+  status: string,
+  details: Record<string, unknown>,
+  reopened = false,
+) {
+  const { units, remaining } = details;
+  if (typeof units !== "number" || !Number.isSafeInteger(units) || units <= 0)
+    return {};
+  if (
+    ["AWAITING_QA", "CLOSED", "COMPLETED", "CANCELLED", "WITHDRAWN"].includes(
+      status,
+    )
+  )
+    return { remaining: 0 };
+  if (
+    reopened ||
+    typeof remaining !== "number" ||
+    !Number.isSafeInteger(remaining) ||
+    remaining < 0 ||
+    remaining > units
+  )
+    return { remaining: units };
+  return { remaining };
+}
+
 export function intakeTotals(
   receipts: readonly { status: string; details: unknown }[],
 ) {
@@ -209,8 +235,7 @@ export function shiftWindow(
   timezone: string,
   allowOvernight = false,
 ) {
-  if (from === "24:00")
-    throw new Error("End time must be after start time.");
+  if (from === "24:00") throw new Error("End time must be after start time.");
   if (!allowOvernight) {
     const startParts = clockParts(from);
     const endMinutes =

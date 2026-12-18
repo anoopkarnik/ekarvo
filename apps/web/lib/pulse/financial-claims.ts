@@ -1,11 +1,16 @@
 import { TRPCError } from "@trpc/server";
-import { accountAccess, audit, json, serial } from "./access";
+import { accountAccess, audit, json, serial, type Tx } from "./access";
 import {
   compareFinancialEvidence,
   evaluateClosedFinancialEvidence,
   financialCloseEvidenceSchema,
 } from "./financial-close";
 import { z } from "zod";
+import {
+  approvalActor,
+  matchesScenarioScope,
+  verifiedSnapshotMatches,
+} from "./financial-independence";
 import { canVerifyOutcome, hasFinancialAttestation } from "./policy";
 import { reportingDate, reportingDayOffset } from "./workspace-features";
 
@@ -21,16 +26,51 @@ type ReviewInput = {
   version: number;
   rationale: string;
 };
+async function scopedIntervention(
+  tx: Tx,
+  input: Pick<Input, "organizationId" | "id">,
+) {
+  const action = await tx.pulseIntervention.findFirst({
+    where: { organizationId: input.organizationId, id: input.id },
+    include: { scenario: true },
+  });
+  if (!action) fail("Intervention unavailable.");
+  if (!matchesScenarioScope(action)) fail("Intervention outside your scope.");
+  return action;
+}
+
+// Check both the person attaching the close and the original attestor. The
+// operational actors may have changed duties since their decision.
+async function requireIndependentControllers(
+  tx: Tx,
+  action: Awaited<ReturnType<typeof scopedIntervention>>,
+  actors: string[],
+) {
+  if (
+    actors.includes(action.ownerId) ||
+    actors.includes(action.scenario.creatorId) ||
+    (await tx.pulseAuditEvent.findFirst({
+      where: {
+        organizationId: action.organizationId,
+        accountId: action.accountId,
+        entityId: action.id,
+        actorId: { in: [...new Set(actors)] },
+        action: {
+          in: ["APPROVED", "VERIFIED", "RETURNED", "INSUFFICIENT_EVIDENCE"],
+        },
+      },
+      select: { id: true },
+    }))
+  )
+    fail("Independent financial controller access is required.");
+}
+
 export async function financialClaims(
   userId: string,
   input: { organizationId: string; id: string },
 ) {
   return serial(async (tx) => {
-    const action = await tx.pulseIntervention.findFirst({
-      where: { organizationId: input.organizationId, id: input.id },
-      include: { scenario: true },
-    });
-    if (!action) fail("Intervention unavailable.");
+    const action = await scopedIntervention(tx, input);
     const access = await accountAccess(
       userId,
       input.organizationId,
@@ -137,11 +177,7 @@ export async function reverseFinancialClaim(
   input: ReviewInput & { targetId: string },
 ) {
   return serial(async (tx) => {
-    const action = await tx.pulseIntervention.findFirst({
-      where: { organizationId: input.organizationId, id: input.id },
-      include: { scenario: true },
-    });
-    if (!action) fail("Intervention unavailable.");
+    const action = await scopedIntervention(tx, input);
     const access = await accountAccess(
       userId,
       input.organizationId,
@@ -149,15 +185,7 @@ export async function reverseFinancialClaim(
       undefined,
       tx,
     );
-    const approval = await tx.pulseAuditEvent.findFirst({
-      where: {
-        organizationId: input.organizationId,
-        entityId: action.id,
-        action: "APPROVED",
-      },
-      orderBy: { createdAt: "desc" },
-      select: { actorId: true },
-    });
+    const approval = await approvalActor(tx, action);
     if (
       !approval ||
       !canVerifyOutcome(access.grant.role, access.grant.duties, {
@@ -296,11 +324,7 @@ function reversedIds(claims: { stage: string; detail: unknown }[]) {
 /** Independent verification of the recorded contribution comparison, not cash realization. */
 export async function verifyFinancialClaim(userId: string, input: ReviewInput) {
   return serial(async (tx) => {
-    const action = await tx.pulseIntervention.findFirst({
-      where: { organizationId: input.organizationId, id: input.id },
-      include: { scenario: true },
-    });
-    if (!action) fail("Intervention unavailable.");
+    const action = await scopedIntervention(tx, input);
     const access = await accountAccess(
       userId,
       input.organizationId,
@@ -308,15 +332,7 @@ export async function verifyFinancialClaim(userId: string, input: ReviewInput) {
       undefined,
       tx,
     );
-    const approval = await tx.pulseAuditEvent.findFirst({
-      where: {
-        organizationId: input.organizationId,
-        entityId: action.id,
-        action: "APPROVED",
-      },
-      orderBy: { createdAt: "desc" },
-      select: { actorId: true },
-    });
+    const approval = await approvalActor(tx, action);
     if (
       !approval ||
       !canVerifyOutcome(access.grant.role, access.grant.duties, {
@@ -337,6 +353,24 @@ export async function verifyFinancialClaim(userId: string, input: ReviewInput) {
       fail("Intervention outside your scope.");
     if (action.status !== "VERIFIED" || +action.end > Date.now())
       fail("Operational outcome must be verified first.");
+    const verification = await tx.pulseAuditEvent.findFirst({
+      where: {
+        organizationId: input.organizationId,
+        accountId: action.accountId,
+        entityId: action.id,
+        action: "VERIFIED",
+      },
+      orderBy: { createdAt: "desc" },
+      select: { actorId: true, detail: true },
+    });
+    if (
+      !verification ||
+      [action.ownerId, action.scenario.creatorId, approval.actorId].includes(
+        verification.actorId,
+      ) ||
+      !verifiedSnapshotMatches(verification.detail, action.observation)
+    )
+      fail("Independent operational verification evidence is required.");
     const rationale = input.rationale.trim();
     if (!rationale || rationale.length > 2000)
       fail("Review rationale is required.");
@@ -358,6 +392,7 @@ export async function verifyFinancialClaim(userId: string, input: ReviewInput) {
     const binding = bindingSchema.safeParse(baseClaim?.detail);
     const recorded = observationSchema.safeParse(observation?.detail);
     if (
+      !baseClaim ||
       !binding.success ||
       !recorded.success ||
       !observation ||
@@ -379,15 +414,18 @@ export async function verifyFinancialClaim(userId: string, input: ReviewInput) {
       current.evidenceHash !== recorded.data.evidenceHash
     )
       fail("Financial evidence changed.");
+    const controllers = [
+      baseClaim.actorId,
+      observation.actorId,
+      baseline.controllerId,
+      current.controllerId,
+    ];
     if (
-      [
-        baseClaim?.actorId,
-        observation.actorId,
-        baseline.controllerId,
-        current.controllerId,
-      ].includes(userId)
+      controllers.includes(userId) ||
+      controllers.includes(verification.actorId)
     )
       fail("Independent financial reviewer access is required.");
+    await requireIndependentControllers(tx, action, controllers);
     for (const close of [baseline, current]) {
       const evidence = financialCloseEvidenceSchema.safeParse(close.evidence);
       if (!evidence.success) fail("Invalid financial evidence.");
@@ -483,11 +521,7 @@ export async function verifyFinancialClaim(userId: string, input: ReviewInput) {
 /** Record an observation only against a still-current, frozen baseline. */
 export async function recordFinancialObservation(userId: string, input: Input) {
   return serial(async (tx) => {
-    const action = await tx.pulseIntervention.findFirst({
-      where: { organizationId: input.organizationId, id: input.id },
-      include: { scenario: true },
-    });
-    if (!action) fail("Intervention unavailable.");
+    const action = await scopedIntervention(tx, input);
     const access = await accountAccess(
       userId,
       input.organizationId,
@@ -560,6 +594,11 @@ export async function recordFinancialObservation(userId: string, input: Input) {
       baseline.evidenceHash !== binding.data.evidenceHash
     )
       fail("Financial evidence unavailable or changed.");
+    await requireIndependentControllers(tx, action, [
+      userId,
+      baseline.controllerId,
+      current.controllerId,
+    ]);
     const baseEvidence = financialCloseEvidenceSchema.safeParse(
       baseline.evidence,
     );
@@ -637,11 +676,7 @@ export async function recordFinancialObservation(userId: string, input: Input) {
 /** Bind source-backed baseline evidence before execution begins. */
 export async function freezeFinancialBaseline(userId: string, input: Input) {
   return serial(async (tx) => {
-    const action = await tx.pulseIntervention.findFirst({
-      where: { organizationId: input.organizationId, id: input.id },
-      include: { scenario: true },
-    });
-    if (!action) fail("Intervention unavailable.");
+    const action = await scopedIntervention(tx, input);
     const access = await accountAccess(
       userId,
       input.organizationId,
@@ -686,6 +721,10 @@ export async function freezeFinancialBaseline(userId: string, input: Input) {
     });
     if (!close || +close.createdAt > Date.now())
       fail("Financial evidence unavailable.");
+    await requireIndependentControllers(tx, action, [
+      userId,
+      close.controllerId,
+    ]);
     const evidence = financialCloseEvidenceSchema.safeParse(close.evidence);
     if (!evidence.success || !evaluateClosedFinancialEvidence(close.evidence))
       fail("Incomplete financial evidence.");

@@ -363,7 +363,9 @@ export function CoverageDecision({
                     result.impact.recipientRiskBefore === null
                       ? recovery("insufficient")
                       : number.format(result.impact.recipientRiskBefore),
-                  recovered: number.format(result.impact.recipientRecoveredUnits),
+                  recovered: result.impact.recipientRecoveredUnitsKnown
+                    ? number.format(result.impact.recipientRecoveredUnits)
+                    : recovery("insufficient"),
                   residual:
                     result.impact.residualRecipientQueueRisk === null
                       ? recovery("insufficient")

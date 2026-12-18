@@ -31,7 +31,12 @@ export const rawSchemas = {
     teamId: id,
     workerId: id,
     hours: num.max(24),
+    start: date.optional(),
+    end: date.optional(),
+    workTypeId: id.optional(),
     category: z.enum([
+      "PROTECTED_QA",
+      "COACHING",
       "PRODUCTIVE",
       "REWORK",
       "LEAVE",
@@ -82,6 +87,10 @@ export const rawSchemas = {
     workerId: id,
     skill: id,
     validUntil: date,
+    proficiency: z.preprocess(
+      value => value === "" || value === null ? undefined : value,
+      num.max(10).optional(),
+    ),
   }),
   ASSIGNMENT: z.object({
     ...base,
@@ -203,6 +212,16 @@ export function parseRecord(kind: ImportKind, input: unknown) {
   before("arrivedAt", "dueAt");
   before("arrivedAt", "completedAt");
   before("start", "end");
+  if (kind === "TIME_ENTRY") {
+    const timed = value.start !== undefined || value.end !== undefined;
+    if (timed || value.category === "PROTECTED_QA" || value.category === "COACHING") {
+      if (!value.start || !value.end)
+        throw new Error("Timed entries require both start and end");
+      const elapsed = Date.parse(String(value.end)) - Date.parse(String(value.start));
+      if (elapsed <= 0 || Math.abs(elapsed - Number(value.hours) * 3_600_000) > 30_000)
+        throw new Error("Time entry hours must match the positive elapsed interval");
+    }
+  }
   before("effectiveFrom", "effectiveTo");
   before("occurredAt", "validUntil");
   return value;

@@ -19,6 +19,7 @@ type Scope = {
   from: string;
   through: string;
   userId: string;
+  observation?: string;
 };
 
 const addDays = (day: string, days: number) => {
@@ -131,6 +132,8 @@ export function DecisionHistory(scope: Scope) {
         <p className="mt-1">{t("decisions.governanceBody")}</p>
       </section>
       <OutcomeReviewQueue
+        key={`${scope.accountId}:${scope.observation ?? ""}`}
+        initialId={scope.observation}
         organizationId={scope.organizationId}
         accountId={scope.accountId}
         userId={scope.userId}

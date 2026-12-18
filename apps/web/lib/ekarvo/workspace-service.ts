@@ -1,6 +1,6 @@
 import db from "@workspace/database/client";
-import { canTransition, hasFinancials } from "@/lib/pulse/policy";
-import type { PulseRole } from "@/lib/pulse/policy";
+import { decisionHref } from "./workspace-helpers";
+import { canTransition, hasFinancials, visiblePulseAccount } from "@/lib/pulse/policy";
 import type {
   DecisionInboxItem,
   EnterpriseWorkspaceSnapshot,
@@ -22,74 +22,80 @@ function summarizeJson(value: unknown): string {
 
 export async function getEnterpriseWorkspaceSnapshot(input: {
   userId: string;
+  organizationId: string | null;
   email: string;
   name: string;
   platformRole?: string | null;
 }): Promise<EnterpriseWorkspaceSnapshot> {
-  const memberships = await db.member.findMany({
-    where: { userId: input.userId, user: { banned: false } },
-    include: {
-      organization: { include: { bpo: true } },
+  // Match Pulse's live session scope. Never fall back to another membership.
+  const member = input.organizationId ? await db.member.findUnique({
+    where: {
+      organizationId_userId: { organizationId: input.organizationId, userId: input.userId },
+      user: { banned: false },
+    },
+    select: {
+      bpoAdmin: true,
+      organization: { select: { bpo: true } },
       pulseGrants: {
         include: {
-          account: {
-            select: {
-              id: true,
-              organizationId: true,
-              code: true,
-              name: true,
-              vertical: true,
-              targetSla: true,
-              fenced: true,
-              archived: true,
-            },
-          },
+          teams: true,
+          account: { select: {
+            id: true, organizationId: true, code: true, name: true,
+            vertical: true, targetSla: true, fenced: true, archived: true, demoTier: true,
+          } },
         },
       },
     },
-  });
-
-  const activeGrants = memberships.flatMap((m) =>
-    m.organization.bpo && !m.organization.bpo.suspended
-      ? m.pulseGrants
-          .filter((g) => !g.account.archived)
-          .map((g) => ({
-            organizationId: g.organizationId,
-            isSeeded: m.organization.bpo!.seeded,
-            role: g.role as PulseRole,
-            account: g.account,
-          }))
-      : [],
-  );
-
-  const isSeededDemo = memberships.some((m) => Boolean(m.organization.bpo?.seeded));
-  const accountIds = Array.from(new Set(activeGrants.map((g) => g.account.id)));
-
-  const interventions = accountIds.length
-    ? await db.pulseIntervention.findMany({
-        where: { accountId: { in: accountIds } },
-        orderBy: { updatedAt: "desc" },
-        take: 14,
-        include: {
-          account: { select: { id: true, name: true, code: true } },
-          scenario: {
-            select: { name: true, workflow: true, baseline: true, result: true },
-          },
-        },
-      })
+  }) : null;
+  const bpo = member?.organization.bpo;
+  const activeGrants = member && bpo && !bpo.suspended && !member.bpoAdmin
+    ? member.pulseGrants.filter(g =>
+        g.organizationId === input.organizationId &&
+        g.account.organizationId === input.organizationId &&
+        visiblePulseAccount(g.account, bpo) &&
+        (g.role !== "TEAM_LEAD" || g.teams.length > 0) &&
+        (g.role !== "OPERATOR" || !!g.workerId))
     : [];
-
+  const isSeededDemo = Boolean(bpo?.seeded);
+  // Decision history is only available to Operations and Leadership. Avoid
+  // fetching financial snapshots for frontline users, even for hidden panels.
+  const ledgerGrants = activeGrants.filter(g => hasFinancials(g.role));
+  const scope = ledgerGrants.map(g => ({
+    organizationId: g.organizationId, accountId: g.account.id,
+    scenario: { organizationId: g.organizationId, accountId: g.account.id, demoRun: bpo!.demoRun },
+  }));
+  const openStatuses = ["PROPOSED", "APPROVED", "IN_PROGRESS", "COMPLETED", "RETURNED", "INSUFFICIENT_EVIDENCE"];
+  const select = {
+    id: true, accountId: true, organizationId: true, ownerId: true, status: true, updatedAt: true,
+    account: { select: { name: true, code: true } },
+    scenario: { select: { name: true, workflow: true, baseline: true, result: true } },
+  } as const;
+  // The recent replay is a sample. Inbox and account totals must not inherit its limit.
+  const verifiedCounts = () => db.pulseIntervention.groupBy({
+      by: ["accountId"], where: { OR: scope, status: "VERIFIED" }, _count: { _all: true },
+    });
+  const [open, recent, verified] = scope.length ? await db.$transaction([
+    db.pulseIntervention.findMany({
+      where: { OR: scope, status: { in: openStatuses } },
+      orderBy: [{updatedAt: "desc"}, {id: "asc"}], select,
+    }),
+    db.pulseIntervention.findMany({
+      where: { OR: scope }, orderBy: [{updatedAt: "desc"}, {id: "asc"}], take: 8, select,
+    }),
+    verifiedCounts(),
+  ], { isolationLevel: "RepeatableRead" }) : [[], [], []];
   const roleByAccount = new Map(activeGrants.map((g) => [g.account.id, g.role]));
   const countsByAccount = new Map<string, { active: number; verified: number }>();
 
-  for (const row of interventions) {
+  for (const row of verified)
+    countsByAccount.set(row.accountId, {active: 0, verified: row._count._all});
+  for (const row of open) {
     const c = countsByAccount.get(row.accountId) ?? { active: 0, verified: 0 };
-    if (row.status === "VERIFIED") c.verified += 1;
-    else c.active += 1;
+    c.active += 1;
     countsByAccount.set(row.accountId, c);
   }
 
-  const mappedDecisions: DecisionInboxItem[] = interventions.map((row) => {
+  const mapDecision = (row: (typeof open)[number]): DecisionInboxItem => {
     const role = roleByAccount.get(row.accountId) ?? "OPERATOR";
     const isOwner = row.ownerId === input.userId;
     return {
@@ -107,18 +113,12 @@ export async function getEnterpriseWorkspaceSnapshot(input: {
         row.status === "PROPOSED" &&
         hasFinancials(role) &&
         canTransition(row.status, "APPROVED", role, isOwner),
-      canVerify:
-        row.status === "COMPLETED" &&
-        canTransition(row.status, "VERIFIED", role, isOwner),
       updatedAt: row.updatedAt.toISOString(),
       baselineSummary: summarizeJson(row.scenario.baseline),
       resultSummary: summarizeJson(row.scenario.result),
     };
-  });
-
-  const decisionInbox = mappedDecisions.filter(
-    (d) => d.status === "PROPOSED" || d.status === "COMPLETED" || d.status === "ACTIVE",
-  );
+  };
+  const decisionInbox = open.map(mapDecision);
 
   const notifications: NotificationItem[] = decisionInbox.slice(0, 5).map((d) => ({
     id: `notif-${d.id}`,
@@ -131,7 +131,7 @@ export async function getEnterpriseWorkspaceSnapshot(input: {
       d.status === "COMPLETED" && d.isOwner
         ? "Completed by you — requires an independent reviewer to verify completion."
         : `Workflow ${d.workflow} awaiting ${d.status === "PROPOSED" ? "authorization" : "next gate"}.`,
-    href: `/pulse?accountId=${encodeURIComponent(d.accountId)}`,
+    href: decisionHref(d),
     timestamp: d.updatedAt,
   }));
 
@@ -145,8 +145,8 @@ export async function getEnterpriseWorkspaceSnapshot(input: {
       targetSla: g.account.targetSla,
       fenced: g.account.fenced,
       role: g.role,
-      activeInterventions: counts.active,
-      verifiedOutcomes: counts.verified,
+      activeInterventions: hasFinancials(g.role) ? counts.active : null,
+      verifiedOutcomes: hasFinancials(g.role) ? counts.verified : null,
     };
   });
 
@@ -159,7 +159,7 @@ export async function getEnterpriseWorkspaceSnapshot(input: {
     isAdmin: input.platformRole === "admin",
     accounts,
     decisionInbox,
-    replayTimeline: mappedDecisions.slice(0, 8),
+    replayTimeline: recent.map(mapDecision),
     notifications,
   };
 }

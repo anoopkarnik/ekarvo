@@ -12,7 +12,6 @@ export interface DecisionInboxItem {
   readonly ownerId: string;
   readonly isOwner: boolean;
   readonly canApprove: boolean;
-  readonly canVerify: boolean;
   readonly updatedAt: string;
   readonly baselineSummary: string;
   readonly resultSummary: string;
@@ -35,8 +34,8 @@ export interface TwinAccountNode {
   readonly targetSla: number;
   readonly fenced: boolean;
   readonly role: PulseRole;
-  readonly activeInterventions: number;
-  readonly verifiedOutcomes: number;
+  readonly activeInterventions: number | null;
+  readonly verifiedOutcomes: number | null;
 }
 
 export interface EnterpriseWorkspaceSnapshot {
@@ -59,6 +58,12 @@ export interface CommandPaletteEntry {
   readonly href: string;
   readonly hint: string;
   readonly requiresNonGuest?: boolean;
+}
+
+export function decisionHref(decision: Pick<DecisionInboxItem, "accountId" | "id" | "status">) {
+  const params = new URLSearchParams({ account: decision.accountId, page: "decision-history" });
+  if (!["PROPOSED", "APPROVED"].includes(decision.status)) params.set("observation", decision.id);
+  return `/pulse?${params}`;
 }
 
 /** Builds permission-filtered command palette destinations. */
@@ -99,19 +104,19 @@ export function buildAuthorizedCommands(
   for (const acc of snapshot.accounts) {
     entries.push({
       id: `acc-${acc.accountId}`,
-      label: `Inspect Twin Node: ${acc.name} (${acc.code})`,
+      label: `Open ${acc.name} (${acc.code})`,
       category: "Capability",
-      href: `/pulse?accountId=${encodeURIComponent(acc.accountId)}`,
+      href: `/pulse?account=${encodeURIComponent(acc.accountId)}`,
       hint: `SLA target ${acc.targetSla}% · Role ${acc.role}`,
     });
   }
 
-  for (const dec of snapshot.decisionInbox.slice(0, 5)) {
+  for (const dec of snapshot.decisionInbox) {
     entries.push({
       id: `dec-${dec.id}`,
       label: `Decision: ${dec.scenarioName}`,
       category: "Decision",
-      href: `/pulse?accountId=${encodeURIComponent(dec.accountId)}`,
+      href: decisionHref(dec),
       hint: `${dec.accountCode} · ${dec.status}`,
     });
   }
@@ -153,51 +158,51 @@ export function answerGroundedWorkspaceQuery(
     "accounts" | "decisionInbox" | "replayTimeline" | "isSeededDemo"
   >,
   rawQuestion: string,
-): { answer: string; citations: string[] } {
+): { answer: string; citations: string[]; links?: string[] } {
   const q = rawQuestion.trim().toLowerCase();
-  if (!q) {
+  const accounts = snapshot.accounts.filter(a =>
+    q.includes(a.name.toLowerCase()) || q.split(/\s+/).includes(a.code.toLowerCase()));
+  const scope = accounts.length ? accounts : snapshot.accounts;
+  const scoped = snapshot.decisionInbox.filter(d => scope.some(a => a.accountId === d.accountId));
+  const verification = /verif|review/.test(q);
+  const approval = /approv|authorization/.test(q);
+  if (/pending|inbox|decision|intervention|returned|evidence/.test(q) || verification || approval) {
+    if (!scope.some(a => a.activeInterventions !== null))
+      return { answer: "Decision history is unavailable in your current scope.", citations: [] };
+    const matching = scoped.filter(d => {
+      if (verification && !approval) return d.status === "COMPLETED";
+      if (approval && !verification) return d.status === "PROPOSED";
+      if (/returned|evidence/.test(q)) return ["INSUFFICIENT_EVIDENCE", "RETURNED"].includes(d.status);
+      return true;
+    });
+    const cited = matching.slice(0, 5);
+    const counts = [
+      ["PROPOSED", "awaiting approval"], ["APPROVED", "approved"],
+      ["IN_PROGRESS", "in progress"], ["COMPLETED", "awaiting independent verification"],
+      ["RETURNED", "returned"], ["INSUFFICIENT_EVIDENCE", "needing evidence"],
+    ].flatMap(([status, label]) => {
+      const count = matching.filter(d => d.status === status).length;
+      return count ? [`${count} ${label}`] : [];
+    });
     return {
-      answer:
-        "Ask about pending decisions, SLA targets across your authorized accounts, or separation-of-duties verification state.",
-      citations: [],
+      answer: matching.length
+        ? `${matching.length} matching decisions. ${counts.join(", ")}. Open Decision history to inspect eligibility and evidence.`
+        : "No open decisions match this question in your visible ledger.",
+      citations: cited.map(d => `${d.accountCode}: ${d.scenarioName} [${d.status}]`),
+      links: cited.map(decisionHref),
     };
   }
-
-  if (q.includes("pending") || q.includes("inbox") || q.includes("verify") || q.includes("decision")) {
-    const awaitingVerify = snapshot.decisionInbox.filter((d) => d.status === "COMPLETED");
-    const awaitingApproval = snapshot.decisionInbox.filter((d) => d.status === "PROPOSED");
+  if (/account|sla|target/.test(q) && !/breach|actual|miss|risk/.test(q)) {
     return {
-      answer: `${snapshot.decisionInbox.length} active item(s) in Decision Inbox: ${awaitingApproval.length} awaiting authorization (PROPOSED) and ${awaitingVerify.length} awaiting independent empirical verification (COMPLETED). Self-verification by an action owner is blocked by policy.`,
-      citations: snapshot.decisionInbox
-        .slice(0, 3)
-        .map((d) => `${d.accountCode}: ${d.scenarioName} [${d.status}]`),
+      answer: scope.length
+        ? "These are contractual targets. Actual performance requires dated operating evidence."
+        : "No Pulse accounts are visible in the selected organization.",
+      citations: scope.map(a => `${a.name} · ${a.targetSla}% SLA target`),
+      links: scope.map(a => `/pulse?account=${encodeURIComponent(a.accountId)}`),
     };
   }
-
-  if (q.includes("account") || q.includes("sla") || q.includes("twin") || q.includes("queue")) {
-    if (!snapshot.accounts.length) {
-      return {
-        answer:
-          "No active Pulse accounts are assigned to your membership yet. Open Experience Studio to preview synthetic Meridian workflows or request an account grant.",
-        citations: ["Scope check: 0 assigned ClientAccount grants"],
-      };
-    }
-    return {
-      answer: `You have access to ${snapshot.accounts.length} account(s): ${snapshot.accounts
-        .map((a) => `${a.name} (${a.targetSla}% SLA target, ${a.activeInterventions} active)`)
-        .join("; ")}.`,
-      citations: snapshot.accounts.map(
-        (a) => `${a.code} · ${a.vertical} · ${a.fenced ? "Fenced" : `Role: ${a.role}`}`,
-      ),
-    };
-  }
-
   return {
-    answer: `Grounded status across ${snapshot.accounts.length} authorized account(s) and ${snapshot.replayTimeline.length} traceable decision record(s)${
-      snapshot.isSeededDemo ? " (Seeded Demo Environment)" : ""
-    }. Ask about "pending decisions" or "account SLAs" for source-cited specifics.`,
-    citations: snapshot.replayTimeline
-      .slice(0, 2)
-      .map((r) => `Replay: ${r.scenarioName} (${r.status})`),
+    answer: "This lookup covers open decisions and account SLA targets. Use Pulse for dated actuals, simulations and approvals.",
+    citations: [],
   };
 }

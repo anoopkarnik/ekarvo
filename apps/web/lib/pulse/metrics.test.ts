@@ -76,6 +76,17 @@ describe("raw record calculations", () => {
     expect(m.finance.rework).toBe(20);
     expect(m.finance.marginPct).toBe(60);
   });
+  it("charges protected time once without crediting it as production, and reconciles explicit zero payroll", () => {
+    const facts = ["PRODUCTIVE", "PROTECTED_QA", "COACHING"].map(category =>
+      row("TIME_ENTRY", { category, hours: 1, hourlyRate: 10 }));
+    const period = { start: at(1), end: at(8), asOf: at(8) };
+    expect(calculateMetrics(facts, [], period).finance.payrollVariance).toBeNull();
+    facts.push(row("FINANCE", { category: "PAYROLL_RECONCILIATION", amount: 0 }));
+    expect(calculateMetrics(facts, [], period)).toMatchObject({
+      capacityHours: 1, paidHours: 3, unavailableHours: 2,
+      finance: { labor: 30, payrollVariance: 30 },
+    });
+  });
   it("does not invent rates for an empty dataset", () => {
     const m = calculateMetrics([], [], {
       start: at(1),

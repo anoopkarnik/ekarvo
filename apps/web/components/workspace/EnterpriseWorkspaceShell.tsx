@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import { WorkspaceSearch } from "./WorkspaceSearch";
 import Link from "next/link";
 import {
   Activity,
   ArrowUpRight,
   Bell,
   CheckCircle2,
-  Command,
   GitBranch,
   Inbox,
   Layers,
@@ -17,8 +17,8 @@ import {
 } from "lucide-react";
 import {
   answerGroundedWorkspaceQuery,
+  decisionHref,
   buildAuthorizedCommands,
-  filterCommandItems,
   type EnterpriseWorkspaceSnapshot,
 } from "@/lib/ekarvo/workspace-helpers";
 
@@ -27,8 +27,6 @@ export function EnterpriseWorkspaceShell({
 }: {
   snapshot: EnterpriseWorkspaceSnapshot;
 }) {
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [commandQuery, setCommandQuery] = useState("");
   const [askInput, setAskInput] = useState("");
   const [askResult, setAskResult] = useState(() =>
     answerGroundedWorkspaceQuery(snapshot, "pending decisions"),
@@ -41,24 +39,6 @@ export function EnterpriseWorkspaceShell({
     () => buildAuthorizedCommands(snapshot),
     [snapshot],
   );
-  const filteredCommands = useMemo(
-    () => filterCommandItems(authorizedCommands, commandQuery),
-    [authorizedCommands, commandQuery],
-  );
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setCommandOpen((open) => !open);
-      } else if (e.key === "Escape") {
-        setCommandOpen(false);
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   const selectedReplay =
     snapshot.replayTimeline.find((r) => r.id === selectedReplayId) ??
     snapshot.replayTimeline[0] ??
@@ -80,7 +60,7 @@ export function EnterpriseWorkspaceShell({
             <div>
               <div className="flex items-center gap-2">
                 <p className="text-xs font-semibold tracking-[0.14em] text-emerald-300 uppercase">
-                  Ekarvo Enterprise Home · Tier 4
+                  Ekarvo Enterprise Home
                 </p>
                 {snapshot.isSeededDemo && (
                   <span className="rounded-full border border-amber-300/30 bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-200">
@@ -95,18 +75,9 @@ export function EnterpriseWorkspaceShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-emerald-200/25 bg-[#091519] px-3 py-2 text-xs font-medium text-emerald-100 hover:border-emerald-300/50"
-            >
-              <Command className="h-3.5 w-3.5" />
-              Search &amp; Jump
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px]">
-                ⌘K
-              </kbd>
-            </button>
-
+            <WorkspaceSearch entries={authorizedCommands} label="Search & Jump"
+              context="Visible accounts, decisions and destinations"
+              empty="No matching destinations in this workspace." />
             <Link
               href="/studio"
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/25 px-3 py-2 text-xs font-medium text-emerald-100 hover:bg-emerald-950/60"
@@ -150,7 +121,7 @@ export function EnterpriseWorkspaceShell({
               {snapshot.decisionInbox.length}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Pending authorization or independent verification
+              Open decisions across visible accounts
             </p>
           </div>
           <div className="rounded-2xl border border-emerald-200/20 bg-[#0e2229] p-5">
@@ -195,7 +166,7 @@ export function EnterpriseWorkspaceShell({
             <div className="mt-4 space-y-3">
               {snapshot.decisionInbox.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-emerald-200/20 p-5 text-sm text-slate-400">
-                  No open interventions require action in your authorized accounts.
+                  No open interventions are visible with your current access.
                 </p>
               ) : (
                 snapshot.decisionInbox.map((item) => (
@@ -220,13 +191,13 @@ export function EnterpriseWorkspaceShell({
                       {item.status === "COMPLETED" && item.isOwner
                         ? "Blocked from self-verification: requires another independent Outcome Reviewer."
                         : item.canApprove
-                          ? "Ready for your authorization in Pulse Decision Lab."
+                          ? "Review approval requirements in Decision history."
                           : "Open Pulse ledger to inspect scenario parameters and evidence."}
                     </p>
                     <div className="mt-3 flex items-center justify-between text-xs">
                       <span className="text-slate-400">{item.resultSummary}</span>
                       <Link
-                        href={`/pulse?accountId=${encodeURIComponent(item.accountId)}`}
+                        href={decisionHref(item)}
                         className="font-medium text-emerald-200 hover:underline"
                       >
                         Review in Pulse →
@@ -248,7 +219,7 @@ export function EnterpriseWorkspaceShell({
             <div className="mt-4 space-y-3">
               {snapshot.notifications.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-emerald-200/20 p-5 text-sm text-slate-400">
-                  All governed exceptions and SLAs across your accounts are quiet.
+                  No decision notifications in this scope.
                 </p>
               ) : (
                 snapshot.notifications.map((n) => (
@@ -274,12 +245,11 @@ export function EnterpriseWorkspaceShell({
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-emerald-300" />
               <h2 className="text-base font-semibold text-white">
-                Operational Digital Twin Map
+                Account commitments
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              Live dependency nodes from authorized accounts into Pulse SLA targets
-              and active interventions.
+              Service targets and open interventions for the selected organization.
             </p>
             <div className="mt-4 grid gap-3">
               {snapshot.accounts.length === 0 ? (
@@ -307,8 +277,8 @@ export function EnterpriseWorkspaceShell({
                     </div>
                     <div className="text-right text-xs">
                       <p className="text-emerald-200">
-                        {acc.activeInterventions} active · {acc.verifiedOutcomes}{" "}
-                        verified
+                        {acc.activeInterventions === null ? "Ledger restricted" :
+                        `${acc.activeInterventions} active · ${acc.verifiedOutcomes} verified`}
                       </p>
                       {acc.fenced && (
                         <span className="text-amber-300">Fenced scope</span>
@@ -382,14 +352,14 @@ export function EnterpriseWorkspaceShell({
             </h2>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Queries only your permission-scoped ledger records and cites verified
-            statuses directly.
+            Search this workspace snapshot for approvals, reviews or service targets. Open a result to check the current record.
           </p>
           <form onSubmit={handleAskSubmit} className="mt-4 flex flex-wrap gap-2">
             <input
               type="text"
               value={askInput}
               onChange={(e) => setAskInput(e.target.value)}
+              aria-label="Ask about operational evidence"
               placeholder="e.g. What decisions are pending verification? or Show account SLAs"
               className="min-w-[260px] flex-1 rounded-lg border border-emerald-200/25 bg-[#091519] px-3 py-2 text-sm text-white outline-none focus:border-emerald-300"
             />
@@ -401,15 +371,15 @@ export function EnterpriseWorkspaceShell({
             </button>
           </form>
           <div className="mt-4 rounded-xl border border-emerald-200/15 bg-[#091519] p-4">
-            <p className="text-sm text-white">{askResult.answer}</p>
+            <p role="status" className="text-sm text-white">{askResult.answer}</p>
             {askResult.citations.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-2 text-[11px] text-emerald-200">
-                {askResult.citations.map((cite) => (
+                {askResult.citations.map((cite, index) => (
                   <li
-                    key={cite}
+                    key={askResult.links?.[index] ?? cite}
                     className="rounded border border-emerald-300/25 bg-emerald-400/10 px-2 py-0.5"
                   >
-                    {cite}
+                    {askResult.links?.[index] ? <Link className="underline underline-offset-4" href={askResult.links[index]}>{cite}</Link> : cite}
                   </li>
                 ))}
               </ul>
@@ -418,53 +388,6 @@ export function EnterpriseWorkspaceShell({
         </section>
       </main>
 
-      {/* Universal Command Bar (Cmd+K) */}
-      {commandOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Ekarvo Universal Command Bar"
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-24 backdrop-blur-sm"
-          onClick={() => setCommandOpen(false)}
-        >
-          <div
-            className="w-full max-w-xl rounded-2xl border border-emerald-200/30 bg-[#0e2229] p-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <input
-              autoFocus
-              type="text"
-              value={commandQuery}
-              onChange={(e) => setCommandQuery(e.target.value)}
-              placeholder="Jump to Pulse account, Decision Inbox item, or Studio..."
-              className="w-full rounded-lg border border-emerald-200/25 bg-[#091519] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300"
-            />
-            <div className="mt-3 max-h-72 space-y-1.5 overflow-y-auto">
-              {filteredCommands.map((cmd) => (
-                <Link
-                  key={cmd.id}
-                  href={cmd.href}
-                  onClick={() => setCommandOpen(false)}
-                  className="flex items-center justify-between rounded-lg border border-transparent px-3 py-2 text-sm hover:border-emerald-300/30 hover:bg-[#091519]"
-                >
-                  <div>
-                    <p className="font-medium text-white">{cmd.label}</p>
-                    <p className="text-xs text-slate-400">{cmd.hint}</p>
-                  </div>
-                  <span className="rounded bg-emerald-400/15 px-2 py-0.5 text-[10px] font-medium text-emerald-200">
-                    {cmd.category}
-                  </span>
-                </Link>
-              ))}
-              {filteredCommands.length === 0 && (
-                <p className="py-4 text-center text-xs text-slate-400">
-                  No authorized destinations match &ldquo;{commandQuery}&rdquo;.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

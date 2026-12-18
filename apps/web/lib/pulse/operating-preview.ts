@@ -7,6 +7,7 @@ import {
   type CapacityQualification,
   type CapacityUnavailable,
 } from "./operating-capacity";
+import { additionalProtection } from "./operating-protection";
 import { parseOperatingInstant } from "./operating-deadlines";
 import { reconcileOperatingDemand } from "./operating-demand";
 import {
@@ -98,6 +99,8 @@ export function previewOperatingCapacity(
             OR: [
               { kind: "SHIFT", status: "PUBLISHED", workTypeId: { not: null } },
               { kind: "LEAVE", status: "APPROVED" },
+              { kind: "QA", status: { not: "CANCELLED" } },
+              { kind: "COACHING", status: { in: ["PLANNED", "IN_PROGRESS"] } },
               { kind: "WORK", status: { in: ["ASSIGNED", "IN_PROGRESS"] } },
             ],
           },
@@ -141,11 +144,11 @@ export function previewOperatingCapacity(
             payload: true,
           },
         }),
-      ],
-    );
+      ]);
     const workforce = new Set(workers.map(({ id }) => id));
     const shifts: CapacityAssignment[] = [];
     const unavailable: CapacityUnavailable[] = [];
+    const training = new Set<CapacityUnavailable>();
     const qualifications: CapacityQualification[] = [];
     const evidenceVersions: Array<{ id: string; revision: number }> = [];
     const openBatchIds = new Set(
@@ -170,7 +173,12 @@ export function previewOperatingCapacity(
       } else if (row.kind === "LEAVE" || !openBatchIds.has(row.id)) {
         unavailable.push({
           ...window,
-          kind: row.kind === "LEAVE" ? "leave" : "other",
+          kind:
+            row.kind === "LEAVE"
+              ? "leave"
+              : row.kind === "QA"
+                ? "protected-qa"
+                : "other",
         });
       }
     }
@@ -212,7 +220,14 @@ export function previewOperatingCapacity(
               : category === "PROTECTED_QA"
                 ? "protected-qa"
                 : "other";
-        unavailable.push({ workerId: row.workerId, start, end, kind });
+        const entry: CapacityUnavailable = {
+          workerId: row.workerId,
+          start,
+          end,
+          kind,
+        };
+        unavailable.push(entry);
+        if (category === "TRAINING") training.add(entry);
         evidenceVersions.push(row);
       }
     }
@@ -232,6 +247,38 @@ export function previewOperatingCapacity(
       relevantWorkers.has(workerId),
     );
     const prod = context.productivityStandard;
+    const minutes = (row: CapacityAssignment | CapacityUnavailable) => ({
+      workerId: row.workerId,
+      from: Date.parse(row.start) / 60_000,
+      to: Date.parse(row.end) / 60_000,
+    });
+    const reserves = additionalProtection(
+      projectedShifts.filter((row) => row.queueId === queue.id).map(minutes),
+      [
+        ...projectedUnavailable.map((row) => ({
+          ...minutes(row),
+          kind:
+            row.kind === "protected-qa"
+              ? ("qa" as const)
+              : training.has(row)
+                ? ("training" as const)
+                : undefined,
+        })),
+        ...projectedShifts
+          .filter((row) => row.queueId !== queue.id)
+          .map(minutes),
+      ],
+      prod,
+    );
+    for (const row of reserves) {
+      if (row.from * 60_000 >= +through || row.to * 60_000 <= +from) continue;
+      projectedUnavailable.push({
+        workerId: row.workerId,
+        start: new Date(Math.round(row.from * 60_000)).toISOString(),
+        end: new Date(Math.round(row.to * 60_000)).toISOString(),
+        kind: row.kind === "qa" ? "protected-qa" : "other",
+      });
+    }
     const workUnit = prod.workUnit;
     const reconciled = reconcileOperatingDemand({
       batches: batches
@@ -245,7 +292,10 @@ export function previewOperatingCapacity(
           queueId: queue.id,
           completedUnits: batch.units - batch.remainingUnits,
           workUnit,
-          minimumProficiency: prod.minimumProficiency,
+          minimumProficiency:
+            batch.requiredSkill || (!batch.policyVersion && queue.requiredSkill)
+              ? prod.minimumProficiency
+              : undefined,
           requiredSkill: batch.policyVersion
             ? (batch.requiredSkill ?? undefined)
             : (batch.requiredSkill ?? queue.requiredSkill ?? undefined),

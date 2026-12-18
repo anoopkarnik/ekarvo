@@ -9,6 +9,7 @@ import { accountAccess, type Tx } from "./access";
 import { getFrontlineBoard } from "./frontline/queries";
 import { forbidden } from "./frontline/scope";
 import { shiftWindow } from "./frontline/state";
+import { additionalProtection } from "./operating-protection";
 import { reconcileOperatingDemand } from "./operating-demand";
 import { readBatches, resolveQueueOperatingContext } from "./operating-model";
 import {
@@ -83,6 +84,7 @@ export async function readRecoveryBoard(
   const entries = fixture
     ? board.entries.filter((row) => row.operatingDate === operatingDate)
     : board.entries;
+  const workerIds = new Set(board.workers.map((worker) => worker.id));
   const scheduled = entries.filter(
     (row) => row.kind === "SHIFT" && row.status === "PUBLISHED",
   );
@@ -125,7 +127,7 @@ export async function readRecoveryBoard(
     to: string | null,
     mode: "available" | "blocked" = "available",
   ) => {
-    if (!workerId || !from || !to) return [];
+    if (!workerId || !workerIds.has(workerId) || !from || !to) return [];
     const window = recoveryMinuteWindow(
       Date.parse(from),
       Date.parse(to),
@@ -178,18 +180,46 @@ export async function readRecoveryBoard(
     ),
   ];
   if (!shifts.length) return null;
-  const donorId =
-    scope.donorId ??
-    (fixture && queueKey(fixture.board.donorQueue) !== scope.recipientId
-      ? queueKey(fixture.board.donorQueue)
-      : shifts.find((shift) => shift.queueId !== scope.recipientId)?.queueId);
+  // A registered batch can be the only source of demand. Pick the earliest
+  // outstanding commitment before choosing a donor, independent of shift order.
+  const canSupply = (queueId: string) =>
+    queueId !== scope.donorId &&
+    shifts.some((shift) => shift.queueId !== queueId && !!shift.entryId);
+  const batchQueue = entries
+    .filter(
+      (row) =>
+        row.kind === "WORK" &&
+        row.workTypeId &&
+        canSupply(row.workTypeId) &&
+        ![
+          "AWAITING_QA",
+          "CLOSED",
+          "COMPLETED",
+          "CANCELLED",
+          "WITHDRAWN",
+        ].includes(row.status) &&
+        Number(row.details.remaining ?? row.details.units) > 0,
+    )
+    .sort(
+      (a, b) =>
+        (a.dueAt ? Date.parse(a.dueAt) : Infinity) -
+          (b.dueAt ? Date.parse(b.dueAt) : Infinity) ||
+        a.id.localeCompare(b.id),
+    )[0]?.workTypeId;
   const recipientId =
     scope.recipientId ??
     (fixture
       ? queueKey(fixture.board.recipientQueue)
-      : board.queuePerformance.find(
-          (row) => row.id !== donorId && row.backlog > 0,
-        )?.id);
+      : (batchQueue ??
+        board.queuePerformance.find(
+          (row) => row.backlog > 0 && canSupply(row.id),
+        )?.id));
+  const donorId =
+    scope.donorId ??
+    (fixture && queueKey(fixture.board.donorQueue) !== recipientId
+      ? queueKey(fixture.board.donorQueue)
+      : shifts.find((shift) => shift.queueId !== recipientId && !!shift.entryId)
+          ?.queueId);
   if (donorId === recipientId) return null;
 
   const accountScope = { organizationId, accountId };
@@ -198,8 +228,14 @@ export async function readRecoveryBoard(
     grants: access.grants,
     where: access.where,
   };
-  const anchorDate = new Date(anchorMs);
-  const loadQueueContext = async (id: string | undefined, fixtureKey?: string) => {
+  // The visual anchor can precede the first actual assignment by hours.
+  const anchorDate = new Date(
+    shiftTimes.reduce((first, shift) => Math.min(first, shift.start), Infinity),
+  );
+  const loadQueueContext = async (
+    id: string | undefined,
+    fixtureKey?: string,
+  ) => {
     const standard = board.queues.find((row) => row.id === id);
     const totals = board.queuePerformance.find((row) => row.id === id);
     if (!standard || !totals) return null;
@@ -237,28 +273,34 @@ export async function readRecoveryBoard(
           })),
         })
       : { demand: [], issues: [] };
-    const cohortMap = new Map<string, number>();
+    const cohortMap = new Map<string, { minute: number; units: number }[]>();
     let undatedRemaining = 0;
     for (const item of reconciled.demand) {
       if (item.remainingUnits <= 0) continue;
       if (item.deadline.kind === "known") {
-        cohortMap.set(
-          item.deadline.dueAt,
-          (cohortMap.get(item.deadline.dueAt) ?? 0) + item.remainingUnits,
-        );
+        const arrivals = cohortMap.get(item.deadline.dueAt) ?? [];
+        arrivals.push({
+          minute: Math.max(
+            0,
+            Math.ceil((Date.parse(item.arrivedAt) - anchorMs) / 60_000),
+          ),
+          units: item.remainingUnits,
+        });
+        cohortMap.set(item.deadline.dueAt, arrivals);
       } else {
         undatedRemaining += item.remainingUnits;
       }
     }
     const cohorts: DeadlineCohort[] = [...cohortMap.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([dueAt, remainingUnits]) => ({
+      .map(([dueAt, arrivals]) => ({
         dueAt,
         dueMinute: Math.max(
           0,
           Math.floor((Date.parse(dueAt) - anchorMs) / 60_000),
         ),
-        remainingUnits,
+        remainingUnits: arrivals.reduce((sum, row) => sum + row.units, 0),
+        arrivals,
       }));
     const hasLiveDemand = cohorts.length > 0 || undatedRemaining > 0;
     const demand = hasLiveDemand
@@ -314,11 +356,34 @@ export async function readRecoveryBoard(
   )?.requiredSkill;
   const minProficiency =
     recipientLoaded.opContext.productivityStandard.minimumProficiency;
+  const donorSkill = board.queues.find(
+    (row) => row.id === donor.id,
+  )?.requiredSkill;
+  const credentialWindows = (
+    workerId: string,
+    skill: string | null | undefined,
+    minimum?: number,
+  ) =>
+    !skill
+      ? undefined
+      : board.certifications
+          .filter(
+            (cert) =>
+              cert.workerId === workerId &&
+              cert.skill === skill &&
+              (minimum === undefined ||
+                (typeof cert.proficiency === "number" &&
+                  cert.proficiency >= minimum)),
+          )
+          .flatMap((cert) =>
+            interval(workerId, cert.effectiveAt, cert.validUntil).map(
+              ({ from, to }) => ({ from, to }),
+            ),
+          );
   const donorWorkerRates = new Map(
-    (donorLoaded.opContext.productivityStandard.workerTargets ?? []).map((t) => [
-      t.workerId,
-      t.unitsPerHour,
-    ]),
+    (donorLoaded.opContext.productivityStandard.workerTargets ?? []).map(
+      (t) => [t.workerId, t.unitsPerHour],
+    ),
   );
   const recipientWorkerRates = new Map(
     (recipientLoaded.opContext.productivityStandard.workerTargets ?? []).map(
@@ -352,22 +417,11 @@ export async function readRecoveryBoard(
       : board.workers
           .filter(({ id }) => shifts.some((row) => row.workerId === id))
           .map((worker) => {
-            const windows = requiredSkill
-              ? board.certifications
-                  .filter(
-                    (cert) =>
-                      cert.workerId === worker.id &&
-                      cert.skill === requiredSkill &&
-                      (minProficiency === undefined ||
-                        ((cert as { proficiency?: number }).proficiency ??
-                          -Infinity) >= minProficiency),
-                  )
-                  .flatMap((cert) =>
-                    interval(worker.id, cert.effectiveAt, cert.validUntil).map(
-                      ({ from, to }) => ({ from, to }),
-                    ),
-                  )
-              : undefined;
+            const windows = credentialWindows(
+              worker.id,
+              requiredSkill,
+              minProficiency,
+            );
             return {
               ...worker,
               qualified: !requiredSkill || !!windows?.length,
@@ -388,11 +442,16 @@ export async function readRecoveryBoard(
       ? interval(row.workerId, row.startsAt, row.endsAt, "blocked")
       : [],
   );
-  const blocked = entries.flatMap((row) =>
+  const appointments = entries.flatMap((row) =>
     (row.kind === "COACHING" &&
       (row.status === "PLANNED" || row.status === "IN_PROGRESS")) ||
     (row.kind === "QA" && row.status !== "CANCELLED")
-      ? interval(row.workerId, row.startsAt, row.endsAt, "blocked")
+      ? interval(row.workerId, row.startsAt, row.endsAt, "blocked").map(
+          (span) => ({
+            ...span,
+            kind: row.kind === "QA" ? ("qa" as const) : undefined,
+          }),
+        )
       : [],
   );
   const observed = [
@@ -402,6 +461,7 @@ export async function readRecoveryBoard(
         workerId: workerKey(row.person),
         from: row.start,
         to: row.end,
+        kind: undefined,
         productiveQueueId:
           row.activity === "production" && row.queue
             ? queueKey(row.queue)
@@ -411,12 +471,34 @@ export async function readRecoveryBoard(
       row.kind === "TIME_ENTRY"
         ? interval(row.workerId, row.start, row.end, "blocked").map((span) => ({
             ...span,
+            kind:
+              row.activity === "PROTECTED_QA"
+                ? ("qa" as const)
+                : row.activity === "TRAINING"
+                  ? ("training" as const)
+                  : undefined,
             productiveQueueId:
               "activity" in row && row.activity === "PRODUCTIVE"
                 ? row.workTypeId
                 : null,
           }))
         : [],
+    ),
+  ];
+  const blocked = [
+    ...appointments,
+    ...[donorLoaded, recipientLoaded].flatMap(({ queue, opContext }) =>
+      additionalProtection(
+        shifts.filter((row) => row.queueId === queue.id),
+        [
+          ...appointments,
+          ...activeWork,
+          ...leave,
+          ...observed,
+          ...conflicts.filter((row) => row.queueId !== queue.id),
+        ],
+        opContext.productivityStandard,
+      ),
     ),
   ];
   const people = roster.map((worker) => {
@@ -457,6 +539,14 @@ export async function readRecoveryBoard(
       name: worker.name,
       qualified: worker.qualified,
       qualificationWindows: worker.qualificationWindows,
+      donorQualificationWindows:
+        fixture && donor.id === queueKey(fixture.board.donorQueue)
+          ? undefined
+          : credentialWindows(
+              worker.id,
+              donorSkill,
+              donorLoaded.opContext.productivityStandard.minimumProficiency,
+            ),
       donorRatePerHour: donorWorkerRates.get(worker.id),
       recipientRatePerHour: recipientWorkerRates.get(worker.id),
       production,

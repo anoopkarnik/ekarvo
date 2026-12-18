@@ -1,6 +1,12 @@
 import { TRPCError } from "@trpc/server";
 import { createHash } from "node:crypto";
 import { accountAccess, audit, json, serial, type Tx } from "./access";
+import {
+  approvalActor,
+  matchesScenarioScope,
+  participatedInFinancialEvidence,
+  verifiedSnapshotMatches,
+} from "./financial-independence";
 import { calculateMetrics } from "./metrics";
 import { canVerifyOutcome } from "./policy";
 import { activeRunEvidence } from "./workspace-features";
@@ -34,6 +40,7 @@ async function scoped(tx: Tx, userId: string, input: Key) {
   );
   const allowed = access.grant.teamIds;
   if (
+    !matchesScenarioScope(action) ||
     (action.scenario.demoRun ?? 0) !== (access.bpo.demoRun ?? 0) ||
     (allowed.length > 0 &&
       (!action.scenario.teamIds.length ||
@@ -61,16 +68,26 @@ function validBaseline(action: Awaited<ReturnType<typeof scoped>>["action"]) {
     end <= +action.scenario.createdAt &&
     +action.scenario.createdAt < +action.start &&
     typeof evidence?.rawRecords === "number" &&
+    Number.isSafeInteger(evidence.rawRecords) &&
     evidence.rawRecords > 0
   );
 }
 
-async function approvalActor(tx: Tx, organizationId: string, id: string) {
-  return tx.pulseAuditEvent.findFirst({
-    where: { organizationId, entityId: id, action: "APPROVED" },
-    orderBy: { createdAt: "desc" },
-    select: { actorId: true },
-  });
+async function independentReviewer(
+  tx: Tx,
+  { action, access }: Awaited<ReturnType<typeof scoped>>,
+  userId: string,
+) {
+  const approval = await approvalActor(tx, action);
+  return (
+    !!approval &&
+    canVerifyOutcome(access.grant.role, access.grant.duties, {
+      isOwner: action.ownerId === userId,
+      isApprover: approval.actorId === userId,
+      isProposer: action.scenario.creatorId === userId,
+    }) &&
+    !(await participatedInFinancialEvidence(tx, action, userId))
+  );
 }
 
 async function observed(
@@ -107,29 +124,18 @@ async function observed(
     end: action.end,
     asOf: new Date(),
   });
-  const inPeriod = (date: Date) =>
-    +date >= +action.start && +date < +action.end;
-  const hasWorkEvidence = facts.some((f) => {
-    if (f.kind !== "WORK_ITEM") return false;
-    const payload = f.payload as Record<string, unknown>;
-    return (
-      inPeriod(f.occurredAt) ||
-      ["arrivedAt", "completedAt", "dueAt"].some(
-        (key) =>
-          typeof payload?.[key] === "string" &&
-          inPeriod(new Date(payload[key] as string)),
-      )
-    );
-  });
-  const hasTimeEvidence = facts.some(
-    (f) => f.kind === "TIME_ENTRY" && inPeriod(f.occurredAt),
-  );
+  // Use the exact work events counted by the calculator, not the record timestamp.
+  const hasWorkEvidence = actual.arrivals + actual.completions + actual.due > 0;
+  const workflowEvidence =
+    (action.scenario.workflow !== "QUALITY_RECOVERY" || actual.audited > 0) &&
+    (action.scenario.workflow !== "MARGIN_RECOVERY" ||
+      actual.finance.revenue > 0);
   const inputsDigest = createHash("sha256")
     .update(JSON.stringify({ facts, types }))
     .digest("hex");
   return {
     actual,
-    evidenceReady: hasWorkEvidence && hasTimeEvidence && actual.paidHours > 0,
+    evidenceReady: hasWorkEvidence && workflowEvidence && actual.paidHours > 0,
     inputsDigest,
   };
 }
@@ -142,6 +148,11 @@ function fingerprint(
   return createHash("sha256")
     .update(
       JSON.stringify({
+        organizationId: action.organizationId,
+        accountId: action.accountId,
+        interventionId: action.id,
+        workflow: action.scenario.workflow,
+        teamIds: action.scenario.teamIds,
         baseline: action.scenario.baseline,
         revision,
         ...outcome,
@@ -153,7 +164,6 @@ function fingerprint(
 export async function outcomeReviewDetails(userId: string, input: Key) {
   return serial(async (tx) => {
     const { action, access } = await scoped(tx, userId, input);
-    const approval = await approvalActor(tx, input.organizationId, action.id);
     const observationClosed = action.end <= new Date();
     const savedSnapshot =
       ["VERIFIED", "RETURNED", "INSUFFICIENT_EVIDENCE"].includes(
@@ -182,8 +192,10 @@ export async function outcomeReviewDetails(userId: string, input: Key) {
       | { evidenceReady?: unknown }
       | undefined;
     const evidenceReady =
-      outcome?.evidenceReady ??
-      (reviewDetail?.evidenceReady === true || action.status === "VERIFIED");
+      action.status === "VERIFIED"
+        ? !!savedSnapshot &&
+          verifiedSnapshotMatches(reviewDetail, action.observation)
+        : (outcome?.evidenceReady ?? reviewDetail?.evidenceReady === true);
     const observation = savedSnapshot ? action.observation : actual;
     let safeObservation = observation as Record<string, unknown> | null;
     if (safeObservation && !access.financial) {
@@ -202,12 +214,7 @@ export async function outcomeReviewDetails(userId: string, input: Key) {
       observationClosed,
       canReview:
         action.status === "COMPLETED" &&
-        !!approval &&
-        canVerifyOutcome(access.grant.role, access.grant.duties, {
-          isOwner: action.ownerId === userId,
-          isApprover: approval.actorId === userId,
-          isProposer: action.scenario.creatorId === userId,
-        }),
+        (await independentReviewer(tx, { action, access }, userId)),
       history: history.map((event) => {
         if (
           !event.detail ||
@@ -237,15 +244,7 @@ export async function reviewOutcome(userId: string, input: Review) {
     const { action, access } = await scoped(tx, userId, input);
     if (action.version !== input.version || action.status !== "COMPLETED")
       fail("Invalid or stale review.");
-    const approval = await approvalActor(tx, input.organizationId, action.id);
-    if (
-      !approval ||
-      !canVerifyOutcome(access.grant.role, access.grant.duties, {
-        isOwner: action.ownerId === userId,
-        isApprover: approval.actorId === userId,
-        isProposer: action.scenario.creatorId === userId,
-      })
-    )
+    if (!(await independentReviewer(tx, { action, access }, userId)))
       fail("Independent outcome reviewer access is required.");
     const status =
       input.decision === "VERIFY"
@@ -273,7 +272,10 @@ export async function reviewOutcome(userId: string, input: Review) {
         fail("The frozen baseline is unavailable or cannot be validated.");
       if (!outcome.evidenceReady) fail("Insufficient observed records.");
       await tx.pulseReservation.updateMany({
-        where: { interventionId: action.id },
+        where: {
+          organizationId: action.organizationId,
+          interventionId: action.id,
+        },
         data: { released: true },
       });
     }

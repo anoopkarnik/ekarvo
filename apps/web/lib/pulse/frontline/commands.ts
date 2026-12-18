@@ -16,6 +16,7 @@ import {
   readPolicyVersions,
   serviceCalendarPolicy,
 } from "../operating-policy-store";
+import { allocationWindow } from "./schedule";
 import { writeFrontlineEvidence } from "./evidence";
 import { readRecoveryBoard } from "../recovery-board";
 import { previewCoverage } from "../recovery-preview";
@@ -39,6 +40,7 @@ import {
   isOperationalLead,
   managesTeam,
   overlaps,
+  batchProgress,
   shiftWindow,
 } from "./state";
 
@@ -1094,6 +1096,7 @@ async function recordAudit(ctx: Context, input: Input) {
     ctx,
     required(input.workerId, "Practitioner"),
   );
+  if (ctx.access.grant.workerId === worker.id) forbidden();
   const workTypeId = required(input.workTypeId, "Work queue");
   const queue = await ctx.tx.pulseWorkType.findFirst({
     where: { ...ctx.account, id: workTypeId },
@@ -1415,31 +1418,23 @@ async function reallocate(
       })
     : await validQueue(ctx, workTypeId, entry.teamId);
   if (!queue) forbidden();
-  const window = sameDay(entry.operatingDate, ctx, input, false, true);
-  if (
-    !entry.startsAt ||
-    !entry.endsAt ||
-    window.start < entry.startsAt ||
-    window.end > entry.endsAt
-  )
+  if (!entry.startsAt || !entry.endsAt)
+    badRequest("The published shift has no interval.");
+  const window = allocationWindow(
+    { start: entry.startsAt, end: entry.endsAt },
+    entry.operatingDate,
+    required(input.from, "Start time"),
+    required(input.through, "End time"),
+    ctx.access.bpo.timezone,
+  );
+  if (!window)
     badRequest("The new interval must fit inside the published shift.");
   if (!entry.workerId) forbidden();
-  const active = await ctx.tx.pulseFrontlineEntry.findFirst({
-    where: {
-      ...ctx.account,
-      demoRun: ctx.run,
-      workerId: entry.workerId,
-      kind: "WORK",
-      status: { in: ["ASSIGNED", "IN_PROGRESS"] },
-      startsAt: { lt: window.end },
-      endsAt: { gt: window.start },
-    },
-    select: { id: true },
-  });
-  if (active)
-    conflict(
-      "Resolve active work in this interval before reallocating coverage.",
-    );
+  await ensureNoOverlap(ctx, entry.workerId, window, "LEAVE", ["APPROVED"]);
+  await ensureNoOverlap(ctx, entry.workerId, window, "WORK", [
+    "ASSIGNED",
+    "IN_PROGRESS",
+  ]);
   const intervals = [
     {
       startsAt: entry.startsAt,
@@ -1710,6 +1705,9 @@ async function changeEntry(ctx: Context, input: Input) {
       workTypeId: entry.workTypeId ?? undefined,
     });
   }
+
+  if (entry.kind === "WORK")
+    Object.assign(extra, batchProgress(status, old, input.action === "fail"));
 
   const changed = await ctx.tx.pulseFrontlineEntry.updateMany({
     where: {

@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   tx: {
     pulseIntervention: { findFirst: vi.fn(), update: vi.fn() },
     pulseAuditEvent: { findFirst: vi.fn(), findMany: vi.fn() },
+    pulseFinancialClaim: { findMany: vi.fn() },
+    pulseFinancialClose: { findFirst: vi.fn() },
     pulseRecord: { findMany: vi.fn() },
     pulseWorkType: { findMany: vi.fn() },
     pulseReservation: { updateMany: vi.fn() },
@@ -54,6 +56,8 @@ beforeEach(() => {
     start: new Date("2026-01-01"),
     end: new Date("2026-01-08"),
     scenario: {
+      organizationId: "org",
+      accountId: "account",
       teamIds: [],
       demoRun: 0,
       workflow: "SERVICE_RECOVERY",
@@ -69,10 +73,131 @@ beforeEach(() => {
   });
   mocks.tx.pulseAuditEvent.findFirst.mockResolvedValue({ actorId: "approver" });
   mocks.tx.pulseAuditEvent.findMany.mockResolvedValue([]);
+  mocks.tx.pulseFinancialClaim.findMany.mockResolvedValue([]);
   mocks.tx.pulseRecord.findMany.mockResolvedValue([]);
   mocks.tx.pulseWorkType.findMany.mockResolvedValue([]);
 });
 describe("outcome review governance", () => {
+  it.each([{ organizationId: "foreign" }, { accountId: "foreign" }])(
+    "rejects a mismatched scenario scope %o before exposing the baseline",
+    async (scope) => {
+      const action = await mocks.tx.pulseIntervention.findFirst();
+      mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
+        ...action,
+        scenario: { ...action.scenario, ...scope },
+      });
+      await expect(outcomeReviewDetails("reviewer", input)).rejects.toThrow(
+        /scope/i,
+      );
+      await expect(reviewOutcome("reviewer", input)).rejects.toThrow(/scope/i);
+      expect(mocks.tx.pulseRecord.findMany).not.toHaveBeenCalled();
+      expect(mocks.tx.pulseIntervention.update).not.toHaveBeenCalled();
+    },
+  );
+  it.each(["BASELINE", "OBSERVATION"])(
+    "keeps former %s controllers independent after a duty change",
+    async (stage) => {
+      mocks.tx.pulseFinancialClaim.findMany.mockResolvedValue([
+        { actorId: "binder", stage, detail: { closeId: "close" } },
+      ]);
+      mocks.tx.pulseFinancialClose.findFirst.mockResolvedValue({ id: "close" });
+      for (const actor of ["binder", "attestor"]) {
+        const details = await outcomeReviewDetails(actor, input);
+        expect(details.canReview).toBe(false);
+        await expect(
+          reviewOutcome(actor, {
+            ...input,
+            evidenceRevision: details.evidenceRevision,
+            evidenceFingerprint: details.evidenceFingerprint,
+          }),
+        ).rejects.toThrow(/independent/i);
+      }
+      expect(mocks.tx.pulseFinancialClose.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            organizationId: "org",
+            accountId: "account",
+            id: { in: ["close"] },
+            controllerId: "attestor",
+          },
+        }),
+      );
+      expect(mocks.tx.pulseIntervention.update).not.toHaveBeenCalled();
+    },
+  );
+  it("scopes approval to this account and rechecks financial participation on submit", async () => {
+    const details = await outcomeReviewDetails("reviewer", input);
+    expect(details.canReview).toBe(true);
+    expect(mocks.tx.pulseAuditEvent.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          organizationId: "org",
+          accountId: "account",
+          entityId: "action",
+          action: "APPROVED",
+        },
+      }),
+    );
+    mocks.tx.pulseFinancialClaim.findMany.mockResolvedValue([
+      { actorId: "reviewer", stage: "BASELINE", detail: { closeId: "close" } },
+    ]);
+    await expect(
+      reviewOutcome("reviewer", {
+        ...input,
+        evidenceRevision: details.evidenceRevision,
+        evidenceFingerprint: details.evidenceFingerprint,
+      }),
+    ).rejects.toThrow(/independent/i);
+    expect(mocks.tx.pulseIntervention.update).not.toHaveBeenCalled();
+  });
+  it.each([false, undefined])(
+    "does not infer evidence from VERIFIED when the audit reports %s",
+    async (evidenceReady) => {
+      const action = await mocks.tx.pulseIntervention.findFirst();
+      mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
+        ...action,
+        status: "VERIFIED",
+        observation: { backlog: 9 },
+      });
+      mocks.tx.pulseAuditEvent.findMany.mockResolvedValue([
+        { action: "VERIFIED", detail: { evidenceReady } },
+      ]);
+      expect(
+        (await outcomeReviewDetails("reviewer", input)).evidenceReady,
+      ).toBe(false);
+    },
+  );
+  it.each([
+    ["SERVICE_RECOVERY", "2025-12-31"],
+    ["QUALITY_RECOVERY", "2026-01-02"],
+    ["MARGIN_RECOVERY", "2026-01-02"],
+  ])("requires in-window evidence for %s", async (workflow, arrivedAt) => {
+    const action = await mocks.tx.pulseIntervention.findFirst();
+    mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
+      ...action,
+      scenario: { ...action.scenario, workflow },
+    });
+    const occurredAt = new Date("2026-01-02");
+    mocks.tx.pulseRecord.findMany.mockResolvedValue([
+      { kind: "WORK_ITEM", occurredAt, payload: { arrivedAt } },
+      {
+        kind: "TIME_ENTRY",
+        occurredAt,
+        payload: { hours: 2, category: "PRODUCTIVE" },
+      },
+    ]);
+    const details = await outcomeReviewDetails("reviewer", input);
+    expect(details.evidenceReady).toBe(false);
+    await expect(
+      reviewOutcome("reviewer", {
+        ...input,
+        decision: "VERIFY",
+        evidenceRevision: details.evidenceRevision,
+        evidenceFingerprint: details.evidenceFingerprint,
+      }),
+    ).rejects.toThrow(/insufficient observed/i);
+    expect(mocks.tx.pulseIntervention.update).not.toHaveBeenCalled();
+  });
   it("requires corrective action for a returned review", async () => {
     await expect(
       reviewOutcome("reviewer", { ...input, correctiveAction: " " }),
@@ -253,6 +378,45 @@ describe("outcome review governance", () => {
         evidenceFingerprint: details.evidenceFingerprint,
       }),
       "account",
+    );
+  });
+  it("reopens only the exact verified snapshot and redacts the audit copy", async () => {
+    const action = await mocks.tx.pulseIntervention.findFirst();
+    const occurredAt = new Date("2026-01-02");
+    mocks.tx.pulseRecord.findMany.mockResolvedValue([
+      { kind: "WORK_ITEM", occurredAt, payload: { arrivedAt: "2026-01-02" } },
+      {
+        kind: "TIME_ENTRY",
+        occurredAt,
+        payload: { category: "PRODUCTIVE", hours: 2 },
+      },
+    ]);
+    const details = await outcomeReviewDetails("reviewer", input);
+    await reviewOutcome("reviewer", {
+      ...input,
+      decision: "VERIFY",
+      evidenceRevision: details.evidenceRevision,
+      evidenceFingerprint: details.evidenceFingerprint,
+    });
+    const detail = mocks.audit.mock.calls[0]![5];
+    mocks.tx.pulseAuditEvent.findMany.mockResolvedValue([
+      { action: "VERIFIED", detail },
+    ]);
+    mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
+      ...action,
+      status: "VERIFIED",
+      observation: structuredClone(detail.observation),
+    });
+    const saved = await outcomeReviewDetails("reviewer", input);
+    expect(saved.evidenceReady).toBe(true);
+    expect(saved.history[0]?.detail).not.toHaveProperty("observation");
+    mocks.tx.pulseIntervention.findFirst.mockResolvedValue({
+      ...action,
+      status: "VERIFIED",
+      observation: { ...detail.observation, paidHours: 99 },
+    });
+    expect((await outcomeReviewDetails("reviewer", input)).evidenceReady).toBe(
+      false,
     );
   });
   it("rejects verification when observations lack the required evidence", async () => {
