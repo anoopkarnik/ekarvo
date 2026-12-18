@@ -342,6 +342,27 @@ describe("qualified recovery capacity", () => {
     expect(preview(31)?.selected).toBeNull();
   });
 
+  it("reconciles total recoveries when the earliest commitment was already covered", () => {
+    const result = previewCoverage({
+      ...qualified,
+      recipient: {
+        ...qualified.recipient,
+        deadlineMinute: 60,
+        demand: 6,
+        cohorts: [
+          { dueMinute: 60, dueAt: "2026-12-11T10:00:00Z", remainingUnits: 6 },
+          { dueMinute: 120, dueAt: "2026-12-11T11:00:00Z", remainingUnits: 40 },
+        ],
+      },
+    }, move);
+    expect(result?.uncovered.recipient).toEqual({ before: 0, after: 0 });
+    expect(result?.impact).toMatchObject({
+      recipientRiskBefore: 40,
+      recipientRecoveredUnits: 12,
+      residualRecipientQueueRisk: 28,
+    });
+  });
+
   it("cannot spend capacity before arrival or conceal a later donor shortfall", () => {
     const result = previewCoverage(
       {

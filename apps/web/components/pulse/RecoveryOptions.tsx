@@ -179,7 +179,8 @@ export function RecoveryOptions({
                 {t("projectedOnlyNote")}
               </p>
             </div>
-            {(result.uncovered.recipient.after ?? 0) === 0 &&
+            {(result.uncovered.recipient.before ?? 0) > 0 &&
+              result.uncovered.recipient.after === 0 &&
               result.impact.laterCohortShortfall > 0 && (
                 <Notice error>
                   {t("residualCohortWarning", {

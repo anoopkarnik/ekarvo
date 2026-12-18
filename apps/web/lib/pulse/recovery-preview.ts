@@ -382,11 +382,6 @@ export function previewCoverage(
       ? null
       : Math.max(0, donorCoverage(donorLimit) - board.donor.demand);
   const donorConsumedUnits = donorCost(donorLimit);
-  const recipientRecoveredUnits =
-    recipientUncovered.before !== null && recipientUncovered.after !== null
-      ? Math.max(0, recipientUncovered.before - recipientUncovered.after)
-      : 0;
-
   const laterCohortShortfall =
     recipientCohorts.length > 1
       ? recipientCohorts
@@ -407,6 +402,12 @@ export function previewCoverage(
           0,
         )
       : recipientUncovered.before;
+  // Compare like-for-like across the full horizon. The first deadline can
+  // already be covered while a later cohort benefits from the move.
+  const recipientRecoveredUnits =
+    recipientRiskBefore !== null && residualRecipientQueueRisk !== null
+      ? Math.max(0, recipientRiskBefore - residualRecipientQueueRisk)
+      : 0;
   const donorNewSlaExposure =
     donorUncovered.before !== null && donorUncovered.after !== null
       ? Math.max(
