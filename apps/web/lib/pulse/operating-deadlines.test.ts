@@ -195,6 +195,37 @@ describe("localOperatingWindow", () => {
 });
 
 describe("recurring cutoff deadlines", () => {
+  it.each([
+    // Monday 01:00 UTC is still Sunday in New York, before Monday's closure.
+    ["2026-03-09T00:00:00Z", "2026-03-09T01:00:00.000Z"],
+    // Tuesday 01:00 UTC falls inside Monday's closure after the DST change.
+    ["2026-03-10T00:00:00Z", "2026-03-11T01:00:00.000Z"],
+  ])("checks the service calendar date for a UTC cutoff after %s", (arrival, dueAt) => {
+    expect(
+      resolveDeadline(
+        { kind: "recurring", cadence: "daily", cutoffTime: "01:00", timezone: "UTC" },
+        arrival,
+        serviceCalendar,
+      ),
+    ).toEqual({ kind: "known", dueAt });
+  });
+
+  it("keeps the cutoff weekday in the contract zone when a service closure skips a week", () => {
+    expect(
+      resolveDeadline(
+        {
+          kind: "recurring",
+          cadence: "weekly",
+          weekday: 2,
+          cutoffTime: "01:00",
+          timezone: "UTC",
+        },
+        "2026-03-10T00:00:00Z",
+        serviceCalendar,
+      ),
+    ).toEqual({ kind: "known", dueAt: "2026-03-17T01:00:00.000Z" });
+  });
+
   it("resolves daily cutoffs across closures and weekly cutoffs", () => {
     const calendar = {
       timezone: "America/New_York",

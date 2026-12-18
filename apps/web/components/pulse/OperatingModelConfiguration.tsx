@@ -404,7 +404,7 @@ function QueueConfiguration({
             {t("workUnitLabel")}
           </dt>
           <dd className="mt-1 font-semibold">
-            {data.productivityStandard?.workUnit ?? "unit"}
+            {data.productivityStandard?.workUnit ?? t("missing")}
           </dd>
         </div>
         <div>
@@ -426,10 +426,11 @@ function QueueConfiguration({
             {t("protectedQaLabel")}
           </dt>
           <dd className="mt-1">
-            {t("minutesValue", {
-              minutes:
-                data.productivityStandard?.protectedQaMinutesPerShift ?? 0,
-            })}
+            {data.productivityStandard?.protectedQaMinutesPerShift != null
+              ? t("minutesValue", {
+                  minutes: data.productivityStandard.protectedQaMinutesPerShift,
+                })
+              : t("missing")}
           </dd>
         </div>
         <div>
@@ -437,11 +438,11 @@ function QueueConfiguration({
             {t("protectedTrainingLabel")}
           </dt>
           <dd className="mt-1">
-            {t("minutesValue", {
-              minutes:
-                data.productivityStandard?.protectedTrainingMinutesPerShift ??
-                0,
-            })}
+            {data.productivityStandard?.protectedTrainingMinutesPerShift != null
+              ? t("minutesValue", {
+                  minutes: data.productivityStandard.protectedTrainingMinutesPerShift,
+                })
+              : t("missing")}
           </dd>
         </div>
         <div>
@@ -452,7 +453,7 @@ function QueueConfiguration({
             {data.serviceCalendar?.calendar
               ? t("calendarConfigured", {
                   windows: data.serviceCalendar.calendar.weeklyWindows.length,
-                  minutes: data.serviceCalendar.calendar.businessDayMinutes ?? 480,
+                  minutes: data.serviceCalendar.calendar.businessDayMinutes ?? t("missing"),
                   timezone: data.serviceCalendar.calendar.timezone,
                 })
               : t("calendarDefault", { timezone: data.timezone })}
@@ -957,12 +958,14 @@ function CapacityPreview({
             <Table
               headers={[
                 t("deadlineLabel"),
+                t("workUnitLabel"),
                 t("capacity.due"),
                 t("capacity.onTime"),
                 t("capacity.atRisk"),
               ]}
               rows={result.result.deadlineBuckets.map((bucket) => [
                 date(bucket.dueAt),
+                bucket.workUnit,
                 bucket.dueUnits,
                 bucket.projectedOnTimeUnits,
                 bucket.unitsAtRisk ?? t("missing"),

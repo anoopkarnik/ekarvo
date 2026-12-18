@@ -116,6 +116,7 @@ beforeEach(() => {
       deadlineBuckets: [
         {
           dueAt: "2026-07-03T00:00:00.000Z",
+          workUnit: "claim",
           dueUnits: 50,
           projectedOnTimeUnits: 30,
           unitsAtRisk: 20,
@@ -270,6 +271,7 @@ it("calculates a dated capacity preview and prompts to recalculate when inputs c
   expect(
     await screen.findByRole("columnheader", { name: "Units at risk" }),
   ).toBeVisible();
+  expect(screen.getByText("claim")).toBeVisible();
   fireEvent.click(
     screen.getByRole("button", { name: "Check preview freshness" }),
   );
@@ -284,4 +286,25 @@ it("calculates a dated capacity preview and prompts to recalculate when inputs c
     through: "2026-07-05T00:00:00.000Z",
     token: "preview-token",
   });
+});
+
+it("distinguishes missing shift standards from explicit zero minutes", async () => {
+  api.read.mockResolvedValue({
+    ...response,
+    serviceCalendar: { calendar: { weeklyWindows: [], timezone: "UTC" } },
+  });
+  show("policy");
+  expect((await screen.findByText("Protected QA / shift")).nextElementSibling)
+    .toHaveTextContent("Unavailable");
+  expect(screen.getByText("Work unit").nextElementSibling)
+    .toHaveTextContent("Unavailable");
+  expect(screen.queryByText(/480 min/)).toBeNull();
+  cleanup();
+  api.read.mockResolvedValue({
+    ...response,
+    productivityStandard: { protectedQaMinutesPerShift: 0 },
+  });
+  show("policy");
+  expect((await screen.findByText("Protected QA / shift")).nextElementSibling)
+    .toHaveTextContent("0 min");
 });

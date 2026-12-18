@@ -287,13 +287,15 @@ function recurringDueAt(
       throw new Error("Service-calendar closures must be valid local dates.");
     }
   }
+  // The cutoff weekday belongs to the contract zone. A closure belongs to
+  // the service calendar, which can observe another date at the same instant.
+  const closureFormat =
+    calendar && closures.size ? civilFormatter(calendar.timezone) : undefined;
   const arrivalCivil = civilTime(format, arrival);
   const firstLocalDay = Math.floor(arrivalCivil / DAY) * DAY - DAY;
   for (let dayOffset = 0; dayOffset < MAX_CALENDAR_DAYS; dayOffset++) {
     const localDay = firstLocalDay + dayOffset * DAY;
     const localDate = new Date(localDay);
-    const isoDate = localDate.toISOString().slice(0, 10);
-    if (closures.has(isoDate)) continue;
     if (
       policy.cadence === "weekly" &&
       localDate.getUTCDay() !== policy.weekday
@@ -311,7 +313,12 @@ function recurringDueAt(
         end: targetCivil + MINUTE,
       }),
     );
-    const match = spans.find((span) => span.start >= arrival);
+    const match = spans.find(({ start }) => {
+      if (start < arrival) return false;
+      if (!closureFormat) return true;
+      const date = new Date(civilTime(closureFormat, start));
+      return !closures.has(date.toISOString().slice(0, 10));
+    });
     if (match) return match.start;
   }
   throw new Error("No recurring cutoff found within the supported horizon.");
