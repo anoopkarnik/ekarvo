@@ -27,13 +27,18 @@ export async function writeFrontlineEvidence(
       payload: true,
     },
   });
-  const parsed = parseRecord(kind, {
+  const record = parseRecord(kind, {
     ...payload,
     externalId,
     occurredAt: (prior?.occurredAt ?? occurredAt).toISOString(),
     teamId,
     workerId: workerId ?? undefined,
   });
+  // Only the internal command may bind an event to its checked transfer.
+  // The public raw-import schema deliberately strips this association.
+  const parsed = kind === "WORK_EVENT" && typeof payload.transferId === "string"
+    ? { ...record, transferId: payload.transferId }
+    : record;
   const hash = createHash("sha256")
     .update(JSON.stringify(parsed))
     .digest("hex");

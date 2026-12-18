@@ -16,6 +16,7 @@ import {
   readPolicyVersions,
   serviceCalendarPolicy,
 } from "../operating-policy-store";
+import { isTransferredBlock } from "./transfer-dispatch";
 import { allocationWindow } from "./schedule";
 import { writeFrontlineEvidence } from "./evidence";
 import { readRecoveryBoard } from "../recovery-board";
@@ -257,7 +258,7 @@ async function workEvidence(
       ctx.eventAt,
       item.teamId,
       item.workerId,
-      { workItemId: record.id, event },
+      { workItemId: record.id, event, transferId: asText(details.transferId) },
     );
   return record.id;
 }
@@ -1296,7 +1297,6 @@ async function assignment(
   const worker = await validWorker(
     ctx,
     required(input.workerId, "Worker"),
-    entry.teamId,
   );
   const queue = await validQueue(
     ctx,
@@ -1314,7 +1314,8 @@ async function assignment(
         status: "PUBLISHED",
         operatingDate: input.operatingDate,
       },
-      select: { startsAt: true, endsAt: true, workTypeId: true },
+      select: { startsAt: true, endsAt: true, workTypeId: true, workerId: true,
+        kind: true, status: true, sourceId: true, teamId: true, operatingDate: true },
     }),
     ctx.tx.pulseRecord.findMany({
       where: {
@@ -1373,6 +1374,16 @@ async function assignment(
     ["ASSIGNED", "IN_PROGRESS"],
     entry.id,
   );
+  // validWorker and validQueue separately enforce the lead's scope on both teams.
+  const segment = shifts.find((shift) =>
+    shift.sourceId && shift.teamId === worker.teamId && shift.workTypeId === queue.id &&
+    shift.startsAt && shift.endsAt && shift.startsAt <= window.start && shift.endsAt >= window.end,
+  );
+  const parent = segment?.sourceId ? await ctx.tx.pulseFrontlineEntry.findFirst({
+    where: { ...scope, demoRun: ctx.run, id: segment.sourceId },
+  }) : null;
+  const transferId = segment && isTransferredBlock(segment, parent) ? segment.sourceId : null;
+  if (worker.teamId !== entry.teamId && !transferId) forbidden();
   const planned = [
     ...shifts,
     ...(await fixtureEntries(ctx, "SHIFT", worker.id)),
@@ -1399,6 +1410,7 @@ async function assignment(
   if (!explicitCover && !observedCover)
     badRequest("Publish a matching shift allocation before assigning work.");
   return {
+    transferId,
     workerId: worker.id,
     startsAt: window.start,
     endsAt: window.end,
@@ -1534,7 +1546,10 @@ async function changeEntry(ctx: Context, input: Input) {
       extra.withdrawal = required(input.note, "Withdrawal reason");
     }
   } else if (input.action === "assign") {
-    fields = await assignment(ctx, input, entry);
+    const { transferId, ...allocation } = await assignment(ctx, input, entry);
+    fields = allocation;
+    if (transferId) extra.transferId = transferId;
+    else delete extra.transferId;
     event = "ASSIGNED";
   } else if (input.action === "start") {
     extra.startedBy = ctx.actor;

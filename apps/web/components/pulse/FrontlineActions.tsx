@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 import type { FrontlineChangeInput } from "@/lib/pulse/frontline/input";
 import type { getFrontlineBoard } from "@/lib/pulse/frontline/queries";
+import { isTransferredBlock } from "@/lib/pulse/frontline/transfer-dispatch";
 import { entryTransition } from "@/lib/pulse/frontline/state";
 import { Button, Field, Input, Notice, selectClass } from "./ui";
 
@@ -321,8 +322,17 @@ function ActionFields({
   operatingDate: string;
 }) {
   const t = useFrontlineText();
+  const visitors = new Set<string>();
+  if (action === "assign") {
+    for (const block of board.entries) {
+      if (block.kind !== "SHIFT" || !block.sourceId || !block.workerId ||
+          block.operatingDate !== operatingDate || block.workTypeId !== entry.workTypeId) continue;
+      const parent = board.entries.find(({ id }) => id === block.sourceId);
+      if (isTransferredBlock(block, parent)) visitors.add(block.workerId);
+    }
+  }
   const workers = board.workers
-    .filter((worker) => worker.teamId === entry.teamId)
+    .filter((worker) => worker.teamId === entry.teamId || visitors.has(worker.id))
     .map(({ id, name }) => [id, name] as const);
   if (action === "assign" || action === "activate")
     return (
