@@ -15,7 +15,7 @@ const accountName = "Meridian Healthcare";
 const elapsedDayMs = 24 * 60 * 60 * 1_000;
 
 async function signIn(page: Page, email: string) {
-  const origin = "http://localhost:3124";
+  const origin = `http://localhost:${process.env.EKARVO_TEST_PORT ?? 3124}`;
   const signedIn = await page.request.post(`${origin}/api/auth/sign-in/email`, {
     headers: { Origin: origin },
     data: { email, password: PULSE_DEMO_PASSWORD },

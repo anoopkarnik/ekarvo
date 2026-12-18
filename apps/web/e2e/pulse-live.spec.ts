@@ -939,3 +939,40 @@ test("published capacity connects Operator dispatch, QA rework, coaching and lea
       await db.user.delete({ where: { id: temporaryOperatorId } });
   }
 });
+
+test("the product entry, account search and dated page jump preserve Meridian scope", async ({ page }) => {
+  await page.goto("/landing/products/operations-os");
+  await page.getByRole("link", { name: "Open Pulse", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await submitLoginForm(page, "manager1@pulse-demo.test");
+  const org = await demo();
+  const account = prototypeAccountId(org.id, "meridian");
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: /Search & Jump/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox").fill("Meridian Healthcare");
+  await expect(dialog.getByRole("option", { name: /Open Meridian Healthcare/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(url => url.pathname === "/pulse" && url.searchParams.get("account") === account);
+  await page.goto(`/pulse?account=${encodeURIComponent(account)}&date=2026-11-09&from=2026-11-01&through=2026-11-11`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: /Find a page/ })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(dialog.getByRole("option", { name: /Contract & margin/ })).toHaveCount(0);
+  await dialog.getByRole("combobox").fill("Capacity planning");
+  await expect(dialog.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(url => url.searchParams.get("page") === "capacity-planning");
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Find a page/ })).toBeVisible();
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+    account, date: "2026-11-09", from: "2026-11-01", through: "2026-11-11", page: "capacity-planning",
+  });
+  const response = await page.request.post("/api/pulse/intelligence", {
+    data: { organizationId: org.id, accountId: account, ...period, question: "What is our SLA?" },
+  });
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toMatchObject({
+    mode: "EVIDENCE_ONLY", answer: null, evidence: { account: "Meridian Healthcare" },
+  });
+});

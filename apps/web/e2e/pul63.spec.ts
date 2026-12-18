@@ -38,7 +38,7 @@ test("Jordan's approved move is dated and visible to Dev and Asha, and a stale p
   const login = async (context: typeof jordan, email: string) => {
     const r = await context.request.post("/api/auth/sign-in/email", {
       data: { email, password: "password" },
-      headers: { Origin: "http://localhost:31563" },
+      headers: { Origin: `http://localhost:${process.env.EKARVO_TEST_PORT ?? 31563}` },
     });
     expect(r.status()).toBe(200);
   };
