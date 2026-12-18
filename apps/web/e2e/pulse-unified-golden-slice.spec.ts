@@ -14,11 +14,19 @@ const PASSWORD = "GoldenSlicePassword1!";
 const ORIGIN = `http://localhost:${process.env.EKARVO_TEST_PORT ?? 3016}`;
 
 async function apiLogin(context: BrowserContext, email: string) {
-  const response = await context.request.post(`${ORIGIN}/api/auth/sign-in/email`, {
+  const signIn = () => context.request.post(`${ORIGIN}/api/auth/sign-in/email`, {
     data: { email, password: PASSWORD },
     headers: { Origin: ORIGIN },
     timeout: 45_000,
   });
+  let response = await signIn();
+  // A production build limits password sign-ins from one host to three per minute.
+  // Honor that window for the separate browser sessions in this rehearsal.
+  if (response.status() === 429) {
+    const seconds = Number(response.headers()["retry-after"]);
+    await new Promise(resolve => setTimeout(resolve, 1000 * (Number.isFinite(seconds) && seconds > 0 ? seconds + 1 : 61)));
+    response = await signIn();
+  }
   expect(response.status(), `Login ${email}`).toBe(200);
 }
 
