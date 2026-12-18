@@ -371,6 +371,9 @@ importers:
       '@types/node':
         specifier: ^24.19.1
         version: 24.19.1
+      '@types/react':
+        specifier: ^19.2.8
+        version: 19.2.8
 
   packages/database:
     dependencies:
