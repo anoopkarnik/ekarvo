@@ -11,6 +11,8 @@
  * Requires `ffmpeg` and `ffprobe`. Offline clips are named turn-01.wav, etc.
  */
 
+import { Buffer } from "node:buffer";
+import process from "node:process";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";

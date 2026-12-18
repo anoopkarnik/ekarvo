@@ -1,7 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // This runner starts Next directly, outside Turbo's environment filtering.
-// eslint-disable-next-line turbo/no-undeclared-env-vars
 const port = Number(process.env.EKARVO_TEST_PORT ?? 3010);
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error("EKARVO_TEST_PORT must be an integer between 1 and 65535");

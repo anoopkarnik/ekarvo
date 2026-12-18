@@ -6,7 +6,6 @@ import { createManagedCredentials } from "@workspace/database/managed-credential
 import { requireDisposablePulseDatabase } from "../lib/pulse/disposable-db";
 
 test.skip(
-  // eslint-disable-next-line turbo/no-undeclared-env-vars
   process.env.PULSE_LIVE_TESTS !== "1",
   "Explicit opt-in: runs connected Golden Vertical Slice against a disposable PostgreSQL DB.",
 );

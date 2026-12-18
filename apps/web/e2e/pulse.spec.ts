@@ -25,7 +25,6 @@ const period = {
   end: anchor,
   asOf: anchor,
 };
-const metrics = calculateMetrics(facts, types, period);
 for (const role of [
   "COO_EXECUTIVE",
   "OPS_MANAGER",
@@ -73,7 +72,7 @@ for (const role of [
         : facts;
     const scopedMetrics = calculateMetrics(scopedFacts, types, period);
     if (role === "TEAM_LEAD")
-      delete (scopedMetrics as Partial<typeof metrics>).finance;
+      delete (scopedMetrics as Partial<typeof scopedMetrics>).finance;
     const d = {
       scope: { role, teamIds: role === "TEAM_LEAD" ? [teams[0]!.id] : [] },
       account: {

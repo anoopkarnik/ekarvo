@@ -121,13 +121,13 @@ export function PulseSignInView({
             />
           </svg>
           <span aria-hidden="true">
-            <strong>ekarvo</strong>
-            <small>Pulse</small>
+            <strong>{"ekarvo"}</strong>
+            <small>{"Pulse"}</small>
           </span>
         </div>
 
         <h1 id="auth-tagline" className="pulse-auth-tagline">
-          See it <span>through</span>
+          {"See it "}<span>{"through"}</span>
         </h1>
       </div>
 

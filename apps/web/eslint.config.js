@@ -4,6 +4,16 @@ import { nextJsConfig } from "@workspace/eslint-config/next-js"
 export default [
   ...nextJsConfig,
   {
+    // This standalone Node command is never run by Turbo. Keep its credentials
+    // out of the shared build and test environments.
+    files: ["scripts/generate-conversation-audio.mjs"],
+    rules: {
+      "turbo/no-undeclared-env-vars": ["error", {
+        allowList: ["^GEMINI_TTS_MODEL$", "^GEMINI_API_KEY$", "^GOOGLE_GENERATIVE_AI_API_KEY$"],
+      }],
+    },
+  },
+  {
     ignores: ["next-env.d.ts"],
   },
   {
