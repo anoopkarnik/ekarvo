@@ -16,7 +16,6 @@ export const WeavePrint = memo(function WeavePrint({
   index,
   lens,
   proof,
-  method,
   step,
 }: Props) {
   if (index === 4) {
@@ -141,8 +140,8 @@ export const WeavePrint = memo(function WeavePrint({
           f = (i % 22) - 11,
           v = i / 66;
         let d = "",
-          color = `url(#ribbon-${index})`,
-          opacity = i % 5 ? 0.64 : 0.88;
+          color = `url(#ribbon-${index})`;
+        const opacity = i % 5 ? 0.64 : 0.88;
         if (index === 0) {
           const a = i / 100;
           d =
@@ -150,10 +149,9 @@ export const WeavePrint = memo(function WeavePrint({
               ? `M0 ${310 + a * 826} C258 ${988 - 376 * a} 362 ${454 + 560 * a} 500 695 S836 ${1022 - a * 909} 1000 ${322 + a * 627}`
               : `M0 ${1140 + i} Q500 ${232 + 1.1 * (i - 70) ** 2} 1000 ${1140 + i}`;
         } else if (index === 1) {
-          const x = 45 + 325 * lane;
-          d = `M${x} ${742 + f * 6} q137 ${-210 + f * 9} 260 ${f * 4}`;
+          const x = 45 + 303 * lane;
+          d = `M${x} 742 c105 ${-168 + f * 9} 203 ${100 + f * 8} 303 0`;
           color = [mint, "#fff7d1", gold][lane]!;
-          if (lane !== method) opacity *= 0.28;
         } else
           d = `M0 ${631 + v * 231} C350 ${537 + v * 490} 633 ${1120 - v * 580} 1000 ${675 + v * 267}`;
         return (

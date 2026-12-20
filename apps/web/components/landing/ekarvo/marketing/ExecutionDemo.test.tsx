@@ -145,45 +145,25 @@ describe("Drive execution island", () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
-  it("requires service-owner approval and destination evidence, with invoice controls available on demand", async () => {
+  it("requires service-owner approval and destination evidence, before updating Pulse", async () => {
     vi.useRealTimers();
     render(<DrivePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Turn enterprise expertise into execution.",
+      "Teach once. Put agents to work.",
     );
     expect(screen.getByText("1 of 3 requirements verified.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Match purchase order" })).toBeNull();
-    click("Record example approval");
+    click("Approve change");
     expect(screen.getByText("2 of 3 requirements verified.")).toBeVisible();
     click("Check missing receipt");
     expect(screen.getByText("Destination receipt missing")).toBeVisible();
     expect(screen.queryByText(/Outcome accepted/)).toBeNull();
     click("Check matching receipt");
-    expect(screen.getByText("3 of 3 requirements verified.")).toBeVisible();
+    expect(screen.getByText("Outcome accepted")).toBeVisible();
     expect(screen.getByText(/Outcome accepted/)).toBeVisible();
 
-    fireEvent.click(screen.getByText("Explore an accounts payable example"));
-    fireEvent.click(await screen.findByRole("button", { name: "Match purchase order" }));
-    expect(screen.getByRole("heading", { name: "The ₹48,000 base amount matches" })).toBeVisible();
-    click("Review unlisted freight");
-    expect(screen.getByRole("heading", { name: "₹500 requires approval" })).toBeVisible();
-    expect(screen.getByText("2 of 3 requirements verified.")).toBeVisible();
-    click("Preview approval");
-    expect(screen.getByText(/matching ledger receipt would still be required/)).toBeVisible();
-    expect(
-      screen.getByRole("heading", { name: "Deterministic rules" }),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Free-text response" }));
-    expect(
-      screen.getByRole("heading", { name: "AI-assisted preparation" }),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Policy exception" }));
-    expect(
-      screen.getByRole("heading", { name: "Human judgment" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Run the report simulation" }),
-    ).toHaveAttribute("href", "/landing/demo#execution");
+    expect(screen.getByText(/Pulse can now plan coverage/)).toBeVisible();
+    expect(screen.getByRole("link",{name:"See Pulse + Drive together"})).toHaveAttribute("href","/landing/products");
     expect(
       screen
         .getAllByRole("link", { name: "Request a private demo" })

@@ -14,17 +14,7 @@ import {
 import { productPaths } from "@/components/landing/ekarvo/editorial/Editorial";
 import { mountField } from "./field";
 import { WeavePrint } from "./WeavePrint";
-import {
-  methods,
-  pulseViews,
-  driveViews,
-  planFor,
-  money,
-  rates,
-  eligible,
-  pending,
-  specialist,
-} from "./signals";
+import { methods, pulseViews, driveViews } from "./signals";
 import s from "./home.module.css";
 
 const chapters = [
@@ -32,18 +22,16 @@ const chapters = [
   ["fragments", "Workforce"],
   ["pulse", "Pulse"],
   ["drive", "Drive"],
-  ["evidence", "Together"],
-  ["vision", "Vision"],
 ] as const;
 type State = { lens: number; step: number; proof: boolean; method: number };
 
 function Markers({ index, state }: { index: number; state: State }) {
-  const { lens, step, proof, method } = state;
+  const { lens, step } = state;
   if (index === 1)
     return (
       <div className={s.tags}>
-        {methods.map(({ title }, i) => (
-          <span key={title} data-active={method === i}>
+        {methods.map(({ title }) => (
+          <span key={title} data-active="true">
             {title}
           </span>
         ))}
@@ -69,36 +57,7 @@ function Markers({ index, state }: { index: number; state: State }) {
       </div>
     );
   }
-  if (index === 4)
-    return (
-      <div className={s.gridCaption}>
-        <span>{proof ? "1,140 verified" : "1,200 submitted"}</span>
-        <span>{proof ? "60 awaiting proof" : "All cases counted"}</span>
-      </div>
-    );
   return null;
-}
-
-function Modes({
-  label,
-  items,
-  value,
-  change,
-}: {
-  label: string;
-  items: { name: string }[];
-  value: number;
-  change: (choice: number) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className={s.options}>
-      {items.map(({ name }, i) => (
-        <button key={name} aria-pressed={value === i} onClick={() => change(i)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export default function OperatingFlow() {
@@ -108,27 +67,43 @@ export default function OperatingFlow() {
   const [active, setActive] = useState(0);
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [method, setMethod] = useState(1);
-  const [lens, setLens] = useState(0);
-  const [agents, setAgents] = useState(300);
-  const [step, setStep] = useState(0);
-  const [proof, setProof] = useState(true);
-  const state = { method, lens, step, proof };
+  const [frame, setFrame] = useState(0);
+  const state = {
+    method: 1,
+    lens: active === 2 ? frame : 0,
+    step: active === 3 ? frame : 0,
+    proof: true,
+  };
+  useEffect(() => {
+    if (!ready || paused || active < 2 || frame === 2) return;
+    const timer = window.setTimeout(() => setFrame(frame + 1), 5300);
+    return () => window.clearTimeout(timer);
+  }, [ready, paused, active, frame]);
   const field = useRef<ReturnType<typeof mountField> | null>(null);
   useEffect(() => {
     setInteractive(true);
     const instance = mountField(
       root.current!,
       canvas.current!,
-      setActive,
+      (chapter) => {
+        setActive(chapter);
+        setFrame(0);
+      },
       setReady,
     );
     field.current = instance;
     return () => instance.dispose();
   }, []);
   useEffect(
-    () => field.current?.configure(paused, method, lens, step, proof),
-    [paused, method, lens, step, proof],
+    () =>
+      field.current?.configure(
+        paused,
+        state.method,
+        state.lens,
+        state.step,
+        state.proof,
+      ),
+    [paused, state.method, state.lens, state.step, state.proof],
   );
 
   function print(index: number) {
@@ -141,7 +116,7 @@ export default function OperatingFlow() {
       )
     );
   }
-  const plan = planFor(agents);
+
   return (
     <div
       className={s.story}
@@ -192,15 +167,6 @@ export default function OperatingFlow() {
               decisions that never make it into a manual. What if every team
               could draw on that judgment?
             </p>
-            {interactive && (
-              <Modes
-                label="Explore ways of working"
-                items={methods}
-                value={method}
-                change={setMethod}
-              />
-            )}
-            <p role="status">{methods[method]!.copy}</p>
           </div>
           {print(1)}
         </section>
@@ -213,20 +179,13 @@ export default function OperatingFlow() {
             </h2>
             <h3>See the consequences before you decide.</h3>
             <p>
-              Forecast demand. Match work to the skills of people and AI agents.
-              See how a change in one team affects service and margin across the
-              business.
+              Forecast demand across teams. Test a new staffing plan, give
+              people an assistant in the moment and turn mistakes into practice
+              for the next assignment.
             </p>
-            {interactive && (
-              <Modes
-                label="Explore Pulse"
-                items={pulseViews}
-                value={lens}
-                change={setLens}
-              />
-            )}
-            <p role="status" className={s.insight}>
-              <span key={lens}>{pulseViews[lens]!.copy}</span>
+            <p className={s.insight} role="note">
+              See where human judgment matters and where agents can take the
+              lead.
             </p>
             <Link className={s.link} href={productPaths.pulse}>
               Explore Ekarvo Pulse <ArrowUpRight size={17} />
@@ -243,137 +202,21 @@ export default function OperatingFlow() {
             </h2>
             <h3>Let one expert teach an entire enterprise.</h3>
             <p>
-              Give teams of AI agents the skills to act across calls, documents
-              and software. Set the rules for when a person takes over.
+              Show Drive how an expert works. Agents can then read documents,
+              operate software, coordinate field teams and bring exceptions back
+              to the right person.
             </p>
-            {interactive && (
-              <Modes
-                label="Explore Drive"
-                items={driveViews}
-                value={step}
-                change={setStep}
-              />
-            )}
-            <p role="status" className={s.insight}>
-              <span key={step}>{driveViews[step]!.copy}</span>
+            <p className={s.insight} role="note">
+              Drive verifies the result. Pulse uses it to improve the next plan.
             </p>
             <Link className={s.link} href={productPaths.drive}>
               Explore Ekarvo Drive <ArrowUpRight size={17} />
             </Link>
+            <Link href="/landing/products" className={s.link}>
+              See Pulse + Drive together <ArrowUpRight size={17} />
+            </Link>
           </div>
           {print(3)}
-        </section>
-        <section id="evidence" className={s.together}>
-          <div>
-            <p className={s.label}>Pulse + Drive</p>
-            <h2>What did it take to deliver?</h2>
-            <p>
-              Use Pulse to plan or Drive to execute. Connect them to measure the
-              cost of each verified outcome and put that knowledge into the next
-              plan.
-            </p>
-            <div className={s.sample}>
-              <strong>Cost of 1,200 cases</strong>
-              <p role="status">
-                <b>${(proof ? plan.verified : plan.submitted).toFixed(2)}</b>{" "}
-                per {proof ? "verified" : "submitted"} case
-                <br />
-                {money(plan.cost)} divided by{" "}
-                {proof ? "1,140 verified results" : "1,200 submissions"}.{" "}
-                {pending} still need proof.
-              </p>
-              {interactive && (
-                <button
-                  className={s.switch}
-                  aria-pressed={proof}
-                  onClick={() => setProof(!proof)}
-                >
-                  <span />
-                  Require evidence
-                </button>
-              )}
-              <details
-                className={s.allocation}
-                onToggle={({ currentTarget }) => {
-                  // Keep the expanded controls above the sticky chapter rail.
-                  if (currentTarget.open)
-                    currentTarget.scrollIntoView({ block: "nearest" });
-                  else if (currentTarget.contains(document.activeElement))
-                    currentTarget.closest("section")?.scrollIntoView();
-                }}
-              >
-                <summary>
-                  {interactive ? "Change the workforce mix" : "Workforce mix"}
-                </summary>
-                {interactive && (
-                  <input
-                    aria-label="Autonomous cases"
-                    style={{
-                      backgroundImage: `linear-gradient(to right, #ffd295 ${(100 * agents) / eligible}%, #5a746a ${(100 * agents) / eligible}%)`,
-                    }}
-                    aria-describedby="allocation"
-                    type="range"
-                    min={0}
-                    max={eligible}
-                    step={60}
-                    value={agents}
-                    onChange={(event) =>
-                      setAgents(event.currentTarget.valueAsNumber)
-                    }
-                  />
-                )}
-                <p id="allocation" aria-live="polite">
-                  <span className={s.mix}>
-                    <b>{specialist} human-led</b>
-                    <span>{plan.assisted} assisted</span>
-                    <strong>{agents} autonomous</strong>
-                  </span>
-                  {money(plan.cost)} estimated delivery cost
-                </p>
-                <details
-                  onToggle={({ currentTarget }) => {
-                    if (currentTarget.open)
-                      currentTarget.scrollIntoView({ block: "nearest" });
-                  }}
-                >
-                  <summary>Planning assumptions</summary>
-                  <p>
-                    300 cases need a specialist. At most {eligible} qualify for
-                    autonomous work. Unit costs are {money(rates.human)} for
-                    human-led, {money(rates.assisted)} for AI-assisted and{" "}
-                    {money(rates.autonomous)} for autonomous work, including
-                    oversight. These are illustrative rates.
-                  </p>
-                </details>
-              </details>
-            </div>
-            <Link className={s.link} href="/landing/products">
-              See how they work together <ArrowUpRight size={17} />
-            </Link>
-          </div>
-          {print(4)}
-        </section>
-        <section id="vision" className={s.close}>
-          <div>
-            <p className={s.label}>The autonomous execution company</p>
-            <h2>
-              The enterprise that
-              <br />
-              learns as it works.
-            </h2>
-            <p>
-              People define the outcome. Agents carry the work across systems.
-              Every team can build on what others have proven, with the freedom
-              to choose its tools and set its own rules.
-            </p>
-            <Link href="/landing/contact" className={s.choice}>
-              Request a private demo <ArrowUpRight size={17} />
-            </Link>
-            <Link className={s.link} href="/landing/company">
-              Our story <ArrowUpRight size={17} />
-            </Link>
-          </div>
-          {print(5)}
         </section>
       </div>
       <nav className={s.rail} aria-label="Story chapters">

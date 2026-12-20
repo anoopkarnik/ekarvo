@@ -50,6 +50,7 @@ export function mountField(
     last = 0,
     elapsed = 0,
     phase = 0,
+    renderedPhase = 0,
     selected = -1;
   let x = 0,
     y = 0,
@@ -111,13 +112,23 @@ export function mountField(
     x += (tx - x) * ease;
     y += (ty - y) * ease;
     for (let i = 0; i < story.length; i++)
-      story[i] = story[i]! + (target[i]! - story[i]!) * ease;
+      story[i] =
+        story[i]! +
+        (target[i]! - story[i]!) * (paused ? 1 : 1 - Math.exp(-delta * 0.0036));
     const small = canvas.clientWidth <= 800;
     const columns = small ? 96 : 160;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(location("size"), canvas.width, canvas.height);
     gl.uniform2f(location("pointer"), x, y);
-    gl.uniform1f(location("phase"), paused ? selected : phase);
+    // A wheel flick or a chapter link can cross an entire viewport in one frame.
+    // Ease the same strands through intermediate poses without delaying the text.
+    renderedPhase = paused
+      ? selected
+      : !painted
+        ? phase
+        : renderedPhase +
+          (phase - renderedPhase) * (1 - Math.exp(-delta * 0.014));
+    gl.uniform1f(location("phase"), renderedPhase);
     gl.uniform1f(location("clockTime"), elapsed);
     gl.uniform1f(
       location("intro"),

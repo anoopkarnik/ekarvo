@@ -1,14 +1,6 @@
 import { createSeoMetadata } from "@/lib/seo";
-import {
-  EditorialClose,
-  EditorialPage,
-} from "@/components/landing/ekarvo/editorial/Editorial";
-import {
-  DriveJourneyHero,
-  DriveKnowledgeFlow,
-} from "@/components/landing/ekarvo/drive-page/DriveJourney";
-import { DriveExecutionJourney } from "@/components/landing/ekarvo/drive-page/DriveExecutionJourney";
-import "@/components/landing/ekarvo/drive-page/drive-journey.css";
+import { EditorialPage } from "@/components/landing/ekarvo/editorial/Editorial";
+import { DriveStory } from "@/components/landing/ekarvo/studio/StudioStories";
 
 export const metadata = createSeoMetadata({
   title: "Ekarvo Drive",
@@ -20,12 +12,7 @@ export const metadata = createSeoMetadata({
 export default function DrivePage() {
   return (
     <EditorialPage active="Products">
-      <div className="dr-page">
-        <DriveJourneyHero />
-        <DriveKnowledgeFlow />
-        <DriveExecutionJourney />
-        <EditorialClose title="Put your enterprise expertise to work." product="drive" />
-      </div>
+      <DriveStory />
     </EditorialPage>
   );
 }

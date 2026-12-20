@@ -1,15 +1,12 @@
 import { createSeoMetadata } from "@/lib/seo";
-import {
-  EditorialClose,
-  EditorialPage,
-} from "@/components/landing/ekarvo/editorial/Editorial";
+import { EditorialPage } from "@/components/landing/ekarvo/editorial/Editorial";
 import { PulsePageClient } from "@/components/landing/ekarvo/pulse-page/PulsePageClient";
 import "@/components/landing/ekarvo/pulse-page/pulse-editorial.css";
 
 export const metadata = createSeoMetadata({
   title: "Ekarvo Pulse",
   description:
-    "Run the operation with the whole picture. Connect forecast demand, qualified workforce capacity, service commitments and commercial economics.",
+    "Manage people, AI assistants and autonomous agents together. Forecast demand, guide live calls and turn quality reviews into personalized training.",
   pathname: "/landing/products/operations-os",
 });
 
@@ -17,10 +14,6 @@ export default function PulsePage() {
   return (
     <EditorialPage active="Products">
       <PulsePageClient />
-      <EditorialClose
-        title="Bring your next operating decision."
-        product="pulse"
-      />
     </EditorialPage>
   );
 }

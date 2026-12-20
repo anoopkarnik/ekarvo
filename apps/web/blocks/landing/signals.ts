@@ -22,21 +22,9 @@ export function planFor(agents: number) {
 
 export const money = (cost: number) => "$" + cost.toLocaleString("en-US");
 export const methods = [
-  {
-    name: "People",
-    title: "Human judgment",
-    copy: "A specialist resolves an exception. Their demonstration and the written procedure give the next team a starting point.",
-  },
-  {
-    name: "AI assistance",
-    title: "Assisted work",
-    copy: "An operator takes a call in another language. Live translation, accent adaptation and clearer audio help both sides understand the decision.",
-  },
-  {
-    name: "Agent teams",
-    title: "Autonomous work",
-    copy: "One agent reads a claim and its photos. Another checks the policy in a browser. A specialist takes over if the evidence conflicts.",
-  },
+  { title: "People" },
+  { title: "AI assistants" },
+  { title: "Autonomous agents" },
 ];
 export const pulseViews = [
   {

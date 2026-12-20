@@ -263,7 +263,7 @@ test("forced graphics failure leaves complete static story and source artwork", 
   await expect(field.locator("svg").first()).toBeInViewport();
   await expect(page.getByRole("button", { name: /^(Pause|Resume) motion$/ })).toHaveCount(0);
   await expect(page.locator("#opening h1")).toBeVisible();
-  for (const id of ["fragments", "pulse", "drive", "evidence", "vision"]) {
+  for (const id of ["fragments", "pulse", "drive"]) {
     await expect(page.locator(`#${id} h2`)).toBeVisible();
   }
   await page.goto("/landing/products/operations-os");
@@ -271,7 +271,7 @@ test("forced graphics failure leaves complete static story and source artwork", 
     page.locator('main [role="img"], main img[src*="/images/public-products/"]').first(),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Run the operation with the whole picture." }),
+    page.getByRole("heading", { name: "Ask Pulse. Watch it work." }),
   ).toBeVisible();
 });
 

@@ -1,0 +1,175 @@
+.paper,
+.coach {
+  color: #effdf5;
+  background: #071d1b;
+  overflow: hidden;
+  position: relative;
+}
+.split {
+  width: min(89%, 1530px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  align-items: center;
+  padding: clamp(72px, 9vw, 155px) 0;
+}
+.split > div {
+  min-width: 0;
+}
+.split h2 {
+  font-weight: 460;
+  font-size: clamp(54px, 6.25vw, 108px);
+  letter-spacing: -0.073em;
+  line-height: 1.01;
+  margin: 28px 0;
+  text-wrap: balance;
+  color: inherit;
+}
+.split h2 {
+  font-size: clamp(43px, 4.7vw, 81px);
+}
+.split p {
+  font-size: clamp(17px, 1.35vw, 23px);
+  line-height: 1.5;
+  max-width: 45ch;
+  color: inherit;
+  opacity: 0.84;
+}
+.split .kicker {
+  font:
+    550 12px/1.35 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 1;
+  color: #a2f5d4;
+}
+.split a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 34px;
+  border-bottom: 1px solid currentColor;
+  padding: 9px 0;
+  color: inherit;
+  font-size: 16px;
+}
+.sound blockquote,
+.lesson strong {
+  display: block;
+  font-size: clamp(25px, 2.15vw, 42px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-weight: 480;
+  margin: 16px 0;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.split button {
+  cursor: pointer;
+  font-size: 14px;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.controls {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.paper {
+  background: #f2f1e7;
+  color: #102e28;
+}
+.paper .kicker {
+  color: #26574d;
+}
+.sound {
+  padding: 10%;
+  background: #dfe8da;
+  border-radius: 4px;
+}
+.sound blockquote {
+  margin: 32px 0;
+}
+.controls button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid;
+  border-radius: 30px;
+  padding: 12px 18px;
+  color: inherit;
+}
+.controls button:hover,
+.controls button[aria-pressed="true"] {
+  background: #0f6758;
+  color: #fff;
+}
+.split small {
+  display: block;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.lesson > button {
+  text-align: left;
+  padding: 7%;
+  width: 100%;
+  color: #0b342d;
+  background: linear-gradient(125deg, #a1efcf, #fff3ca);
+  border-radius: 5px;
+  margin-bottom: 24px;
+  box-shadow:
+    0 -8px 0 -3px #668777,
+    0 -16px 0 -7px #395b50;
+}
+.lesson > button:hover {
+  background: #cbffe4;
+}
+.lesson .kicker {
+  color: #124032;
+}
+.lesson p {
+  font-size: 16px;
+  margin: 16px 0;
+  min-height: 3em;
+}
+.split :is(a, button, input):focus-visible {
+  outline: 3px solid #399e87;
+  outline-offset: 3px;
+}
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: 1fr;
+    padding: 58px 0;
+    gap: 46px;
+    width: min(89%, 620px);
+  }
+  .split h2 {
+    font-size: clamp(38px, 9vw, 58px);
+  }
+  .split a {
+    margin-top: 18px;
+  }
+  .sound {
+    padding: 8%;
+  }
+}
+.track {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 42px;
+  margin-bottom: 24px;
+}
+.track i {
+  background: #0b6756;
+  flex: 1;
+  transition: opacity 0.18s;
+}

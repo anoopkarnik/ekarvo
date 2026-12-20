@@ -240,7 +240,7 @@ describe("Products overview route", () => {
   it("places both products and the private demo action in the opening composition", () => {
     render(<ProductsPage />);
     const main = within(screen.getByRole("main"));
-    expect(main.getByRole("heading", { level: 1 })).toHaveTextContent("Scale delivery, not just headcount.");
+    expect(main.getByRole("heading", { level: 1 })).toHaveTextContent("Work that learns.");
     expect(main.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute("href", "/landing/products/operations-os");
     expect(main.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
     expect(main.getAllByRole("link", { name: "Request a private demo" })[0]).toHaveAttribute("href", "/landing/contact");
@@ -252,15 +252,12 @@ describe("Products overview route", () => {
 
   it("connects the capacity plan to policy and the approval hold", () => {
     render(<ProductsPage />);
-    const constraint = screen.getByRole("button", { name: /^See the constraint/ });
-    fireEvent.keyDown(constraint, { key: "ArrowRight" });
-    expect(screen.getByRole("button", { name: /^Build the plan/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("img", { name: "1,120 of 1,200 requests planned" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /^Verify the work/ }));
-    expect(screen.getByText("Security review required")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "APIs" }));
-    expect(screen.getByText("Policy service · SR-4082")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Review assumptions" }));
-    expect(screen.getByText("Before you approve")).toBeVisible();
+    fireEvent.click(screen.getByRole("button",{name:"Reassign"}));
+    expect(screen.getByText("120")).toBeVisible();
+    fireEvent.click(screen.getByRole("button",{name:"Verify"}));
+    expect(screen.getByText("78")).toBeVisible();
+    fireEvent.click(screen.getByRole("button",{name:"Learn"}));
+    expect(screen.getByText("1,198")).toBeVisible();
+    expect(screen.getByRole("link",{name:"Generate a coaching video"})).toHaveAttribute("href","/landing/products/operations-os#studio");
   });
 });

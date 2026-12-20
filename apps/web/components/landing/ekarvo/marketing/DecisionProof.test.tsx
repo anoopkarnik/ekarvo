@@ -63,18 +63,20 @@ describe("Pulse product flow", () => {
   it("renders the public Pulse exhibit and independently compares three decisions", () => {
     render(<PulsePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Run the operation with the whole picture.",
+      "Ask Pulse. Watch it work.",
     );
     expect(
       screen.getByRole("navigation", { name: "Main navigation" }),
     ).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();
     expect(
-      screen.getByRole("img", { name: /Friday demand is 1,200 items/ }),
+      screen.getByRole("img", { name: /1000 regular capacity/ }),
     ).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Explore a decision" }),
-    ).toHaveAttribute("href", "#workflow-example");
+    expect(screen.getByRole("textbox",{name:"Ask Pulse"})).toBeVisible();
+    fireEvent.click(screen.getByRole("button",{name:/Flip card/}));
+    expect(screen.getByText(/^Approval gives permission/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button",{name:"Check the schedule"}));
+    expect(screen.getByText(/Correct. Match/)).toBeVisible();
     expect(
       screen
         .getAllByRole("link", { name: "Request a private demo" })
@@ -84,20 +86,9 @@ describe("Pulse product flow", () => {
             "/landing/contact?product=operations-os",
         ),
     ).toBe(true);
-    for (const tab of [
-      "Plan",
-      "Deliver",
-      "Perform",
-      "Assure",
-      "Develop",
-      "Economics",
-      "Transform",
-    ]) {
-      expect(screen.getByRole("tab", { name: tab })).toBeVisible();
-    }
     expect(screen.getByText("200 items uncovered")).toBeVisible();
     fireEvent.click(
-      screen.getByRole("button", { name: "Preview reallocation" }),
+      screen.getByRole("radio", { name: /Reallocate qualified staff/ }),
     );
     expect(screen.getByText("80 items uncovered")).toBeVisible();
     expect(
@@ -108,7 +99,7 @@ describe("Pulse product flow", () => {
     );
     expect(screen.getByText("Coverage pending approval")).toBeVisible();
     expect(
-      screen.getByRole("img", { name: /Friday demand.*covers 1,200 items/ }),
+      screen.getByRole("img", { name: /120 reassigned and 80 covered by rules/ }),
     ).toBeVisible();
     expect(metadata.title).toMatch(/^Ekarvo Pulse/);
     expect(metadata.alternates?.canonical).toContain(

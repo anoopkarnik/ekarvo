@@ -42,38 +42,44 @@ test("Required asset failures follow the configured origin on another port", asy
 
 test("Products follows one operating decision across Pulse, Drive and the recorded conversation", async ({ page }) => {
   await page.goto("/landing/products");
-  const hero = page.locator("section[aria-labelledby=products-hero-title]");
+  const hero = page.locator("main");
   await expect(hero.getByRole("link", { name: "Explore Ekarvo Pulse" })).toHaveAttribute("href", "/landing/products/operations-os");
   await expect(hero.getByRole("link", { name: "Explore Ekarvo Drive" })).toHaveAttribute("href", "/landing/products/autonomous-execution");
-  await expect(hero.getByRole("img", { name: "1,000 of 1,200 requests planned" })).toBeVisible();
-  await hero.getByRole("button", { name: /Build the plan/ }).press("Enter");
-  await expect(hero.getByRole("img", { name: "1,120 of 1,200 requests planned" })).toBeVisible();
-  await hero.getByRole("button", { name: /Build the plan/ }).press("ArrowRight");
-  await expect(hero.getByRole("img", { name: "1,200 of 1,200 requests planned" })).toBeVisible();
-  await expect(hero.getByText("Security review required")).toBeVisible();
-
-  const convo = page.getByRole("region", { name: "Conversational intelligence planning workspace" });
-  await expect(convo.locator("p").filter({ hasText: /another two hundred requests/ })).toBeVisible();
-  await convo.getByRole("button", { name: "Play conversation" }).click();
-  await expect(convo.getByRole("button", { name: "Pause conversation" })).toBeVisible();
-  await convo.getByRole("button", { name: "Review assumptions" }).click();
-  await expect(convo.getByText("Before you approve")).toBeVisible();
-
-  const surfaces = page.getByRole("region", { name: "Follow the work." });
-  await surfaces.getByRole("button", { name: "Human assistance" }).click();
-  await expect(surfaces.getByText("Approval queue · SR-4082")).toBeVisible();
-  await expect(surfaces.getByRole("status")).toHaveText("Awaiting approval");
+  await hero.getByRole("button",{name:"Learn"}).click();
+  await expect(hero.getByText("1,198")).toBeVisible();
+  await hero.getByRole("button",{name:"Forecast"}).click();
+  await hero.getByRole("link",{name:"Hear the planning conversation"}).click();
+  await page.getByRole("button",{name:"Play conversation"}).click();
+  await expect(page.getByRole("button",{name:"Pause conversation"})).toBeVisible();
+  await page.getByRole("button",{name:"Skills",exact:true}).click();
+  await expect(page.getByText("120 more covered")).toBeVisible();
+  await page.getByRole("button",{name:"Quality",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"One missed check",exact:true})).toBeVisible();
 });
 
-test("Products keeps hero copy, product links and conversation transcript readable without JavaScript at mobile width", async ({ browser, baseURL }) => {
+test("Pulse renders a narrated lesson that plays and downloads",async({page})=>{
+  await page.goto("/landing/products/operations-os#studio");
+  await page.getByRole("button",{name:"Generate video"}).click();
+  await expect(page.getByText(/Rendering scene 1/)).toBeVisible({timeout:12000});
+  const save=page.getByRole("link",{name:"Save video"});
+  await expect(save).toBeVisible({timeout:35000});
+  const video=page.locator("#studio video");
+  await video.evaluate((el:HTMLVideoElement)=>el.play());
+  await expect.poll(()=>video.evaluate((el:HTMLVideoElement)=>el.currentTime)).toBeGreaterThan(.1);
+  const download=page.waitForEvent("download");
+  await save.click();
+  expect((await readFile((await (await download).path())!)).length).toBeGreaterThan(100000);
+});
+
+test("Products keeps hero copy, product links and handoff story readable without JavaScript at mobile width", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL });
   try {
     const page = await context.newPage();
     await page.goto("/landing/products");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Scale delivery/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Work that learns/);
     await expect(page.getByRole("link", { name: "Explore Ekarvo Pulse" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Explore Ekarvo Drive" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Ask your operation a question." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Who takes the next 200?" })).toBeVisible();
   } finally { await context.close(); }
 });
 
@@ -442,38 +448,49 @@ test("Pulse previews a capacity response and keeps the private demo scoped to Pu
   await page.getByRole("button", { name: "Use six hours of overtime" }).click();
   await expect(page.getByText("60 units still uncovered", { exact: true })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: "Request a private demo" }).first()).toHaveAttribute("href", "/landing/contact?product=operations-os");
-  await page.getByRole("button", { name: "Preview reallocation" }).click();
+  await page.getByRole("radio", { name: /Reallocate qualified staff/ }).click();
   await expect(page.getByRole("radio", { name: /Reallocate qualified staff/ })).toBeChecked();
   await expect(page.getByText("80 items uncovered", { exact: true })).toBeVisible();
   await page.getByRole("radio", { name: /Combine people and rules/ }).check();
   await expect(page.getByText("Coverage pending approval", { exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Friday demand.*covers 1,200 items/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /120 reassigned and 80 covered by rules/ })).toBeVisible();
 
 });
 
 test("Drive traces a service change through authority and destination verification", async ({ page }) => {
   await page.goto("/landing/products/autonomous-execution");
-  const environments = page.getByRole("tablist", { name: "Execution environments" });
-  await environments.getByRole("tab", { name: "Applications" }).press("ArrowRight");
-  await expect(environments.getByRole("tab", { name: "APIs" })).toBeFocused();
-  await page.getByRole("button", { name: "Inspect response" }).click();
-  await expect(page.getByText("Active record confirmed")).toBeVisible();
-
+  await page.getByRole("button",{name:"Apply policy"}).click();
+  await expect(page.getByText("Owner sign-off required")).toBeVisible();
+  await page.getByRole("button",{name:"Field service"}).click();
+  await expect(page.getByText("Check the signed completion report")).toBeVisible();
   const verification = page.locator("#verify");
   await expect(verification.getByText("1 of 3 requirements verified.")).toBeVisible();
-  await verification.getByRole("button", { name: "Record example approval" }).click();
+  await verification.getByRole("button", { name: "Approve change" }).click();
   await verification.getByRole("button", { name: "Check missing receipt" }).click();
   await expect(verification.getByText("Destination receipt missing")).toBeVisible();
   await expect(verification.getByText(/Outcome accepted/)).toHaveCount(0);
   await verification.getByRole("button", { name: "Check matching receipt" }).click();
-  await expect(verification.getByText("3 of 3 requirements verified.")).toBeVisible();
+  await expect(verification.getByText("Outcome accepted")).toBeVisible();
 
-  const capabilities = page.locator("#capabilities");
-  await capabilities.getByRole("button", { name: "Free-text response" }).press("Enter");
-  await expect(capabilities.getByText("AI-assisted preparation", { exact: true })).toBeVisible();
-  await capabilities.getByRole("button", { name: "Policy exception" }).click();
-  await expect(capabilities.getByText("Human judgment", { exact: true })).toBeVisible();
-  await expect(capabilities.getByRole("link", { name: "Run the report simulation" })).toHaveAttribute("href", "/landing/demo#execution");
+  await expect(page.getByText(/Pulse can now plan coverage/)).toBeVisible();
+});
+
+test("Pulse connects questions, calls and coaching",async({page})=>{
+  await page.goto("/landing/products/operations-os");
+  const prompt=page.getByRole("textbox",{name:"Ask Pulse"});
+  await prompt.fill("What is the forecast?");
+  await prompt.press("Enter");
+  await expect(page.locator("#tour [data-playing]").getByText(/Friday is where we fall behind/)).toBeVisible();
+  await prompt.fill("open training");
+  await prompt.press("Enter");
+  await expect(page.locator("#training")).toBeInViewport();
+  await page.getByRole("button",{name:/Flip card/}).click();
+  await page.getByRole("button",{name:"Check the schedule"}).click();
+  await expect(page.getByText(/Correct. Match/)).toBeVisible();
+  for(const name of ["Original","Masking on"]){
+    await page.getByRole("button",{name,exact:true}).click();
+    await expect.poll(()=>page.locator("#voice audio").evaluate((el:HTMLAudioElement)=>el.currentTime)).toBeGreaterThan(0);
+  }
 });
 
 test("Trust explains the authorized boundary and retains recovery links", async ({ page }) => {

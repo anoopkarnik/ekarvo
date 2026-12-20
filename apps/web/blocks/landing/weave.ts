@@ -47,14 +47,14 @@ vec3 trace(float u,float v,float b,float t){
  vec3 p=phase<1.?horizon(u,v,t,b):vec3(0.);
  if(phase<=.05)return p;
 
- // Work is separated across three routes. The selected route rises into focus.
- float selectWeight=bell((story.x-group)*2.2);
- float cut=.045+u*.26+.325*group;
- float fold=sin(u*5.+group*1.7+t*.42+lane*2.);
- float dy=fold*.058+(lane-.5)*.125+.021*sin(a*2.);
- vec3 paths=vec3(cut,mobile?.151+.7*dy:.731+dy,.25+.38*selectWeight+.32*cos(a+v*8.));
+ // Three adjoining strands share their endpoints.
+
+ float cut=.045+(u+group)*.30333;
+
+ float dy=sin(cut*12.+t*.42)*.055+sin(u*3.14159)*((lane-.5)*.14+.021*sin(a*2.));
+ vec3 paths=vec3(cut,mobile?.151+.7*dy:.731+dy,.62+.32*cos(cut*12.+t*0.42));
  p=mix(p,paths,beat(0.));
- if(!mobile&&phase<1.)p.y-=.31*pow(abs(sin(phase*tau*.5)),2.);
+ if(!mobile&&phase<1.)p.y-=.085*pow(abs(sin(phase*tau*.5)),2.);
 
 
  // Pulse. The enterprise resolves into one luminous, corrugated sphere.
@@ -156,12 +156,12 @@ void main(){
  exposure=1.;
  if(mobile&&phase>1.&&phase<5.){
    float progress=fract(phase);
-   exposure-=.81*bell((progress-.255)*8.);
-   if(phase<4.)p.y+=.46*smoothstep(.12,.49,progress)*(1.-smoothstep(.49,1.,progress));
+   exposure-=.18*bell((progress-.255)*8.);
+   if(phase<4.)p.y+=.05*smoothstep(.12,.49,progress)*(1.-smoothstep(.49,1.,progress));
  }
  float distanceToLight=length((p.xy-.5-pointer*.5)*vec2(1.,.72));
  focus=bell(distanceToLight*5.);
- float scatter=(1.-intro)*.36+.067*ripple*ripple;
+ float scatter=(1.-intro)*.36+.019*ripple*ripple;
  p.y+=scatter*sin(b*1.5+u*4.)+.017*(p.z-.5)*pointer.y*(1.-ledger);
  p.x+=(p.z-.5)*.024*pointer.x*(1.-ledger);
  if(particles&&!shuttle){
@@ -181,8 +181,7 @@ void main(){
  metal=mix(metal,smoothstep(.78,.81,v),beat(4.));
  glow=pow(max(0.,cos(u*12.-t*1.7+v*4.)),12.);
  grain=seed;
- float weight=bell((floor(b/4.)-story.x)*2.2);
- exposure*=mix(1.,.25+weight*.83,beat(0.)-beat(1.));
+
  float globe=pulse*(1.-smoothstep(0.,1.,story.y));
  float orbit=step(10.,b);
  float flare=globe*orbit*bell(sin(u*tau-clockTime*.82+b)*14.);
