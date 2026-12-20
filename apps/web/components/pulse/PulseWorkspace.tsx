@@ -18,6 +18,7 @@ import {
   reportingDayOffset,
 } from "@/lib/pulse/workspace-features";
 import { useLocale } from "next-intl";
+import { PulseConsole } from "./PulseConsole";
 import { usePulseWorkspace } from "./usePulseWorkspace";
 import Link from "next/link";
 import { CalendarDays, Sparkles } from "lucide-react";
@@ -258,6 +259,39 @@ export default function PulseWorkspace() {
         </div>
       ) : workspace && account && org ? (
         <div className="mx-auto min-w-0 max-w-[1600px] px-4 pt-5 md:px-8">
+          <PulseConsole
+            key={JSON.stringify([
+              data.userId,
+              org.id,
+              org.demoScene,
+              account.id,
+              account.role,
+              account.teamIds,
+              operatingDate,
+              from,
+              through,
+            ])}
+            role={account.role}
+            scope={{
+              organizationId: org.id,
+              accountId: account.id,
+              operatingDate,
+              from,
+              through,
+            }}
+            account={account.name}
+            timezone={org.timezone}
+            go={(page) =>
+              navigate({
+                page,
+                account: account.id,
+                suite: null,
+                workflow: null,
+                step: null,
+                queue: null,
+              })
+            }
+          />
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#dbe7e0] bg-[#edf4ee] px-4 py-3 text-[#264b43]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <CalendarDays className="size-4" aria-hidden="true" />

@@ -1193,7 +1193,7 @@ async function draftLessons(ctx: Context, input: Input) {
         author: ctx.actor,
         sources: sources.map(({ id }) => id).join(","),
         lesson: `Review the recorded finding “${defect}”. Locate the corresponding check in ${rubric} and explain how it applies before releasing work.`,
-        jobAid: `At the ${queueName} review step, open ${rubric}, perform the check related to “${defect}” and record the supporting evidence.`,
+        jobAid: `For ${queueName}, open ${rubric}, perform the check related to “${defect}” and record the supporting evidence.`,
         question: `What evidence would show that the ${rubric} check for “${defect}” was completed on the next item?`,
       },
     });
@@ -1285,10 +1285,10 @@ async function importCandidates(ctx: Context, input: Input) {
   return ids[0]!;
 }
 
-async function assignment(
+export async function assignment(
   ctx: Context,
   input: Input,
-  entry: PulseFrontlineEntry,
+  entry: Pick<PulseFrontlineEntry, "id" | "teamId" | "workTypeId">,
 ) {
   const worker = await validWorker(
     ctx,
@@ -1508,7 +1508,7 @@ async function writeShiftEvidence(
   );
 }
 
-async function changeEntry(ctx: Context, input: Input) {
+export async function changeEntry(ctx: Context, input: Input) {
   const entry = await findEntry(ctx, required(input.entryId, "Record"));
   if (input.revision !== entry.revision)
     conflict("This record changed. Refresh and retry.");
