@@ -1,0 +1,62 @@
+[
+  {
+    "speaker": "Jordan",
+    "text": "Pulse, open next week\u2019s forecast. Can we take another two hundred requests?",
+    "screen": 0,
+    "time": 0.0
+  },
+  {
+    "speaker": "Pulse",
+    "text": "That brings us to twelve hundred. We can cover a thousand right now. Friday is where we fall behind.",
+    "screen": 0,
+    "time": 4.901
+  },
+  {
+    "speaker": "Jordan",
+    "text": "Who\u2019s got time to help?",
+    "screen": 1,
+    "time": 11.046
+  },
+  {
+    "speaker": "Pulse",
+    "text": "Maya and Leo are both qualified. They have twelve hours each to spare. That covers another hundred and twenty.",
+    "screen": 1,
+    "time": 12.577
+  },
+  {
+    "speaker": "Jordan",
+    "text": "And the other eighty? Can the agents handle those?",
+    "screen": 2,
+    "time": 19.362
+  },
+  {
+    "speaker": "Pulse",
+    "text": "Yes. All eighty match the routing rules. I\u2019ve put them in the plan for your approval.",
+    "screen": 2,
+    "time": 22.493
+  },
+  {
+    "speaker": "Jordan",
+    "text": "Before I sign off, show me the last quality review.",
+    "screen": 3,
+    "time": 27.23
+  },
+  {
+    "speaker": "Pulse",
+    "text": "Maya confirmed a change before it went live. I\u2019d focus her next lesson on that final check.",
+    "screen": 3,
+    "time": 30.489
+  },
+  {
+    "speaker": "Jordan",
+    "text": "Make her a short video. Use the actual procedure.",
+    "screen": 4,
+    "time": 36.25
+  },
+  {
+    "speaker": "Pulse",
+    "text": "I\u2019ve pulled the approval rule and the publication check. Here\u2019s a three scene lesson, with a practice question at the end.",
+    "screen": 4,
+    "time": 39.722
+  }
+]
