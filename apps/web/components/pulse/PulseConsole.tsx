@@ -7,7 +7,6 @@ import {
   Mic,
   Orbit,
   Pause,
-  Play,
   Square,
   Volume2,
   X,
@@ -17,12 +16,12 @@ import type { AppRouter } from "@/trpc/routers/_app";
 import { useTRPCClient } from "@/trpc/client";
 import { pulseRolePages } from "@/lib/pulse/navigation";
 import type { PulseRole } from "@/lib/pulse/policy";
+import { LiveVoice } from "./LiveVoice";
 import { Practice } from "./Practice";
 import { Drive } from "./Drive";
 import { microphone, pcm16 } from "./pulse-audio";
 
 type Reply = inferRouterOutputs<AppRouter>["pulse"]["frontline"]["ask"];
-type Profile = "us" | "uk" | "low";
 type Panel = "ask" | "accent" | "drive" | "practice";
 type Props = {
   scope: {
@@ -67,11 +66,6 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
   const manager = role === "OPS_MANAGER" || role === "TEAM_LEAD";
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState("");
-  const [spokenSeconds, setSpokenSeconds] = useState<number>();
-  const [phrase, setPhrase] = useState("");
-  const [voice, setVoice] = useState<Profile>("us");
-  const [source, setSource] = useState("");
-  const [converted, setConverted] = useState("");
   const [history, setHistory] = useState<(Reply & { question: string })[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,8 +74,6 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
   const [turns, setTurns] = useState(0);
   const [resume, setResume] = useState(false);
   const [error, setError] = useState("");
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [sink, setSink] = useState("");
   const stopMic = useRef<((cancel?: boolean) => void) | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const outputContext = useRef<AudioContext | null>(null);
@@ -128,28 +120,14 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
     },
     [],
   );
-  useEffect(
-    () => () => {
-      if (source) URL.revokeObjectURL(source);
-    },
-    [source],
-  );
   const open = (next: Panel | null) => {
     reset();
-    if (next !== "accent") {
-      setSpokenSeconds(undefined);
-      setSource("");
-      setConverted("");
-      setPhrase("");
-      setSink("");
-    }
     setPanel(next);
   };
-  const play = async (url: string, output = "") => {
+  const play = async (url: string) => {
     stopAudio();
     const context = outputContext.current;
     if (
-      !output &&
       context?.state === "running" &&
       url.startsWith("data:audio/wav;base64,")
     ) {
@@ -184,7 +162,6 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
       }
     };
     try {
-      if (output) await player.setSinkId(output);
       if (audio.current !== player) return;
       await player.play();
       if (audio.current === player) setPlaying(true);
@@ -196,30 +173,14 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
         );
     }
   };
-  async function say(
-    text: string,
-    profile: "pulse" | Profile,
-    token: number,
-    autoPlay = false,
-    duration = spokenSeconds,
-  ) {
+  async function say(text: string, token: number) {
     setStatus("Preparing audio…");
     const res = await api.voice.mutate({
       ...scope,
-      request: {
-        kind: "say",
-        text: text.slice(0, 500),
-        profile,
-        spokenSeconds: profile === "pulse" ? undefined : duration,
-      },
+      request: { kind: "say", text: text.slice(0, 500), profile: "pulse" },
     });
-    if (epoch.current !== token || !("wav" in res)) return;
-    const url = "data:audio/wav;base64," + res.wav;
-    if (profile === "pulse") await play(url);
-    else {
-      setConverted(url);
-      if (autoPlay) await play(url, sink);
-    }
+    if (epoch.current === token && "wav" in res)
+      await play("data:audio/wav;base64," + res.wav);
   }
   async function run(task: (token: number) => Promise<void>) {
     const token = ++epoch.current;
@@ -274,12 +235,12 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
       (pulseRolePages[role] as readonly string[]).includes(result.page)
     )
       go(result.page);
-    if (spoken) await say(result.answer, "pulse", token);
+    if (spoken) await say(result.answer, token);
   }
   function ask(q: string) {
     void run((token) => answer(q, false, token));
   }
-  async function listen(accent: boolean, automatic = false) {
+  async function listen(automatic = false) {
     if (listening) {
       stopMic.current?.();
       return;
@@ -287,7 +248,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
     if (!automatic) preparePlayback();
     if (!automatic) reset();
     else stopAudio();
-    setPanel(accent ? "accent" : "ask");
+    setPanel("ask");
     setBusy(true);
     setStatus("Waiting for microphone…");
     const token = epoch.current;
@@ -304,12 +265,6 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
         if (epoch.current !== token) return;
         stopMic.current = null;
         setListening(false);
-        if (accent) {
-          setSpokenSeconds(undefined);
-          setSource(URL.createObjectURL(blob));
-          setConverted("");
-          setPhrase("");
-        }
         void run(async (current) => {
           setStatus("Transcribing…");
           const pcm = await pcm16(blob);
@@ -323,18 +278,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
             throw new Error(
               "No clear speech detected. Try speaking closer to the microphone.",
             );
-          if (accent) {
-            setSpokenSeconds(res.spokenSeconds);
-            setPhrase(res.transcript);
-            if (automatic)
-              await say(
-                res.transcript,
-                voice,
-                current,
-                true,
-                res.spokenSeconds,
-              );
-          } else await answer(res.transcript, true, current);
+          await answer(res.transcript, true, current);
         });
       }, fail);
       if (epoch.current !== token) {
@@ -344,16 +288,6 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
       stopMic.current = stop;
       setListening(true);
       setStatus("Listening · pause to finish");
-      if (accent && "setSinkId" in HTMLMediaElement.prototype) {
-        void navigator.mediaDevices
-          .enumerateDevices()
-          .then((list) =>
-            setDevices(
-              list.filter((d) => d.kind === "audiooutput" && d.deviceId),
-            ),
-          )
-          .catch(() => {});
-      }
     } catch {
       fail();
     }
@@ -366,7 +300,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
       return;
     }
     setTurns(turns - 1);
-    void listen(panel === "accent", true);
+    void listen(true);
     // Resume only at the end of a playback, using the current topic and profile.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume]);
@@ -379,7 +313,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
     // Cancel capture and speech even if the browser suspends timers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const handsFree = (accent: boolean) =>
+  const handsFree = () =>
     turns ? (
       <button className={chip + " bg-red-700"} onClick={reset}>
         {"End session · " + turns + " left"}
@@ -392,21 +326,21 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
           reset();
           preparePlayback();
           setTurns(4);
-          void listen(accent, true);
+          void listen(true);
         }}
       >
-        {accent ? "Auto-play next 4 phrases" : "Hands-free · 4 questions"}
+        {"Hands-free · 4 questions"}
       </button>
     );
-  const mic = (accent: boolean) => (
+  const mic = () => (
     <button
       type="button"
       disabled={(busy && !listening) || (!!turns && !listening)}
-      onClick={() => void listen(accent)}
+      onClick={() => void listen()}
       className={listening ? chip + " bg-red-700" : bright}
     >
       {listening ? <Square className="size-4" /> : <Mic className="size-4" />}
-      {listening ? "Stop" : accent ? "Record phrase" : "Talk"}
+      {listening ? "Stop" : "Talk"}
     </button>
   );
   const suggestions =
@@ -469,7 +403,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
             {"Drive"}
           </button>
         )}
-        {!panel && mic(false)}
+        {!panel && mic()}
         {panel && (
           <button
             aria-label="Close panel"
@@ -490,18 +424,14 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
                 ? scope.from + " – " + scope.through
                 : scope.operatingDate}
             </span>
-            {(panel === "ask" || panel === "accent") && (
+            {panel === "ask" && (
               <span>{"English · local voice · 18 sec per recording"}</span>
             )}
           </div>
-          {(panel === "ask" || panel === "accent") && (
+          {panel === "ask" && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#c5ded5]">
-              {handsFree(panel === "accent")}
-              <span>
-                {panel === "accent"
-                  ? "Auto-play skips transcript review and plays each revoiced phrase."
-                  : "Hands-free listens again after each spoken reply."}
-              </span>
+              {handsFree()}
+              <span>{"Hands-free listens again after each spoken reply."}</span>
             </div>
           )}
           {panel === "practice" && role === "OPERATOR" && (
@@ -559,7 +489,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
                     disabled={busy || !!turns}
                     onClick={() => {
                       preparePlayback();
-                      void run((token) => say(last.answer, "pulse", token));
+                      void run((token) => say(last.answer, token));
                     }}
                   >
                     <Volume2 className="size-4" />
@@ -601,7 +531,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
                     <ArrowUp className="size-4" />
                   </button>
                 </div>
-                {mic(false)}
+                {mic()}
               </form>
               <div className="flex flex-wrap gap-x-5 gap-y-2 pb-1 text-sm text-[#c5ded5]">
                 {suggestions.map((s) => (
@@ -617,151 +547,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
               </div>
             </div>
           )}
-          {panel === "accent" && (
-            <div className="grid gap-5 py-4 md:grid-cols-2">
-              <div className="space-y-3">
-                <h3 className="text-lg font-medium">
-                  {"Speak in your own words"}
-                </h3>
-                <p className="text-sm text-[#c5ded5]">
-                  {
-                    "Record a phrase and check the transcript. A synthetic voice reads the words you approve. Your original voice is replaced."
-                  }
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {mic(true)}
-                  {source && (
-                    <button
-                      className={chip}
-                      disabled={busy || !!turns}
-                      onClick={() => void play(source)}
-                    >
-                      <Play className="size-4" />
-                      {"Original"}
-                    </button>
-                  )}
-                </div>
-                <textarea
-                  aria-label="Review phrase"
-                  disabled={busy || !!turns}
-                  rows={3}
-                  maxLength={500}
-                  placeholder="Record or type a phrase…"
-                  className="w-full rounded-xl bg-white p-3 text-sm text-[#103530]"
-                  value={phrase}
-                  onChange={(e) => {
-                    stopAudio();
-                    setSpokenSeconds(undefined);
-                    setPhrase(e.target.value);
-                    setConverted("");
-                  }}
-                />
-              </div>
-              <div className="space-y-4 rounded-xl bg-black/15 p-4 text-sm">
-                <label className="block">
-                  {"Voice profile"}
-                  <select
-                    disabled={busy || !!turns}
-                    className="mt-2 block w-full rounded-lg bg-[#264b43] p-2"
-                    value={voice}
-                    onChange={(e) => {
-                      stopAudio();
-                      setVoice(e.target.value as Profile);
-                      setConverted("");
-                    }}
-                  >
-                    <option value="us">{"American English · warm"}</option>
-                    <option value="low">{"American English · low"}</option>
-                    <option value="uk">{"British English · bright"}</option>
-                  </select>
-                </label>
-                <button
-                  className={bright}
-                  disabled={busy || !!turns || !phrase.trim()}
-                  onClick={() => void run((token) => say(phrase, voice, token))}
-                >
-                  {"Generate voice"}
-                </button>
-                <button
-                  className={chip + " ml-2"}
-                  disabled={busy || !!turns}
-                  onClick={() => {
-                    preparePlayback();
-                    void run(async (token) => {
-                      const sample = await api.voice.mutate({
-                        ...scope,
-                        request: {
-                          kind: "say",
-                          text: "Thanks for waiting. I've just checked your request, and everything looks good.",
-                          profile: voice,
-                        },
-                      });
-                      if (token === epoch.current && "wav" in sample)
-                        await play("data:audio/wav;base64," + sample.wav);
-                    });
-                  }}
-                >
-                  <Volume2 className="size-4" />
-                  {"Hear sample"}
-                </button>
-                {converted && (
-                  <>
-                    {!!devices.length && (
-                      <label className="block">
-                        {"Playback destination"}
-                        <select
-                          className="mt-2 block w-full rounded-lg bg-[#264b43] p-2"
-                          disabled={!!turns}
-                          value={sink}
-                          onChange={(e) => {
-                            stopAudio();
-                            setSink(e.target.value);
-                          }}
-                        >
-                          <option value="">{"Default speakers"}</option>
-                          {devices.map((d) => (
-                            <option key={d.deviceId} value={d.deviceId}>
-                              {d.label || "Audio output"}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        className={chip}
-                        disabled={!!turns}
-                        onClick={() => void play(converted, sink)}
-                      >
-                        <Play className="size-4" />
-                        {"Play phrase"}
-                      </button>
-                      <a
-                        className={chip}
-                        href={converted}
-                        download="pulse-voice.wav"
-                      >
-                        {"Save WAV"}
-                      </a>
-                    </div>
-                  </>
-                )}
-                <button
-                  className="text-[#bcf6d3] underline"
-                  onClick={() => {
-                    reset();
-                    setPhrase("");
-                    setSpokenSeconds(undefined);
-                    setSource("");
-                    setConverted("");
-                    setSink("");
-                  }}
-                >
-                  {"Clear recording"}
-                </button>
-              </div>
-            </div>
-          )}
+          {panel === "accent" && <LiveVoice />}
           <div className="flex items-center gap-3 text-sm" role="status">
             {status}
             {error && <span className="text-amber-200">{error}</span>}

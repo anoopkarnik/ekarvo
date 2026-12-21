@@ -171,7 +171,7 @@ export async function askPulse(actor: string, input: z.infer<typeof askInput>) {
       : reply("A team lead or operations manager can authorize Drive.");
   if (topic === "accent")
     return reply(
-      "Record a phrase, check the words, then choose a voice.",
+      "Here’s live voice. Put on your headphones and start the microphone when you’re ready.",
       undefined,
       "accent",
     );

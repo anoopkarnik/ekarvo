@@ -4,7 +4,7 @@ import db from '@workspace/database/client';
 import { admin,  openAPI, jwt } from "better-auth/plugins";
 import { expo } from "@better-auth/expo";
 import { sendEmail } from "@workspace/email/jobs"
-import { authCookiePrefix } from "./cookies";
+import { authCookiePrefix, localPulsePreview } from "./cookies";
 import { DESKTOP_APP_ORIGIN } from "./desktop-origin";
 import { isEmailAllowedToRegister, type RegistrationMode } from "./registration";
 import { createAuthMiddleware, APIError, getSessionFromCtx } from "better-auth/api";
@@ -217,8 +217,8 @@ const options = {
             enabled: process.env.NODE_ENV === "production"
         },
         defaultCookieAttributes: {
-            sameSite: "none",
-            secure: true,
+            sameSite: localPulsePreview ? "lax" : "none",
+            secure: !localPulsePreview,
         }
     },
     hooks: {

@@ -1248,9 +1248,9 @@
     "semantic_hash": ""
   },
   "apps/web/app/(auth)/sign-in/LoginContent.tsx": {
-    "mtime": 1797830501.3337421,
-    "seen": 1797830753.471916,
-    "ast_hash": "8ced2e24973ca954b90b83ddbe08e585",
+    "mtime": 1797832609.9372652,
+    "seen": 1797833454.131608,
+    "ast_hash": "36f8f81041ce49b441ae9016573b6393",
     "semantic_hash": ""
   },
   "apps/web/app/(auth)/sign-in/PulseCanvas.tsx": {
@@ -1272,9 +1272,9 @@
     "semantic_hash": ""
   },
   "apps/web/app/(auth)/sign-in/page.tsx": {
-    "mtime": 1797830501.3333278,
-    "seen": 1797830753.4719732,
-    "ast_hash": "39a89b85e484103b94dee59c59670da9",
+    "mtime": 1797832609.937078,
+    "seen": 1797833454.131964,
+    "ast_hash": "3707ceb99eca001954e34e2ec8ba2ab2",
     "semantic_hash": ""
   },
   "apps/web/app/(auth)/sign-up/layout.tsx": {
@@ -4422,9 +4422,9 @@
     "semantic_hash": ""
   },
   "apps/web/package.json": {
-    "mtime": 1797799913.794772,
-    "seen": 1797801089.682511,
-    "ast_hash": "29e5283aae77f213c097370d3e214442",
+    "mtime": 1797833321.9994256,
+    "seen": 1797833454.174013,
+    "ast_hash": "e681c0c917111769f89e1bdbe34dc4cc",
     "semantic_hash": ""
   },
   "apps/web/playwright.config.ts": {
@@ -5016,15 +5016,15 @@
     "semantic_hash": ""
   },
   "packages/auth/src/better-auth/auth.ts": {
-    "mtime": 1797799913.9436235,
-    "seen": 1797801089.68261,
-    "ast_hash": "7fc258fb955062232e9bb1dd54636a11",
+    "mtime": 1797832609.936836,
+    "seen": 1797833454.178987,
+    "ast_hash": "af49b6d2827a31d9e8951c65487ce595",
     "semantic_hash": ""
   },
   "packages/auth/src/better-auth/cookies.ts": {
-    "mtime": 1797799913.9436944,
-    "seen": 1797801089.682611,
-    "ast_hash": "96e2a3dc3c46465f3f2744549d155629",
+    "mtime": 1797832609.936501,
+    "seen": 1797833454.1789892,
+    "ast_hash": "d13104f6e41e9d268d316acc7d361c7e",
     "semantic_hash": ""
   },
   "packages/auth/src/better-auth/desktop-origin.ts": {
@@ -10302,9 +10302,9 @@
     "semantic_hash": ""
   },
   "apps/web/components/pulse/PulseConsole.tsx": {
-    "mtime": 1797830636.5481725,
-    "seen": 1797830753.4803221,
-    "ast_hash": "cdf72461c227e68af2f57142480aed58",
+    "mtime": 1797833414.8782659,
+    "seen": 1797833454.155571,
+    "ast_hash": "6af5d582a60092652070eb4b4e940ddd",
     "semantic_hash": ""
   },
   "apps/web/components/pulse/pulse-audio.ts": {
@@ -10314,9 +10314,9 @@
     "semantic_hash": ""
   },
   "apps/web/lib/pulse/assistant.ts": {
-    "mtime": 1797830636.6221693,
-    "seen": 1797830753.482663,
-    "ast_hash": "a118b1ad190bd6f4d2fb1c524bbd40ff",
+    "mtime": 1797832988.612243,
+    "seen": 1797833454.1601741,
+    "ast_hash": "90d76adb26c74820d222ed836627bcc5",
     "semantic_hash": ""
   },
   "apps/web/lib/pulse/frontline/drive.ts": {
@@ -10335,6 +10335,36 @@
     "mtime": 1797830558.7903116,
     "seen": 1797830753.487551,
     "ast_hash": "f5aeaf2581412590327e2876cb4ac7d6",
+    "semantic_hash": ""
+  },
+  "apps/web/components/pulse/LiveVoice.tsx": {
+    "mtime": 1797833322.6593566,
+    "seen": 1797833454.154888,
+    "ast_hash": "fee79f6536d65e74b06146bad307a237",
+    "semantic_hash": ""
+  },
+  "apps/web/components/pulse/live-speech.test.ts": {
+    "mtime": 1797833415.2710595,
+    "seen": 1797833454.15622,
+    "ast_hash": "ecf0058c2dd5f802dd60f496e65fc66c",
+    "semantic_hash": ""
+  },
+  "apps/web/components/pulse/live-speech.ts": {
+    "mtime": 1797833322.7330596,
+    "seen": 1797833454.156221,
+    "ast_hash": "3e26b204e77710458cb3b3feabd95e19",
+    "semantic_hash": ""
+  },
+  "apps/web/public/pulse-voice/live.js": {
+    "mtime": 1797833414.8772845,
+    "seen": 1797833454.175244,
+    "ast_hash": "65ae2ba0b54f5e8432d982d0193dd7dc",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/prepare_transcript.py": {
+    "mtime": 1797833046.272802,
+    "seen": 1797833454.175284,
+    "ast_hash": "6e57fe8ebd9b04a0ae284ae5e3307730",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

@@ -46,11 +46,23 @@ export default function LoginContent({ showDemoAccounts, localPreview = false }:
   }
 
   const loginWithEmail = async (data: z.infer<typeof LoginSchema>) => {
-    const { error } = await authClient.signIn.email({ ...data, callbackUrl: "/", rememberMe: true, })
-    if (error) {
-      setError(error.message)
-    } else {
+    setError(undefined)
+    try {
+      const { error } = await authClient.signIn.email({ ...data, rememberMe: true })
+      if (error) {
+        setError(error.message || "Sign-in failed. Check your email and password.")
+        return
+      }
+      if (localPreview) {
+        const session = await fetch("/api/auth/get-session", { credentials: "same-origin", cache: "no-store" })
+        if (!session.ok || !(await session.json())?.user) {
+          setError("Your browser didn't retain this session. Allow cookies for localhost and sign in again.")
+          return
+        }
+      }
       navigateAfterAuth(localPreview ? "/pulse" : "/")
+    } catch {
+      setError("Could not connect to the sign-in service. Please try again.")
     }
   }
 
