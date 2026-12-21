@@ -67,6 +67,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
   const manager = role === "OPS_MANAGER" || role === "TEAM_LEAD";
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState("");
+  const [spokenSeconds, setSpokenSeconds] = useState<number>();
   const [phrase, setPhrase] = useState("");
   const [voice, setVoice] = useState<Profile>("us");
   const [source, setSource] = useState("");
@@ -83,9 +84,23 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
   const [sink, setSink] = useState("");
   const stopMic = useRef<((cancel?: boolean) => void) | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const outputContext = useRef<AudioContext | null>(null);
+  const currentClip = useRef<AudioBufferSourceNode | null>(null);
+  // Start the device from the button gesture. Safari can reject a new player
+  // created only after transcription, navigation and synthesis have finished.
+  function preparePlayback() {
+    if (!window.AudioContext) return;
+    const context = (outputContext.current ??= new AudioContext());
+    if (context.state !== "running") void context.resume().catch(() => {});
+  }
   const epoch = useRef(0);
   const last = history.at(-1);
   const stopAudio = () => {
+    if (currentClip.current) {
+      currentClip.current.onended = null;
+      currentClip.current.stop();
+      currentClip.current = null;
+    }
     audio.current?.pause();
     audio.current = null;
     setPlaying(false);
@@ -107,6 +122,9 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
       epoch.current++;
       stopMic.current?.(true);
       audio.current?.pause();
+      currentClip.current?.stop();
+      void outputContext.current?.close();
+      outputContext.current = null;
     },
     [],
   );
@@ -119,6 +137,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
   const open = (next: Panel | null) => {
     reset();
     if (next !== "accent") {
+      setSpokenSeconds(undefined);
       setSource("");
       setConverted("");
       setPhrase("");
@@ -128,6 +147,34 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
   };
   const play = async (url: string, output = "") => {
     stopAudio();
+    const context = outputContext.current;
+    if (
+      !output &&
+      context?.state === "running" &&
+      url.startsWith("data:audio/wav;base64,")
+    ) {
+      const token = epoch.current;
+      const bytes = Uint8Array.from(
+        atob(url.slice(url.indexOf(",") + 1)),
+        (c) => c.charCodeAt(0),
+      );
+      const buffer = await context.decodeAudioData(bytes.buffer);
+      if (token !== epoch.current) return;
+      stopAudio();
+      const clip = context.createBufferSource();
+      currentClip.current = clip;
+      clip.buffer = buffer;
+      clip.connect(context.destination);
+      clip.onended = () => {
+        if (currentClip.current !== clip) return;
+        currentClip.current = null;
+        setPlaying(false);
+        if (!document.hidden) setResume(true);
+      };
+      clip.start();
+      setPlaying(true);
+      return;
+    }
     const player = new Audio(url);
     audio.current = player;
     player.onended = () => {
@@ -154,11 +201,17 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
     profile: "pulse" | Profile,
     token: number,
     autoPlay = false,
+    duration = spokenSeconds,
   ) {
     setStatus("Preparing audio…");
     const res = await api.voice.mutate({
       ...scope,
-      request: { kind: "say", text: text.slice(0, 500), profile },
+      request: {
+        kind: "say",
+        text: text.slice(0, 500),
+        profile,
+        spokenSeconds: profile === "pulse" ? undefined : duration,
+      },
     });
     if (epoch.current !== token || !("wav" in res)) return;
     const url = "data:audio/wav;base64," + res.wav;
@@ -231,6 +284,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
       stopMic.current?.();
       return;
     }
+    if (!automatic) preparePlayback();
     if (!automatic) reset();
     else stopAudio();
     setPanel(accent ? "accent" : "ask");
@@ -251,6 +305,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
         stopMic.current = null;
         setListening(false);
         if (accent) {
+          setSpokenSeconds(undefined);
           setSource(URL.createObjectURL(blob));
           setConverted("");
           setPhrase("");
@@ -269,8 +324,16 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
               "No clear speech detected. Try speaking closer to the microphone.",
             );
           if (accent) {
+            setSpokenSeconds(res.spokenSeconds);
             setPhrase(res.transcript);
-            if (automatic) await say(res.transcript, voice, current, true);
+            if (automatic)
+              await say(
+                res.transcript,
+                voice,
+                current,
+                true,
+                res.spokenSeconds,
+              );
           } else await answer(res.transcript, true, current);
         });
       }, fail);
@@ -327,6 +390,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
         className={chip}
         onClick={() => {
           reset();
+          preparePlayback();
           setTurns(4);
           void listen(accent, true);
         }}
@@ -493,9 +557,10 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
                     className={chip}
                     aria-label="Read answer aloud"
                     disabled={busy || !!turns}
-                    onClick={() =>
-                      void run((token) => say(last.answer, "pulse", token))
-                    }
+                    onClick={() => {
+                      preparePlayback();
+                      void run((token) => say(last.answer, "pulse", token));
+                    }}
                   >
                     <Volume2 className="size-4" />
                   </button>
@@ -586,6 +651,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
                   value={phrase}
                   onChange={(e) => {
                     stopAudio();
+                    setSpokenSeconds(undefined);
                     setPhrase(e.target.value);
                     setConverted("");
                   }}
@@ -615,6 +681,28 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
                   onClick={() => void run((token) => say(phrase, voice, token))}
                 >
                   {"Generate voice"}
+                </button>
+                <button
+                  className={chip + " ml-2"}
+                  disabled={busy || !!turns}
+                  onClick={() => {
+                    preparePlayback();
+                    void run(async (token) => {
+                      const sample = await api.voice.mutate({
+                        ...scope,
+                        request: {
+                          kind: "say",
+                          text: "Thanks for waiting. I've just checked your request, and everything looks good.",
+                          profile: voice,
+                        },
+                      });
+                      if (token === epoch.current && "wav" in sample)
+                        await play("data:audio/wav;base64," + sample.wav);
+                    });
+                  }}
+                >
+                  <Volume2 className="size-4" />
+                  {"Hear sample"}
                 </button>
                 {converted && (
                   <>
@@ -663,6 +751,7 @@ export function PulseConsole({ scope, account, role, timezone, go }: Props) {
                   onClick={() => {
                     reset();
                     setPhrase("");
+                    setSpokenSeconds(undefined);
                     setSource("");
                     setConverted("");
                     setSink("");

@@ -25,6 +25,7 @@ import { PulseCanvas } from "./PulseCanvas";
 import "./pulse-signin.css";
 
 export function PulseSignInView({
+  localPreview = false,
   showEmail,
   showGoogleProvider,
   showGithubProvider,
@@ -39,7 +40,7 @@ export function PulseSignInView({
   demoAccountsStatus,
   demoLogin,
   onDemoAccountSelect,
-}: LoginCardProps) {
+}: LoginCardProps & { localPreview?: boolean }) {
   const t = useTranslations("auth");
   const { LoginSchema } = useAuthSchemas();
   const [pending, setPending] = useState(false);
@@ -182,13 +183,13 @@ export function PulseSignInView({
                         >
                           {t("password")}
                         </FormLabel>
-                        <button
+                        {!localPreview && <button
                           type="button"
                           onClick={onForgotPasswordClick}
                           className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[#ade8d7] hover:text-[#dbffed] hover:underline cursor-pointer"
                         >
                           {t("login.forgotPassword")}
-                        </button>
+                        </button>}
                       </div>
                       <div className="pulse-auth-secret">
                         <FormControl
@@ -288,7 +289,7 @@ export function PulseSignInView({
             </div>
           )}
 
-          <div className="mt-4 text-center text-xs text-[#b9d4cf]">
+          {!localPreview && <div className="mt-4 text-center text-xs text-[#b9d4cf]">
             {t("login.noAccount")}{" "}
             <button
               type="button"
@@ -297,7 +298,7 @@ export function PulseSignInView({
             >
               {t("login.signUp")}
             </button>
-          </div>
+          </div>}
 
           {showEmail && (demoAccountsStatus || !!demoLogin?.groups.length) && (
             <div className="mt-5 border-t border-[#a6d8cd33] pt-4">

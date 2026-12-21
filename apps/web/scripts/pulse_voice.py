@@ -12,6 +12,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import socketserver
 import sys
@@ -49,12 +50,66 @@ listener = WhisperModel("small.en", device="cpu", compute_type="int8",
                         cpu_threads=4, local_files_only=not SETUP)
 speaker = Kokoro(model, profiles)
 with np.load(profiles) as voices:
+    # Blend speaker embeddings before synthesis so pitch and timing stay coupled.
     styles = {
-        "pulse": (0.74 * voices["af_heart"] + 0.26 * voices["af_bella"], "en-us"),
-        "us": (voices["af_heart"], "en-us"),
-        "uk": (voices["bf_emma"], "en-gb"),
-        "low": (voices["am_michael"], "en-us"),
+        "pulse": (.64 * voices["af_heart"] + .23 * voices["af_bella"] + .13 * voices["af_sarah"], "en-us", .98),
+        "us": (.68 * voices["af_heart"] + .32 * voices["af_sarah"], "en-us", .99),
+        "uk": (.78 * voices["bf_emma"] + .22 * voices["bf_isabella"], "en-gb", .98),
+        "low": (.63 * voices["am_michael"] + .37 * voices["am_fenrir"], "en-us", 1.0),
     }
+
+
+def cadence(pcm):
+    """Use time between the first and last voiced frames, excluding edge silence."""
+    frames = pcm[:len(pcm) // 320 * 320].reshape(-1, 320)
+    levels = np.sqrt(np.mean(frames ** 2, axis=1))
+    active = np.flatnonzero(levels > max(.004, np.max(levels) * .065))
+    if active.size == 0:
+        return None
+    return float((active[-1] - active[0] + 1) * .02)
+
+
+def for_speech(text):
+    # Keep the editable transcript intact. Only expand unambiguous speech cues.
+    text = text.replace("’", "'").replace("…", "...").replace(" — ", ", ")
+    text = re.sub(r"\b(QA|SLA|FTE|AI|PTO|SOP|KPI|ETA|CSV|API|PDF)\b",
+                  lambda match: " ".join(match[0].upper()), text)
+    text = re.sub(r"(?<=\d)%", " percent", text)
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+    def ordinal(match):
+        day = int(match[2])
+        suffix = "th" if 11 <= day <= 13 else {1:"st", 2:"nd", 3:"rd"}.get(day % 10, "th")
+        return f"{match[1]} {day}{suffix}"
+    text = re.sub(r"\b(January|February|March|April|May|June|July|August|September|October|November|December) (0?[1-9]|[12]\d|3[01])\b", ordinal, text)
+    if text[-1] not in ".?!":
+        text += "."
+    return text
+
+
+def synthesize(request):
+    text = request["text"].strip()
+    if not 0 < len(text) <= 500:
+        raise ValueError()
+    voice, lang, speed = styles[request["profile"]]
+    # Gently follow the original delivery on longer phrases without racing on
+    # short recordings or distorting the speaker with a pitch-shift filter.
+    seconds = request.get("spokenSeconds")
+    words = len(text.split())
+    if seconds and request["profile"] != "pulse" and words >= 5:
+        speed *= float(np.clip((words * 60 / seconds / 155) ** .35, .92, 1.08))
+    audio, rate = speaker.create(for_speech(text), voice=voice, speed=speed, lang=lang,
+                                 sentence_pause=.31, clause_pause=.13)
+    # Keep quiet consonants, leave playback headroom and avoid hard starts/stops.
+    peak = float(np.max(np.abs(audio)))
+    if not np.isfinite(peak) or peak < .001:
+        raise ValueError()
+    audio = audio * min(1.6, .90 / peak)
+    fade = min(len(audio) // 2, int(rate * .003))
+    if fade:
+        ramp = np.linspace(0, 1, fade)
+        audio[:fade] *= ramp
+        audio[-fade:] *= ramp[::-1]
+    return np.pad(audio, (int(rate * .075), int(rate * .22))), rate
 
 
 def process(request):
@@ -66,12 +121,12 @@ def process(request):
         parts, _ = listener.transcribe(pcm, language="en", beam_size=3, vad_filter=True,
                                        vad_parameters={"min_silence_duration_ms": 350},
                                        condition_on_previous_text=False)
-        return {"transcript": " ".join(p.text.strip() for p in parts)[:500]}
-    text = request["text"].strip()
-    if not 0 < len(text) <= 500:
-        raise ValueError()
-    voice, lang = styles[request["profile"]]
-    audio, rate = speaker.create(text, voice=voice, speed=1.01, lang=lang)
+        response = {"transcript": " ".join(p.text.strip() for p in parts)[:500]}
+        seconds = cadence(pcm)
+        if seconds:
+            response["spokenSeconds"] = seconds
+        return response
+    audio, rate = synthesize(request)
     buf = io.BytesIO()
     soundfile.write(buf, audio, rate, format="WAV", subtype="PCM_16")
     return {"wav": base64.b64encode(buf.getvalue()).decode("ascii")}

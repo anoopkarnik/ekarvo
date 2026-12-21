@@ -148,10 +148,23 @@ export async function askPulse(actor: string, input: z.infer<typeof askInput>) {
     backlog: role === "OPS_MANAGER" ? "work-queues" : pages[0],
   };
   const page = target || destinations[topic];
+  const navigationReply = (destination: string) => {
+    const title = destination
+      .replaceAll("-", " ")
+      .replace(/^my /, "your ")
+      .replace(/^qa /, "QA ");
+    if (destination === "forecast") return "Here's the demand forecast.";
+    if (destination === "work-queues") return "Here are your work queues.";
+    if (destination === "assigned-work")
+      return "Here's what's assigned to you.";
+    if (destination === "my-development")
+      return "Here are your training materials.";
+    return "I've opened " + title + " for you.";
+  };
   if (topic === "drive")
     return role === "OPS_MANAGER" || role === "TEAM_LEAD"
       ? reply(
-          "Here is Drive. Review the plan or authorize a timed watch in the panel.",
+          "Here's Drive. You can review the assignments or let Drive watch the queue for ten minutes.",
           undefined,
           "drive",
         )
@@ -167,11 +180,11 @@ export async function askPulse(actor: string, input: z.infer<typeof askInput>) {
     navigation &&
     !/\b(what|how|why|which|where|and|show|next|tomorrow|today)\b/.test(text)
   )
-    return reply("Opening " + target.replaceAll("-", " ") + ".", target);
+    return reply(navigationReply(target), target);
   if (topic === "help")
     return reply(
       target
-        ? "Opening " + target.replaceAll("-", " ") + "."
+        ? navigationReply(target)
         : "Ask for a briefing, check quality, or say open followed by a page name.",
       target,
     );
@@ -226,8 +239,10 @@ export async function askPulse(actor: string, input: z.infer<typeof askInput>) {
       );
     return reply(
       active.length
-        ? `There are ${active.length} active assignments for this day. First by deadline is ${active[0]!.subject}.`
-        : "No active assignments on this day.",
+        ? active.length === 1
+          ? `There's one open assignment. ${active[0]!.subject}.`
+          : `There are ${active.length} open assignments. I'd start with ${active[0]!.subject}.`
+        : "There aren't any open assignments for this day.",
       operator ? "assigned-work" : page,
     );
   }
@@ -261,7 +276,7 @@ export async function askPulse(actor: string, input: z.infer<typeof askInput>) {
     if (forecast.sufficient && text.includes("tomorrow")) {
       const day = forecast.days[0]!;
       return reply(
-        `I expect about ${day.units} arrivals on ${weekday(day.date)}, the day after the reporting period.`,
+        `I'd expect about ${day.units} new items on ${weekday(day.date)}.`,
         page,
       );
     }
@@ -280,7 +295,7 @@ export async function askPulse(actor: string, input: z.infer<typeof askInput>) {
     )[0]!;
     return reply(
       forecast.sufficient
-        ? `Based on the last four weeks, expect about ${forecast.days.reduce((n, d) => n + (d.units ?? 0), 0)} arrivals over seven days. The busiest day is ${weekday(peak.date)}, with ${peak.units} expected.`
+        ? `I'd plan for about ${forecast.days.reduce((n, d) => n + (d.units ?? 0), 0)} new items over the next seven days. ${weekday(peak.date)} looks busiest, with about ${peak.units}.`
         : "I need four weeks of arrival history to estimate demand.",
       page,
     );
@@ -315,11 +330,11 @@ export async function askPulse(actor: string, input: z.infer<typeof askInput>) {
     return reply(
       m.slaPct === null
         ? "There are no items due in this period."
-        : `${m.onTime} out of ${m.due} due items met their deadline. That's ${m.slaPct} percent.`,
+        : `Of the ${m.due} items due, ${m.onTime} finished on time. That's ${m.slaPct} percent.`,
       page,
     );
   return reply(
-    `${m.arrivals} items came in and ${m.completions} were completed. The backlog went from ${m.openingBacklog} to ${m.backlog}.${pressure}`,
+    `${m.arrivals} items came in, and ${m.completions} were completed. ${m.backlog === m.openingBacklog ? "The backlog stayed at " + m.backlog : "The backlog " + (m.backlog > m.openingBacklog ? "grew" : "fell") + " from " + m.openingBacklog + " to " + m.backlog}.${pressure}`,
     page,
   );
 }

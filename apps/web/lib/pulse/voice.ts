@@ -15,13 +15,17 @@ export const voiceInput = scopeSchema.extend({
     z.object({
       kind: z.literal("say"),
       text: z.string().trim().min(1).max(500),
+      spokenSeconds: z.number().positive().max(20).optional(),
       profile: z.enum(["pulse", "us", "uk", "low"]),
     }),
   ]),
 });
 
 const result = z.union([
-  z.object({ transcript: z.string() }),
+  z.object({
+    transcript: z.string(),
+    spokenSeconds: z.number().positive().max(20).optional(),
+  }),
   z.object({ wav: z.string() }),
 ]);
 const active = new Set<string>();

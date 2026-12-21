@@ -14,14 +14,14 @@ import type { getDemoSignIn } from '@/lib/pulse/demo-sign-in'
 
 type DemoAccounts = Awaited<ReturnType<typeof getDemoSignIn>>
 
-export default function LoginContent({ showDemoAccounts }: { showDemoAccounts: boolean }) {
+export default function LoginContent({ showDemoAccounts, localPreview = false }: { showDemoAccounts: boolean; localPreview?: boolean }) {
   const router = useRouter()
   const navigateAfterAuth = useNavigateAfterAuth()
   const config = useSiteConfig()
   const t = useTranslations('pulse')
   const [error, setError] = useState<string | undefined>(undefined)
   const [demoAccounts, setDemoAccounts] = useState<DemoAccounts | null>()
-  const showEmail = config['auth.email.visible']
+  const showEmail = localPreview || config['auth.email.visible']
   const loadDemoAccounts = showDemoAccounts && showEmail
 
   useEffect(() => {
@@ -50,12 +50,13 @@ export default function LoginContent({ showDemoAccounts }: { showDemoAccounts: b
     if (error) {
       setError(error.message)
     } else {
-      navigateAfterAuth("/")
+      navigateAfterAuth(localPreview ? "/pulse" : "/")
     }
   }
 
   return (
     <PulseSignInView
+      localPreview={localPreview}
       showEmail={showEmail}
       showGoogleProvider={config['auth.google.visible']}
       showGithubProvider={config['auth.github.visible']}
