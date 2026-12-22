@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { Mic, ShieldCheck, Headphones, Square } from "lucide-react";
+import { available } from "./phrase-stream";
 import { LiveSpeech, type Meter, type Controls } from "./live-speech";
 
 const chip =
@@ -12,12 +13,18 @@ export function LiveVoice() {
   const [starting, setStarting] = useState(false);
   const [meter, setMeter] = useState(idle);
   const [error, setError] = useState("");
+  const [phase, setPhase] = useState("");
+  const [checking, setChecking] = useState(true);
   const [controls, setControls] = useState<Controls>({
     noise: true,
     clarity: true,
-    bypass: false,
-    soften: 0.6,
+    local: false,
+    mode: "clarity",
+    strength: 0.85,
+    compare: false,
   });
+  const convert = controls.mode === "convert";
+  const original = controls.mode === "original";
   const [monitor, setMonitor] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -28,6 +35,7 @@ export function LiveVoice() {
     "off",
   );
   const [words, setWords] = useState("");
+  const [review, setReview] = useState(false);
   const [partial, setPartial] = useState("");
   const transcript = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -36,14 +44,20 @@ export function LiveVoice() {
       el.scrollTop = el.scrollHeight;
   }, [words, partial]);
   function clear() {
+    setReview(false);
     setWords("");
     setPartial("");
   }
   function stop(finishText = false) {
+    setPhase("");
     const session = live.current;
     if (session && finishText) {
+      setPhase("Finishing transcript…");
       void session.finish().then(() => {
-        if (live.current === session) live.current = null;
+        if (live.current === session) {
+          live.current = null;
+          setPhase("");
+        }
       });
     } else {
       session?.stop();
@@ -59,6 +73,26 @@ export function LiveVoice() {
     setEcho(undefined);
     setAsr("off");
   }
+  useEffect(() => {
+    const abort = new AbortController();
+    const timer = window.setTimeout(
+      () =>
+        void available(abort.signal).then((local) => {
+          if (abort.signal.aborted) return;
+          setControls((c) => ({
+            ...c,
+            local,
+            mode: local ? "convert" : "clarity",
+          }));
+          setChecking(false);
+        }),
+      0,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      abort.abort();
+    };
+  }, []);
   useEffect(() => {
     const leave = () => {
       live.current?.stop();
@@ -79,6 +113,7 @@ export function LiveVoice() {
     live.current?.stop();
     live.current = null;
     setStarting(true);
+    setPhase("");
     setError("");
     clear();
     let session: LiveSpeech | undefined;
@@ -86,6 +121,7 @@ export function LiveVoice() {
       session = new LiveSpeech(
         {
           meter: setMeter,
+          status: setPhase,
           error: () => {
             stop();
             setError(
@@ -124,6 +160,7 @@ export function LiveVoice() {
     }
   }
   function update(change: Partial<Controls>) {
+    setPhase("");
     const next = { ...controls, ...change };
     setControls(next);
     live.current?.configure(next);
@@ -133,6 +170,7 @@ export function LiveVoice() {
     if (!session) return;
     setError("");
     setSwitching(true);
+    setPhase("");
     try {
       await session.listen(enable, sink);
       if (session === live.current) setMonitor(enable);
@@ -149,10 +187,10 @@ export function LiveVoice() {
     <div className="space-y-4 py-4 text-sm">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h3 className="text-xl font-medium">{"Live voice"}</h3>
+          <h3 className="text-xl font-medium">{"Voice studio"}</h3>
           <p className="mt-1 flex items-center gap-2 text-xs text-[#c5ded5]">
             <ShieldCheck className="size-4" />
-            {"On this device · No audio saved or uploaded"}
+            {"On this device · No recordings saved"}
           </p>
         </div>
         {starting || running ? (
@@ -166,14 +204,49 @@ export function LiveVoice() {
         ) : (
           <button
             className="inline-flex items-center gap-2 rounded-full bg-[#bcf6d3] px-4 py-2 font-semibold text-[#123530]"
+            disabled={checking}
             onClick={() => void start()}
           >
             <Mic className="size-4" />
-            {"Start live mic"}
+            {checking ? "Checking speech engine…" : "Start live mic"}
           </button>
         )}
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div
+        className="flex flex-wrap gap-1 rounded-2xl bg-black/20 p-1"
+        role="group"
+        aria-label="Voice mode"
+      >
+        {(
+          [
+            ["original", "Original"],
+            ["clarity", "Live clarity"],
+            ["convert", "US pronunciation"],
+          ] as const
+        ).map(([key, title]) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={controls.mode === key}
+            disabled={
+              checking ||
+              starting ||
+              switching ||
+              (key === "convert" && !controls.local)
+            }
+            className={
+              "flex-1 whitespace-nowrap rounded-xl px-3 py-2 font-medium disabled:opacity-50 " +
+              (controls.mode === key
+                ? "bg-[#bcf6d3] text-[#123530]"
+                : "hover:bg-white/10")
+            }
+            onClick={() => update({ mode: key })}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4 rounded-xl bg-black/20 p-4">
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium" role="status">
@@ -185,12 +258,9 @@ export function LiveVoice() {
                     ? "Voice detected"
                     : "Listening for speech"}
             </span>
-            {running && (
-              <span className="text-xs text-[#c5ded5]">
-                {controls.bypass ? "Original" : "Enhanced"}
-                {" · 10 ms frames"}
-              </span>
-            )}
+            <span className="text-xs text-[#c5ded5]">
+              {convert ? "Short phrases" : "Real time"}
+            </span>
           </div>
           <div className="flex h-6 items-stretch gap-1" aria-hidden="true">
             {Array.from({ length: 36 }, (_, i) => (
@@ -207,38 +277,62 @@ export function LiveVoice() {
               />
             ))}
           </div>
-          <label
-            className="flex items-center justify-between gap-3"
-            htmlFor="soften"
-          >
-            {"Accent softening"}
-            <span className="tabular-nums text-[#bdf6d1]">
-              {Math.round(100 * controls.soften)}
-              {"%"}
-            </span>
-          </label>
-          <input
-            className="w-full accent-[#bcf6d3]"
-            type="range"
-            min={0}
-            max={100}
-            id="soften"
-            disabled={starting || controls.bypass}
-            value={Math.round(100 * controls.soften)}
-            onChange={(e) => update({ soften: Number(e.target.value) / 100 })}
-          />
-          <p className="text-xs leading-relaxed text-[#c5ded5]">
-            {
-              "Gently adjusts vowel resonance while keeping your pitch and timing. Use a low setting for a subtle change."
-            }
-          </p>
+          {convert ? (
+            <>
+              <div>
+                <h4 className="font-medium text-[#bcf6d3]">
+                  {"Indian English → US English"}
+                </h4>
+                <p className="mt-1 text-sm leading-relaxed text-[#c5ded5]">
+                  {
+                    "Say a short sentence, then pause. Pulse recognizes the words on this Mac and rebuilds the pronunciation using your pitch and timing. The voice may sound different."
+                  }
+                </p>
+              </div>
+              <label
+                className="flex items-center justify-between gap-3"
+                htmlFor="strength"
+              >
+                {"US speech rhythm"}
+                <span className="tabular-nums text-[#bdf6d1]">
+                  {Math.round(controls.strength * 100) + "%"}
+                </span>
+              </label>
+              <input
+                className="w-full accent-[#bcf6d3]"
+                type="range"
+                id="strength"
+                min={25}
+                max={100}
+                step={5}
+                disabled={starting}
+                value={Math.round(controls.strength * 100)}
+                onChange={(e) =>
+                  update({ strength: Number(e.target.value) / 100 })
+                }
+              />
+            </>
+          ) : (
+            <p className="text-sm leading-relaxed text-[#c5ded5]">
+              {original
+                ? "Hear your microphone directly."
+                : "Reduce background noise and balance speech levels while keeping your pronunciation."}
+            </p>
+          )}
+          {!checking && !controls.local && (
+            <p className="text-xs text-amber-200">
+              {
+                "US pronunciation requires the local Pulse speech engine. Reopen this panel after starting it on localhost."
+              }
+            </p>
+          )}
           <div className="flex flex-wrap gap-4">
             <label>
               <input
                 className="mr-2 accent-emerald-300"
                 type="checkbox"
                 checked={controls.noise}
-                disabled={starting || controls.bypass}
+                disabled={starting || original}
                 onChange={(e) => update({ noise: e.target.checked })}
               />
               {"Noise reduction"}
@@ -248,7 +342,7 @@ export function LiveVoice() {
                 className="mr-2 accent-emerald-300"
                 type="checkbox"
                 checked={controls.clarity}
-                disabled={starting || controls.bypass}
+                disabled={starting || original}
                 onChange={(e) => update({ clarity: e.target.checked })}
               />
               {"Voice clarity"}
@@ -268,10 +362,22 @@ export function LiveVoice() {
             {"Live output"}
           </h4>
           <p className="text-sm leading-relaxed text-[#c5ded5]">
-            {
-              "Use headphones to avoid feedback. Turn on output to hear the result. For a call, route output to a virtual audio device and select that device as your call microphone."
-            }
+            {convert
+              ? "Use headphones. Enable output, then try “We will review the numbers together on Thursday.”"
+              : "Use headphones before enabling output to prevent feedback."}
           </p>
+          {convert && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-emerald-300"
+                disabled={starting}
+                checked={controls.compare}
+                onChange={(e) => update({ compare: e.target.checked })}
+              />
+              {"Play source first for comparison"}
+            </label>
+          )}
           {!!devices.length && (
             <select
               aria-label="Output device"
@@ -297,20 +403,29 @@ export function LiveVoice() {
             >
               {monitor ? "Mute output" : "Enable output"}
             </button>
-            <button
-              className={chip}
-              disabled={!running}
-              aria-pressed={controls.bypass}
-              onClick={() => update({ bypass: !controls.bypass })}
-            >
-              {controls.bypass ? "Use enhanced" : "Compare original"}
-            </button>
           </div>
-          <p className="text-xs text-[#c5ded5]">
-            {monitor
-              ? "Output on. Stop the mic before disconnecting headphones."
-              : "Output muted. No sound is sent to other apps."}
+          <p className="text-xs leading-relaxed text-[#c5ded5]" role="status">
+            {phase ||
+              (monitor
+                ? convert
+                  ? "Listening. Pause between sentences for playback."
+                  : "Output on."
+                : "Output muted.")}
           </p>
+          {convert && (
+            <p className="text-xs leading-relaxed text-[#c5ded5]">
+              {
+                "If Pulse is unsure, it plays your original words. Check names and numbers before using this on a call."
+              }
+            </p>
+          )}
+          {!!devices.length && (
+            <p className="text-xs text-[#c5ded5]">
+              {
+                "For calls, select a virtual audio output and use it as your call microphone."
+              }
+            </p>
+          )}
         </div>
       </div>
       {error && (
@@ -328,6 +443,7 @@ export function LiveVoice() {
               disabled={starting}
               onChange={(e) => {
                 const on = e.target.checked;
+                setPhase("");
                 setTranscribe(on);
                 clear();
                 if (running) void live.current?.transcribe(on);
@@ -338,7 +454,7 @@ export function LiveVoice() {
           </label>
           <span className="text-xs text-[#c5ded5]">
             {
-              "English · Shows the latest 32,000 characters. Text clears when you close this panel, turn transcription off or start again."
+              "English · Last 32,000 characters. Text clears when you turn transcription off, restart the mic or close this panel."
             }
           </span>
           {transcribe && (
@@ -346,6 +462,7 @@ export function LiveVoice() {
               className="ml-auto underline"
               onClick={() => {
                 clear();
+                setPhase("");
                 if (running) live.current?.resetTranscript();
                 else live.current?.stop();
               }}
@@ -354,7 +471,45 @@ export function LiveVoice() {
             </button>
           )}
         </div>
-        {transcribe && (
+        {transcribe &&
+          !running &&
+          !starting &&
+          (words || partial || review) &&
+          !phase && (
+            <button
+              className="text-xs underline"
+              aria-pressed={review}
+              onClick={() => {
+                if (!review && partial) {
+                  setWords([words, partial].join(" ").trim());
+                  setPartial("");
+                }
+                setReview(!review);
+              }}
+            >
+              {review ? "Finish editing" : "Edit transcript"}
+            </button>
+          )}
+        {transcribe && review && !running && (
+          <div>
+            <textarea
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-label="Edit transcript text"
+              data-private="true"
+              className="ph-no-capture fs-exclude w-full rounded-xl border border-white/25 bg-black/20 p-3 leading-relaxed"
+              rows={5}
+              value={words}
+              onChange={(e) => setWords(e.target.value)}
+            />
+            <p className="text-xs text-[#c5ded5]">
+              {"Edits affect this text only. No recording is kept for replay."}
+            </p>
+          </div>
+        )}
+        {transcribe && !review && (
           <div
             ref={transcript}
             data-private="true"

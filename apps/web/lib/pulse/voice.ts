@@ -38,6 +38,13 @@ export async function voice(user: string, input: z.infer<typeof voiceInput>) {
     undefined,
     { allowOperator: true },
   );
+  return runLocalVoice(user, input.request, result);
+}
+export async function runLocalVoice<T>(
+  user: string,
+  request: object,
+  schema: z.ZodType<T>,
+) {
   if (active.has(user) || active.size >= 4)
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
@@ -45,7 +52,7 @@ export async function voice(user: string, input: z.infer<typeof voiceInput>) {
     });
   active.add(user);
   try {
-    return await new Promise<z.infer<typeof result>>((resolve, reject) => {
+    return await new Promise<T>((resolve, reject) => {
       const socket = createConnection(
         join(homedir(), ".local/share/ekarvo-voice/runtime.sock"),
       );
@@ -62,7 +69,7 @@ export async function voice(user: string, input: z.infer<typeof voiceInput>) {
       socket.once("close", () => clearTimeout(timer));
       socket.once("error", fail);
       socket.once("connect", () =>
-        socket.write(JSON.stringify(input.request) + "\n"),
+        socket.write(JSON.stringify(request) + "\n"),
       );
       let buffer = "";
       socket.setEncoding("utf8");
@@ -72,7 +79,7 @@ export async function voice(user: string, input: z.infer<typeof voiceInput>) {
       });
       socket.once("end", () => {
         try {
-          resolve(result.parse(JSON.parse(buffer)));
+          resolve(schema.parse(JSON.parse(buffer)));
         } catch {
           fail();
         }

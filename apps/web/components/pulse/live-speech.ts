@@ -1,3 +1,4 @@
+import { PhraseStream } from "./phrase-stream";
 type ASRResult = { result: { text?: string; partial?: string } };
 type Recognizer = {
   acceptWaveformFloat(data: Float32Array, sampleRate: number): void;
@@ -42,12 +43,15 @@ function loadRecognizer() {
 export type Controls = {
   noise: boolean;
   clarity: boolean;
-  soften: number;
-  bypass: boolean;
+  strength: number;
+  mode: "clarity" | "original" | "convert";
+  compare: boolean;
+  local: boolean;
 };
 export type Meter = { peak: number; active: boolean; probability: number };
 type Handlers = {
   meter: (value: Meter) => void;
+  status: (text: string) => void;
   error: () => void;
   caption: (words: string, final: boolean) => void;
   ready: (state: "off" | "loading" | "on" | "unavailable") => void;
@@ -56,13 +60,18 @@ type OutputContext = AudioContext & {
   setSinkId?: (deviceId: string) => Promise<void>;
 };
 
-// Only model assets are fetched. Live speech stays in the audio graph and,
-// when requested, a local WASM worker. No MediaRecorder or network voice API.
+// Live clarity runs on the audio thread. Conversion and higher accuracy
+// captions only use a companion on the same machine.
 export class LiveSpeech {
   private context: OutputContext;
   private stream?: MediaStream;
   private processor?: AudioWorkletNode;
   private monitor: GainNode;
+  private direct: GainNode;
+  private listening = false;
+  private captions = false;
+  private phrases?: PhraseStream;
+  private run = 0;
   private model?: Model;
   private recognizer?: Recognizer;
   private captionRun = 0;
@@ -82,10 +91,12 @@ export class LiveSpeech {
     this.monitor = this.context.createGain();
     this.monitor.gain.value = 0;
     this.monitor.connect(this.context.destination);
+    this.direct = this.context.createGain();
+    this.direct.connect(this.monitor);
   }
   async start() {
     const ctx = this.context;
-    const open = ctx.resume();
+    await ctx.resume();
     const mic = await navigator.mediaDevices.getUserMedia({
       audio: {
         channelCount: 1,
@@ -112,7 +123,6 @@ export class LiveSpeech {
         return WebAssembly.compile(await res.arrayBuffer());
       }),
       ctx.audioWorklet.addModule(root + "live.js"),
-      open,
     ]);
     if (this.closed) return;
     if (ctx.sampleRate !== 48000) throw Error("48 kHz input required");
@@ -130,7 +140,14 @@ export class LiveSpeech {
     };
     processor.port.onmessage = ({ data }) => {
       if (this.closed) return;
-      if (data.samples) {
+      if (data.speech) {
+        processor.port.postMessage({ speechAck: true, run: data.run });
+        if (this.phrases && data.run === this.run)
+          this.phrases.add(data.speech, data.voiced);
+        else data.speech.fill(0);
+      } else if (data.speechDrop) {
+        if (data.run === this.run) this.phrases?.drop();
+      } else if (data.samples) {
         const pcm = data.samples as Float32Array;
         if (this.recognizer) {
           this.pending++;
@@ -155,7 +172,7 @@ export class LiveSpeech {
       .connect(rumble)
       .connect(processor)
       .connect(presence)
-      .connect(this.monitor);
+      .connect(this.direct);
     const outputs = ctx.setSinkId
       ? await navigator.mediaDevices.enumerateDevices().catch(() => [])
       : [];
@@ -170,12 +187,39 @@ export class LiveSpeech {
   private presence?: BiquadFilterNode;
   private rumble?: BiquadFilterNode;
   configure(controls: Controls) {
+    if (this.closed) return;
     this.controls = controls;
+    const bypass = controls.mode === "original";
+    const convert = controls.mode === "convert";
+    this.direct.gain.value = convert ? 0 : 1;
+    this.phrases?.close();
+    this.phrases = undefined;
+    if (
+      !this.closed &&
+      controls.local &&
+      (this.captions || (convert && this.listening))
+    ) {
+      this.phrases = new PhraseStream(
+        this.context,
+        this.monitor,
+        {
+          convert: convert && this.listening,
+          strength: controls.strength,
+          compare: controls.compare,
+          captions: this.captions,
+        },
+        this.events,
+      );
+    }
     this.processor?.port.postMessage({
-      ...controls,
+      noise: controls.noise,
+      clarity: controls.clarity,
+      bypass,
       transcribe: !!this.recognizer,
+      utterance: !!this.phrases,
+      run: ++this.run,
     });
-    const active = controls.clarity && !controls.bypass;
+    const active = controls.clarity && !bypass;
     this.presence?.gain.setTargetAtTime(
       active ? 2.2 : 0,
       this.context.currentTime,
@@ -189,15 +233,25 @@ export class LiveSpeech {
   }
   async listen(enabled: boolean, sink: string) {
     const ctx = this.context;
-    this.monitor.gain.setTargetAtTime(0, ctx.currentTime, 0.005);
+    this.monitor.gain.cancelScheduledValues(ctx.currentTime);
+    this.monitor.gain.value = 0;
+    this.listening = false;
+    this.configure(this.controls);
     if (enabled) {
       if (ctx.setSinkId) await ctx.setSinkId(sink);
       await ctx.resume();
-      if (!this.closed)
+      if (!this.closed) {
+        this.listening = true;
+        this.configure(this.controls);
         this.monitor.gain.setTargetAtTime(1, ctx.currentTime, 0.01);
+      }
     }
   }
   resetTranscript() {
+    if (this.controls.local) {
+      this.configure(this.controls);
+      return;
+    }
     if (!this.model || !this.recognizer) return;
     this.recognizer.remove();
     this.recognizer = undefined;
@@ -230,6 +284,12 @@ export class LiveSpeech {
     this.configure(this.controls);
   }
   async transcribe(enable: boolean) {
+    if (this.controls.local) {
+      this.captions = enable;
+      this.configure(this.controls);
+      this.events.ready(enable ? "on" : "off");
+      return;
+    }
     const version = ++this.captionRun;
     this.recognizer = undefined;
     this.model?.terminate();
@@ -279,6 +339,11 @@ export class LiveSpeech {
   // Release capture immediately, then allow already submitted speech to
   // produce its last text result. Closing the panel cancels this as well.
   async finish() {
+    if (this.phrases && this.captions) {
+      this.stopAudio();
+      await this.phrases.finishText();
+      return this.stop();
+    }
     this.stopAudio();
     const recognizer = this.recognizer;
     if (!recognizer) return this.stop();
@@ -305,6 +370,8 @@ export class LiveSpeech {
   }
   stop() {
     this.stopAudio();
+    this.phrases?.close();
+    this.phrases = undefined;
     this.finishing?.();
     this.finishing = undefined;
     this.recognizer = undefined;

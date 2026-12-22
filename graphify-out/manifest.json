@@ -10326,45 +10326,99 @@
     "semantic_hash": ""
   },
   "apps/web/lib/pulse/voice.ts": {
-    "mtime": 1797830636.6455,
-    "seen": 1797830753.486185,
-    "ast_hash": "a8a5ffcd2800da1d2357431c1818b51d",
+    "mtime": 1797934377.851105,
+    "seen": 1797952693.584328,
+    "ast_hash": "300f621bcea2cf49adfa69fc569bd378",
     "semantic_hash": ""
   },
   "apps/web/scripts/pulse_voice.py": {
-    "mtime": 1797830558.7903116,
-    "seen": 1797830753.487551,
-    "ast_hash": "f5aeaf2581412590327e2876cb4ac7d6",
+    "mtime": 1797952667.979896,
+    "seen": 1797952693.585692,
+    "ast_hash": "34116e203b5e457df6c315cef7c97104",
     "semantic_hash": ""
   },
   "apps/web/components/pulse/LiveVoice.tsx": {
-    "mtime": 1797833322.6593566,
-    "seen": 1797833454.154888,
-    "ast_hash": "fee79f6536d65e74b06146bad307a237",
+    "mtime": 1797952450.8304079,
+    "seen": 1797952693.577033,
+    "ast_hash": "8d35de9cfc30ca6028875dbc5499a720",
     "semantic_hash": ""
   },
   "apps/web/components/pulse/live-speech.test.ts": {
-    "mtime": 1797833415.2710595,
-    "seen": 1797833454.15622,
-    "ast_hash": "ecf0058c2dd5f802dd60f496e65fc66c",
+    "mtime": 1797952582.9880252,
+    "seen": 1797952693.5784361,
+    "ast_hash": "4773cf42192b65be5d75488341e9f9a8",
     "semantic_hash": ""
   },
   "apps/web/components/pulse/live-speech.ts": {
-    "mtime": 1797833322.7330596,
-    "seen": 1797833454.156221,
-    "ast_hash": "3e26b204e77710458cb3b3feabd95e19",
+    "mtime": 1797952582.942489,
+    "seen": 1797952693.578439,
+    "ast_hash": "cdeeaf3f2bead15248c90f3a4fe4cb89",
     "semantic_hash": ""
   },
   "apps/web/public/pulse-voice/live.js": {
-    "mtime": 1797833414.8772845,
-    "seen": 1797833454.175244,
-    "ast_hash": "65ae2ba0b54f5e8432d982d0193dd7dc",
+    "mtime": 1797952583.0217414,
+    "seen": 1797952693.5856378,
+    "ast_hash": "c23222a3761a81f4c20fad9967f2be32",
     "semantic_hash": ""
   },
   "apps/web/scripts/prepare_transcript.py": {
     "mtime": 1797833046.272802,
     "seen": 1797833454.175284,
     "ast_hash": "6e57fe8ebd9b04a0ae284ae5e3307730",
+    "semantic_hash": ""
+  },
+  "apps/web/app/api/pulse/accent/route.ts": {
+    "mtime": 1797934377.8668194,
+    "seen": 1797952693.5697029,
+    "ast_hash": "44f4aefc262c11b7b2ebf23537d134e6",
+    "semantic_hash": ""
+  },
+  "apps/web/components/pulse/phrase-stream.test.ts": {
+    "mtime": 1797952374.978145,
+    "seen": 1797952693.5785348,
+    "ast_hash": "de2c2316eebeb0ee6cb290799df4f592",
+    "semantic_hash": ""
+  },
+  "apps/web/components/pulse/phrase-stream.ts": {
+    "mtime": 1797952529.8916516,
+    "seen": 1797952693.578541,
+    "ast_hash": "5869e4780824448e39143325762afffc",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/pulse_phonetics.py": {
+    "mtime": 1797934339.7811215,
+    "seen": 1797952693.585689,
+    "ast_hash": "003babe507b3e77d749f0d0ee80fc226",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/pulse_phrase.py": {
+    "mtime": 1797952667.972635,
+    "seen": 1797952693.58569,
+    "ast_hash": "eae081a45d126a165c43cfaa7d03890e",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/pulse_recognition.py": {
+    "mtime": 1797934433.6742184,
+    "seen": 1797952693.585691,
+    "ast_hash": "6de34e209cec991eb0a286148d588e73",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/test_pulse_phonetics.py": {
+    "mtime": 1797934345.8452744,
+    "seen": 1797952693.585693,
+    "ast_hash": "6febd708580663e4afb55b6100f95c68",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/test_pulse_phrase.py": {
+    "mtime": 1797952667.9726348,
+    "seen": 1797952693.585693,
+    "ast_hash": "b536eca5012dd12cffef84ac1fc1acc8",
+    "semantic_hash": ""
+  },
+  "apps/web/scripts/test_pulse_recognition.py": {
+    "mtime": 1797934330.8267982,
+    "seen": 1797952693.5856938,
+    "ast_hash": "5fcb3ca678fe564a00e94dc148ea63a9",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
